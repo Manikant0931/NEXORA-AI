@@ -1,5 +1,8 @@
+
+import Button from '../components/ui/Button';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@clerk/clerk-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Shield, BarChart2, MessageSquare, Newspaper, Users, 
@@ -8,11 +11,19 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 
-const API_BASE = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/blogs`;
+const API_BASE = `${API_BASE_URL}/api/blogs`;
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
+  const { getToken } = useAuth();
+
+  const getAuthConfig = useCallback(async () => {
+    const token = await getToken();
+    if (!token) throw new Error('Authentication is required.');
+    return { headers: { Authorization: `Bearer ${token}` } };
+  }, [getToken]);
 
   // State Management
   const [activeSubTab, setActiveSubTab] = useState('overview'); // overview, blogs, comments, categories, subscribers
@@ -31,7 +42,7 @@ const AdminDashboard = () => {
   const fetchAdminData = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await axios.get(`${API_BASE}/admin/stats`);
+      const response = await axios.get(`${API_BASE}/admin/stats`, await getAuthConfig());
       if (response.data.success) {
         setStats(response.data.stats || {});
         setBlogs(response.data.blogs || []);
@@ -43,13 +54,13 @@ const AdminDashboard = () => {
         navigate('/ai/blogs');
       }
     } catch (err) {
-      console.error(err);
+      logApiFailure('Admin dashboard request failed:', err);
       toast.error('Unauthorized access. Admin role required.');
       navigate('/ai/blogs');
     } finally {
       setLoading(false);
     }
-  }, [navigate]);
+  }, [getAuthConfig, navigate]);
 
   useEffect(() => {
     fetchAdminData();
@@ -62,7 +73,11 @@ const AdminDashboard = () => {
 
     setAddingCategory(true);
     try {
-      const response = await axios.post(`${API_BASE}/categories`, { name: newCategoryName });
+      const response = await axios.post(
+        `${API_BASE}/categories`,
+        { name: newCategoryName },
+        await getAuthConfig()
+      );
       if (response.data.success) {
         toast.success('New category added! 📂');
         setNewCategoryName('');
@@ -81,7 +96,7 @@ const AdminDashboard = () => {
   const handleDeleteCategory = async (catId) => {
     if (!window.confirm('Are you sure you want to delete this category? Blogs inside this category won\'t be deleted, but the category pill will be removed.')) return;
     try {
-      const response = await axios.delete(`${API_BASE}/categories/${catId}`);
+      const response = await axios.delete(`${API_BASE}/categories/${catId}`, await getAuthConfig());
       if (response.data.success) {
         toast.success('Category removed.');
         fetchAdminData();
@@ -95,7 +110,7 @@ const AdminDashboard = () => {
   const handleDeleteBlog = async (blogId) => {
     if (!window.confirm('ADMIN ALERT: Delete this blog post globally? This action is irreversible.')) return;
     try {
-      const response = await axios.delete(`${API_BASE}/${blogId}`);
+      const response = await axios.delete(`${API_BASE}/${blogId}`, await getAuthConfig());
       if (response.data.success) {
         toast.success('Blog deleted globally.');
         fetchAdminData();
@@ -109,7 +124,7 @@ const AdminDashboard = () => {
   const handleDeleteComment = async (commentId) => {
     if (!window.confirm('ADMIN ALERT: Delete this comment globally? This will also remove any nested replies.')) return;
     try {
-      const response = await axios.delete(`${API_BASE}/comments/${commentId}`);
+      const response = await axios.delete(`${API_BASE}/comments/${commentId}`, await getAuthConfig());
       if (response.data.success) {
         toast.success('Comment deleted globally.');
         fetchAdminData();
@@ -142,12 +157,12 @@ const AdminDashboard = () => {
         </div>
 
         {/* Refresh button */}
-        <button 
+        <Button
           onClick={fetchAdminData}
           className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Refresh Analytics
-        </button>
+        </Button>
       </div>
 
       {/* Admin Tabs Toggle Bar */}
@@ -161,7 +176,7 @@ const AdminDashboard = () => {
         ].map((tab) => {
           const Icon = tab.Icon;
           return (
-            <button
+            <Button
               key={tab.id}
               onClick={() => setActiveSubTab(tab.id)}
               className={`px-4 py-2 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
@@ -170,7 +185,7 @@ const AdminDashboard = () => {
             >
               <Icon className="w-3.5 h-3.5" />
               {tab.label}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -315,13 +330,13 @@ const AdminDashboard = () => {
                         
                         {/* Action */}
                         <td className="py-4 text-right pr-4">
-                          <button
+                          <Button
                             onClick={() => handleDeleteBlog(b.id)}
                             className="p-1.5 rounded-lg hover:bg-red-500/20 text-red-500 hover:text-red-400 cursor-pointer"
                             title="Delete post globally"
                           >
                             <Trash2 className="w-4 h-4" />
-                          </button>
+                          </Button>
                         </td>
 
                       </tr>
@@ -378,13 +393,13 @@ const AdminDashboard = () => {
                         
                         {/* Action */}
                         <td className="py-4 text-right pr-4">
-                          <button
+                          <Button
                             onClick={() => handleDeleteComment(c.id)}
                             className="p-1.5 rounded-lg hover:bg-red-500/20 text-red-500 hover:text-red-400 cursor-pointer"
                             title="Delete comment globally"
                           >
                             <Trash2 className="w-4 h-4" />
-                          </button>
+                          </Button>
                         </td>
 
                       </tr>
@@ -423,14 +438,14 @@ const AdminDashboard = () => {
                   />
                 </div>
                 
-                <button
+                <Button
                   type="submit"
                   disabled={addingCategory}
                   className="w-full py-3 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Plus className="w-4 h-4" />
                   {addingCategory ? 'Creating...' : 'Add Category'}
-                </button>
+                </Button>
               </form>
             </div>
 
@@ -442,13 +457,13 @@ const AdminDashboard = () => {
                 {categories.map((c) => (
                   <div key={c.id} className="flex justify-between items-center py-2 px-3 rounded-xl bg-black/30 border border-white/5 text-sm font-semibold">
                     <span className="text-slate-300">{c.name}</span>
-                    <button
+                    <Button
                       onClick={() => handleDeleteCategory(c.id)}
                       className="p-1.5 rounded-lg hover:bg-red-500/20 text-red-500 hover:text-red-400 cursor-pointer"
                       title="Delete category"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>

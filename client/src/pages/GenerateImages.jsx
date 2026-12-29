@@ -1,8 +1,11 @@
+
+import Button from '../components/ui/Button';
 import React, { useState, useEffect } from 'react';
 import { Image, Sparkles, Download, History, RefreshCw, Trash2, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import axios from 'axios';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 import { useAuth } from '@clerk/clerk-react';
 
 const GenerateImages = () => {
@@ -48,7 +51,7 @@ const GenerateImages = () => {
     try {
       const token = await getToken();
       const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/ai/generate-image`,
+        `${API_BASE_URL}/api/ai/generate-image`,
         { 
           prompt: imagePrompt, 
           style: selectedStyle.value 
@@ -79,8 +82,11 @@ const GenerateImages = () => {
         toast.error(response.data.message || 'Synthesis engine failed', { id: toastId });
       }
     } catch (error) {
-      console.error(error);
-      toast.error('Something went wrong with the image generator.', { id: toastId });
+      logApiFailure('Image generation request failed:', error);
+      toast.error(
+        error.response?.data?.message || 'Something went wrong with the image generator.',
+        { id: toastId }
+      );
     } finally {
       setLoading(false);
     }
@@ -102,7 +108,7 @@ const GenerateImages = () => {
       toast.dismiss();
       toast.success("Download started!");
     } catch (error) {
-      console.error("Download failed", error);
+      logApiFailure("Image download failed:", error);
       // Fallback: Open in new tab
       window.open(url, '_blank');
       toast.dismiss();
@@ -178,7 +184,7 @@ const GenerateImages = () => {
             </div>
 
             {/* Synthesize Button */}
-            <button
+            <Button
               type='submit'
               disabled={loading}
               className={`flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-bold transition-all duration-300 shadow-md ${
@@ -198,7 +204,7 @@ const GenerateImages = () => {
                   Generate Image
                 </>
               )}
-            </button>
+            </Button>
           </form>
         </motion.div>
 
@@ -217,13 +223,13 @@ const GenerateImages = () => {
               <h2 className='text-lg font-semibold text-white'>Studio Canvas</h2>
             </div>
             {generatedImage && (
-              <button 
+              <Button
                 onClick={() => handleDownload(generatedImage, imagePrompt)} 
                 className="inline-flex items-center gap-2 text-sm font-semibold bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl transition-all shadow-md shadow-purple-500/10 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 Download PNG
-              </button>
+              </Button>
             )}
           </div>
 
@@ -254,13 +260,13 @@ const GenerateImages = () => {
                        className="w-full h-auto object-cover max-h-[450px]"
                      />
                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-4 pointer-events-none">
-                       <button
+                       <Button
                          onClick={() => handleDownload(generatedImage, imagePrompt)}
                          className="p-3 rounded-full bg-purple-600 hover:bg-purple-700 text-white pointer-events-auto transition-transform hover:scale-110 shadow-lg"
                          title="Download Image"
                        >
                          <Download className="w-5 h-5" />
-                       </button>
+                       </Button>
                        <a
                          href={generatedImage}
                          target="_blank"
@@ -306,13 +312,13 @@ const GenerateImages = () => {
               <History className="w-5 h-5 text-purple-400" />
               Generation History
             </h2>
-            <button 
+            <Button
               onClick={clearHistory}
               className="text-xs text-gray-500 hover:text-red-400 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Clear History
-            </button>
+            </Button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">

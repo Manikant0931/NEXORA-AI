@@ -1,153 +1,195 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Menu, MessageSquare, X } from 'lucide-react';
-import { useClerk, UserButton, useUser } from '@clerk/clerk-react';
-import { AnimatePresence, motion } from 'framer-motion';
-import Chatbot from './Chatbot';
+import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useClerk, useUser } from '@clerk/clerk-react';
+import { ArrowUpRight, LogOut, Menu, X } from 'lucide-react';
 import Brand from './Brand';
+import Chatbot from './Chatbot';
+import ProfileMenu from './ProfileMenu';
+import ThemeToggle from './ThemeToggle';
+import Button from './ui/Button';
+import toast from 'react-hot-toast';
 
 const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useUser();
-  const { openSignIn } = useClerk();
-  const [scrolled, setScrolled] = useState(false);
+  const { isLoaded, user } = useUser();
+  const { openSignIn, openSignUp, signOut } = useClerk();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
+  const showNavbarSignOut = Boolean(user && location.pathname === '/');
 
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 12);
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const isActive = (path) => location.pathname === path;
-
-  const scrollToSection = (event, sectionId) => {
-    event.preventDefault();
-    const scroll = () => document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-    if (location.pathname !== '/') {
-      navigate('/');
-      window.setTimeout(scroll, 250);
-    } else {
-      scroll();
+  const handleSignOut = async () => {
+    try {
+      await signOut({ redirectUrl: '/' });
+    } catch (error) {
+      toast.error(error?.message || 'Unable to sign out. Please try again.');
     }
-    setMobileMenuOpen(false);
   };
 
-  const navClass = (path) => `site-nav-link rounded-full border px-3 py-2 text-sm font-medium transition ${
-    isActive(path) ? 'site-nav-link-active' : ''
-  }`;
+  const scrollToSection = (sectionId) => {
+    const scroll = () => document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    if (location.pathname === '/') {
+      scroll();
+    } else {
+      navigate('/');
+      window.setTimeout(scroll, 250);
+    }
+  };
+  const publicLinks = [
+    { label: 'Features', action: () => scrollToSection('features') },
+    { label: 'CodeFlow', action: () => navigate('/codeflow') },
+    { label: 'Explore', action: () => scrollToSection('explore') },
+    { label: 'About', action: () => navigate('/about') },
+  ];
+  const appLinks = [
+    { label: 'Overview', to: '/ai' },
+    { label: 'CodeFlow', to: '/ai/codeflow' },
+    { label: 'Explore', to: '/ai/blogs' },
+    { label: 'Community', to: '/ai/community' },
+  ];
+  const visibleAppLinks = location.pathname === '/' ? [] : appLinks.filter(({ label }) => {
+    if (label === 'CodeFlow' && ['/', '/codeflow'].includes(location.pathname)) return false;
+    return true;
+  });
+
+  if (!isLoaded) {
+    return (
+      <header className="navbar-shell fixed inset-x-0 top-0 z-50 border-b">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 lg:px-10">
+          <div className="h-8 w-32 animate-pulse rounded-lg bg-white/[0.06]" />
+          <div className="hidden h-8 w-56 animate-pulse rounded-lg bg-white/[0.06] md:block" />
+          <div className="h-8 w-24 animate-pulse rounded-lg bg-white/[0.06]" />
+        </div>
+      </header>
+    );
+  }
 
   return (
     <>
-      <motion.header
-        initial={{ y: -16, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.3 }}
-        className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200 ${
-          scrolled ? 'border-white/[0.08] bg-[#090b10]/90 shadow-lg shadow-black/10 backdrop-blur-xl' : 'border-transparent bg-[#090b10]/40 backdrop-blur-md'
-        }`}
-      >
-        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
-          <button type="button" onClick={() => navigate('/')} className="flex items-center" aria-label="Nexora AI home">
-            <Brand />
-          </button>
+    <header className={`navbar-shell fixed inset-x-0 top-0 z-50 border-b ${user ? 'navbar-authenticated' : 'navbar-public'}`}>
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 lg:px-10">
+        <Button type="button" variant="ghost" onClick={() => navigate('/')} className="site-brand-button flex shrink-0 items-center" aria-label="Nexora AI home">
+          <Brand compact={Boolean(user)} />
+        </Button>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
-            <a href="#features" onClick={(event) => scrollToSection(event, 'features')} className="site-nav-link rounded-full border px-3 py-2 text-sm font-medium transition">
-              Features
-            </a>
-            <a href="#explore" onClick={(event) => scrollToSection(event, 'explore')} className="site-nav-link rounded-full border px-3 py-2 text-sm font-medium transition">
-              Explore
-            </a>
-            {user && (
-              <button type="button" onClick={() => navigate('/ai/codeflow')} className={navClass('/ai/codeflow')}>
-                CodeFlow
-              </button>
-            )}
-            <button type="button" onClick={() => navigate('/about')} className={navClass('/about')}>About</button>
+        {(!user || visibleAppLinks.length > 0) && (
+          <nav aria-label="Main navigation" className="hidden items-center gap-2 md:flex">
+            {user
+              ? visibleAppLinks.map(({ label, to }) => (
+                <Button
+                  variant="nav"
+                  type="button"
+                  key={to}
+                  onClick={() => navigate(to)}
+                  className={`site-header-control site-nav-link rounded-lg px-3 py-2 text-sm font-medium transition ${location.pathname === to || (to === '/ai' && location.pathname === '/ai/dashboard') ? 'site-nav-link-active' : ''}`}
+                >
+                  {label}
+                </Button>
+              ))
+              : publicLinks.map(({ label, action }) => (
+                <Button key={label} type="button" variant="nav" onClick={action} className="site-header-control site-nav-link rounded-lg px-3 py-2 text-sm font-medium transition">
+                  {label}
+                </Button>
+              ))}
           </nav>
+        )}
 
-          <div className="hidden items-center gap-3 md:flex">
-            {user ? (
-              <>
-                <button
+        <div className="hidden items-center gap-3 md:flex">
+          {user ? (
+            <>
+              {location.pathname === '/' && <ThemeToggle placement="inline" className="mr-1" />}
+              {location.pathname === '/' && (
+                <Button type="button" variant="primary" onClick={() => navigate('/ai/plans')} className="site-header-control site-primary-button rounded-xl px-4 py-2 text-sm font-semibold">
+                  Upgrade
+                </Button>
+              )}
+              <ProfileMenu showSignOut={!showNavbarSignOut} />
+              {showNavbarSignOut && (
+                <Button
                   type="button"
-                  onClick={() => setChatOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.05] hover:text-white"
+                  variant="secondary"
+                  onClick={handleSignOut}
+                  className="site-header-control shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium"
                 >
-                  <MessageSquare className="h-4 w-4 text-violet-300" />
-                  Assistant
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/ai/dashboard')}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-white transition hover:border-violet-300/30 hover:bg-white/[0.08]"
-                >
-                  Workspace
-                </button>
-                <UserButton afterSignOutUrl="/" />
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openSignIn({ signUpUrl: '/sign-up' })}
-                className="site-primary-button inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
-              >
+                  <LogOut aria-hidden="true" className="h-4 w-4" />
+                  <span>Sign out</span>
+                </Button>
+              )}
+            </>
+          ) : (
+            <>
+              <Button type="button" variant="ghost" onClick={() => openSignIn({ signUpUrl: '/sign-up' })} className="site-header-control rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.05] hover:text-white">
                 Sign in
-              </button>
-            )}
-          </div>
+              </Button>
+              <Button type="button" variant="primary" onClick={() => openSignUp({ signInUrl: '/' })} className="site-header-control site-primary-button inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400">
+                Get started free <ArrowUpRight className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+        </div>
 
-          <div className="flex items-center gap-3 md:hidden">
-            {user && <UserButton afterSignOutUrl="/" />}
-            <button
+        <div className="flex items-center gap-2 md:hidden">
+          {user && location.pathname === '/' && <ThemeToggle placement="inline" className="mr-1" />}
+          {user && location.pathname === '/' && (
+            <Button type="button" variant="primary" onClick={() => navigate('/ai/plans')} className="site-header-control site-primary-button rounded-lg px-3 py-2 text-xs font-semibold">
+              Upgrade
+            </Button>
+          )}
+          {user && <ProfileMenu showSignOut={!showNavbarSignOut} />}
+          {showNavbarSignOut && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleSignOut}
+              className="site-header-icon-control grid h-9 w-9 shrink-0 place-items-center rounded-lg p-0"
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+            </Button>
+          )}
+          {(!user || visibleAppLinks.length > 0) && (
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.035] text-slate-200"
+              className="site-header-icon-control grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/[0.05]"
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.nav
-              aria-label="Mobile navigation"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="border-t border-white/[0.08] bg-[#0d1017] px-5 py-4 md:hidden"
-            >
-              <div className="mx-auto flex max-w-[1440px] flex-col gap-1">
-                <a href="#features" onClick={(event) => scrollToSection(event, 'features')} className="rounded-xl px-3 py-3 text-sm font-medium text-slate-300 hover:bg-white/[0.04]">Features</a>
-                <a href="#explore" onClick={(event) => scrollToSection(event, 'explore')} className="rounded-xl px-3 py-3 text-sm font-medium text-slate-300 hover:bg-white/[0.04]">Explore</a>
-                {user && (
-                  <button type="button" onClick={() => { navigate('/ai/codeflow'); setMobileMenuOpen(false); }} className="rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-300 hover:bg-white/[0.04]">
-                    CodeFlow
-                  </button>
-                )}
-                <button type="button" onClick={() => { navigate('/about'); setMobileMenuOpen(false); }} className="rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-300 hover:bg-white/[0.04]">About</button>
-                {user && (
-                  <button type="button" onClick={() => { setChatOpen(true); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium text-violet-200 hover:bg-white/[0.04]">
-                    <MessageSquare className="h-4 w-4" /> Assistant
-                  </button>
-                )}
-                {!user && (
-                  <button type="button" onClick={() => { openSignIn({ signUpUrl: '/sign-up' }); setMobileMenuOpen(false); }} className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-violet-300 px-4 py-3 text-sm font-semibold text-[#171426]">
-                    Sign in to Nexora AI <ArrowUpRight className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            </motion.nav>
+            </Button>
           )}
-        </AnimatePresence>
-      </motion.header>
-      <Chatbot openTrigger={chatOpen} setOpenTrigger={setChatOpen} />
+        </div>
+      </div>
+
+      {mobileMenuOpen && (!user || visibleAppLinks.length > 0) && (
+        <nav aria-label="Mobile navigation" className="border-t border-white/[0.08] bg-[var(--surface)] px-6 py-3 md:hidden">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1">
+            {user
+              ? visibleAppLinks.map(({ label, to }) => (
+                <Button key={to} type="button" variant="nav" onClick={() => { navigate(to); setMobileMenuOpen(false); }} className="site-header-control site-header-menu-item rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-300 hover:bg-white/[0.05]">
+                  {label}
+                </Button>
+              ))
+              : publicLinks.map(({ label, action }) => (
+                <Button key={label} type="button" variant="nav" onClick={() => { action(); setMobileMenuOpen(false); }} className="site-header-control site-header-menu-item rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-300 hover:bg-white/[0.05]">
+                  {label}
+                </Button>
+              ))}
+            {!user && (
+              <div className="mt-2 flex gap-2">
+                <Button type="button" variant="secondary" onClick={() => { openSignIn({ signUpUrl: '/sign-up' }); setMobileMenuOpen(false); }} className="site-header-control flex-1 rounded-lg border border-white/10 px-3 py-2.5 text-sm font-medium text-slate-300">
+                  Sign in
+                </Button>
+                <Button type="button" variant="primary" onClick={() => { openSignUp({ signInUrl: '/' }); setMobileMenuOpen(false); }} className="site-header-control site-primary-button flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold">
+                  Get started
+                </Button>
+              </div>
+            )}
+          </div>
+        </nav>
+      )}
+    </header>
+    <Chatbot />
     </>
   );
 };

@@ -1,56 +1,69 @@
+import '../env.js';
 import OpenAI from "openai";
 
-const getOpenAIClient = () => {
-  // 1. Check for Gemini API Key (Direct API via OpenAI SDK compatibility layer)
-  const geminiApiKey = process.env.GEMINI_API_KEY;
-  if (geminiApiKey && geminiApiKey !== "your_gemini_api_key_here" && !geminiApiKey.startsWith("placeholder") && geminiApiKey.trim() !== "") {
-    console.log("🚀 Using official Gemini API Client via OpenAI compatibility layer");
-    return {
-      client: new OpenAI({
-        apiKey: geminiApiKey,
-        baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/"
-      }),
-      isOpenRouter: false,
-      chatModel: "gemini-1.5-flash", // Stable Gemini model supported by OpenAI compatibility layer
-      imageModel: "dall-e-3"
-    };
-  }
-
-  // 2. Check for OpenAI API Key
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (apiKey && apiKey !== "your_openai_api_key_here" && !apiKey.startsWith("placeholder") && apiKey.trim() !== "") {
-    console.log("🚀 Using official OpenAI API Client");
-    return {
-      client: new OpenAI({ apiKey }),
-      isOpenRouter: false,
-      chatModel: "gpt-4o-mini",
-      imageModel: "dall-e-3"
-    };
-  }
-  
-  // 3. Use OpenRouter when configured
-  const openRouterKey = process.env.OPENROUTER_API_KEY;
-  if (!openRouterKey || openRouterKey === "your_openrouter_api_key_here" || openRouterKey.startsWith("placeholder")) {
-    throw new Error("Set GEMINI_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY in server/.env.");
-  }
-  console.log("🌐 Using OpenRouter API Client Fallback");
-  return {
-    client: new OpenAI({
-      apiKey: openRouterKey,
-      baseURL: "https://openrouter.ai/api/v1"
-    }),
-    isOpenRouter: true,
-    chatModel: "openai/gpt-4o-mini",
-    fallbackChatModel: "google/gemini-2.5-flash",
-    imageModel: "openai/gpt-4o-mini"
-  };
+const readKey = (name) => {
+  const value = process.env[name]?.trim();
+  return value && !/^(your_|placeholder)/i.test(value) ? value : null;
 };
 
-const aiConfig = getOpenAIClient();
+const geminiKey = readKey('GEMINI_API_KEY');
+const openaiKey = readKey('OPENAI_API_KEY');
+const openRouterKey = readKey('OPENROUTER_API_KEY');
 
-export const openai = aiConfig.client;
-export const chatModel = aiConfig.chatModel;
-export const fallbackChatModel = aiConfig.fallbackChatModel || "google/gemini-2.5-flash";
-export const isOpenRouter = aiConfig.isOpenRouter;
-export const imageModel = aiConfig.imageModel;
+const provider = geminiKey
+  ? {
+      name: 'Gemini',
+      apiKey: geminiKey,
+      baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+      chatModel: 'gemini-1.5-flash',
+      imageModel: 'dall-e-3',
+      isOpenRouter: false
+    }
+  : openaiKey
+    ? {
+        name: 'OpenAI',
+        apiKey: openaiKey,
+        chatModel: 'gpt-4o-mini',
+        imageModel: 'dall-e-3',
+        isOpenRouter: false
+      }
+    : openRouterKey
+      ? {
+          name: 'OpenRouter',
+          apiKey: openRouterKey,
+          baseURL: 'https://openrouter.ai/api/v1',
+          chatModel: 'openai/gpt-4o-mini',
+          fallbackChatModel: 'google/gemini-2.5-flash',
+          imageModel: 'openai/gpt-4o-mini',
+          isOpenRouter: true
+        }
+      : null;
+
+let client;
+const getClient = () => {
+  if (!provider) {
+    const error = new Error(
+      'AI generation is unavailable. Configure GEMINI_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY.'
+    );
+    error.code = 'AI_NOT_CONFIGURED';
+    throw error;
+  }
+
+  if (!client) {
+    console.log(`Using ${provider.name} API client.`);
+    client = new OpenAI({
+      apiKey: provider.apiKey,
+      ...(provider.baseURL ? { baseURL: provider.baseURL } : {})
+    });
+  }
+  return client;
+};
+
+export const openai = new Proxy({}, {
+  get: (_target, property) => getClient()[property]
+});
+export const chatModel = provider?.chatModel || 'gpt-4o-mini';
+export const fallbackChatModel = provider?.fallbackChatModel || 'google/gemini-2.5-flash';
+export const isOpenRouter = provider?.isOpenRouter || false;
+export const imageModel = provider?.imageModel || 'dall-e-3';
 export default openai;

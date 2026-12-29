@@ -1,3 +1,5 @@
+
+import Button from './ui/Button';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -65,11 +67,11 @@ const Hero = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.05 }}
             aria-label={`${headlineBase} ${headlineAccent}`}
-            className="text-5xl font-semibold leading-[1.04] tracking-[-0.055em] text-white sm:text-6xl lg:text-[3.75rem]"
+            className="text-5xl font-semibold leading-[1.04] tracking-[-0.065em] text-white sm:text-6xl lg:text-[3.75rem]"
           >
             <span aria-hidden="true">
               {renderTypingText(headlineBase)}{' '}
-              <span className="text-violet-300">
+              <span className="text-slate-300">
                 {renderTypingText(headlineAccent, headlineBase.replace(/\s/g, '').length)}
               </span>
             </span>
@@ -90,20 +92,20 @@ const Hero = () => {
             transition={{ duration: 0.4, delay: 0.2 }}
             className="mt-9 flex flex-col gap-3 sm:flex-row"
           >
-            <button
+            <Button
               type="button"
               onClick={() => navigate('/ai')}
               className="site-primary-button inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
               Open your workspace <ArrowRight className="h-4 w-4" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => navigate('/ai/codeflow')}
               className="site-secondary-button inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
               See CodeFlow in action <ArrowDown className="h-4 w-4" />
-            </button>
+            </Button>
           </motion.div>
 
           <div className="mt-11 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-white/[0.08] pt-6 text-xs font-medium text-slate-400">
@@ -149,7 +151,7 @@ const Hero = () => {
               </div>
               <div className="space-y-1.5">
                 {roadmap.map(({ title, detail, Icon, state }, index) => (
-                  <div key={title} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
+                  <div key={title} className="group/roadmap flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3 transition duration-200 hover:border-white/[0.12] hover:bg-white/[0.045]">
                     <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${index === 0 ? 'bg-emerald-300/10 text-emerald-200' : 'bg-violet-300/10 text-violet-200'}`}>
                       {index === 0 ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                     </div>

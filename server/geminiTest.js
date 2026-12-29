@@ -29,7 +29,7 @@ async function runTest() {
     console.log("Response content:", response.choices[0].message.content);
   } catch (err) {
     console.error("\n❌ Gemini API request failed!");
-    console.error(err);
+    console.error(err?.code || err?.name || "UNKNOWN_ERROR");
   }
 }
 

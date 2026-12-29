@@ -1,10 +1,12 @@
+
+import Button from './ui/Button';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Sparkles, Zap, Cpu } from 'lucide-react';
 import { useAuth, useClerk } from '@clerk/clerk-react';
 import toast from 'react-hot-toast';
-import api from '../config/api';
+import api, { logApiFailure } from '../config/api';
 
 const Plan = () => {
   const navigate = useNavigate();
@@ -25,8 +27,8 @@ const Plan = () => {
         'Community forum access'
       ],
       buttonText: 'Get Started Free',
-      gradient: 'from-cyan-500 to-blue-500',
-      glowColor: 'shadow-cyan-500/10 border-cyan-500/10 hover:border-cyan-500/30'
+      gradient: 'from-slate-400 to-slate-600',
+      glowColor: 'shadow-slate-500/10 border-slate-500/10 hover:border-slate-500/30'
     },
     {
       name: 'Professional',
@@ -41,8 +43,8 @@ const Plan = () => {
         'Email & chat support'
       ],
       buttonText: 'Upgrade to Pro',
-      gradient: 'from-blue-600 to-purple-600',
-      glowColor: 'shadow-blue-500/10 border-blue-500/10 hover:border-blue-500/30'
+      gradient: 'from-slate-500 to-slate-700',
+      glowColor: 'shadow-slate-500/10 border-slate-500/10 hover:border-slate-500/30'
     },
     {
       name: 'Executive Premium',
@@ -59,8 +61,8 @@ const Plan = () => {
       ],
       buttonText: 'Get Executive Premium',
       popular: true,
-      gradient: 'from-purple-600 via-pink-500 to-cyan-400',
-      glowColor: 'shadow-purple-500/20 border-purple-500/25 hover:border-purple-500/50 hover:shadow-purple-500/30'
+      gradient: 'from-slate-600 via-slate-800 to-zinc-950',
+      glowColor: 'shadow-slate-500/15 border-slate-500/20 hover:border-slate-500/40 hover:shadow-slate-500/20'
     }
   ];
 
@@ -80,7 +82,7 @@ const Plan = () => {
         });
         if (!cancelled && data.success) setActivePlan(data);
       } catch (error) {
-        console.error('Could not load payment plan status:', error);
+        logApiFailure('Payment plan status request failed:', error);
         if (!cancelled) setActivePlan(null);
       }
     };
@@ -133,7 +135,7 @@ const Plan = () => {
         name: 'Nexora AI',
         description: `${plan.name} plan - one month`,
         order_id: data.order.id,
-        theme: { color: '#7c3aed' },
+        theme: { color: '#334155' },
         handler: async (paymentResponse) => {
           try {
             const verifyToken = await getToken();
@@ -228,20 +230,20 @@ const Plan = () => {
               whileHover={{ y: -4, scale: 1.035, transition: { duration: 0.18 } }}
               className="relative flex flex-col"
             >
-              {/* Subtle pulsing background glow on premium hover */}
+              {/* Subtle depth behind the recommended plan */}
               {plan.popular && (
-                <div className="absolute inset-0 -m-[1px] bg-gradient-to-r from-purple-600 via-pink-500 to-cyan-400 rounded-2xl blur-sm opacity-30 pointer-events-none"></div>
+                <div className="absolute inset-0 -m-[1px] rounded-2xl bg-gradient-to-r from-slate-500 via-slate-700 to-zinc-900 opacity-20 blur-sm pointer-events-none"></div>
               )}
 
               {/* Card Container */}
               <div className={`flex flex-col h-full rounded-2xl border bg-neutral-950/40 backdrop-blur-md p-8 relative overflow-hidden transition-all duration-300 shadow-xl ${plan.glowColor}`}>
                 
-                {/* Neon Top Gradient Line */}
+                {/* Plan accent line */}
                 <div className={`absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r ${plan.gradient}`}></div>
 
                 {/* Popular Badge */}
                 {plan.popular && (
-                  <div className="absolute top-5 right-5 flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-purple-600 via-pink-500 to-cyan-400 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-purple-500/20">
+                  <div className="absolute top-5 right-5 flex items-center gap-1.5 rounded-full border border-slate-400/30 bg-gradient-to-b from-slate-700 to-slate-900 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-lg shadow-slate-900/20">
                     <Zap className="w-3 h-3 text-white fill-white" />
                     Most Popular
                   </div>
@@ -250,7 +252,7 @@ const Plan = () => {
                 {/* Card Title & Cost */}
                 <div className="space-y-4 mb-6">
                   <h3 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-                    {plan.popular ? <Cpu className="w-5 h-5 text-purple-400" /> : null}
+                    {plan.popular ? <Cpu className="w-5 h-5 text-slate-400" /> : null}
                     {plan.name}
                   </h3>
                   <p className="text-xs text-slate-400 font-light leading-relaxed">{plan.description}</p>
@@ -264,7 +266,8 @@ const Plan = () => {
                   </div>
                 </div>
                 {activePlan?.planId === plan.id && activePlan?.isPaid && (
-                  <p className="mb-3 text-xs font-medium text-emerald-300">
+                  <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
                     Active until {new Date(activePlan.paidUntil).toLocaleDateString('en-IN')}
                   </p>
                 )}
@@ -287,17 +290,20 @@ const Plan = () => {
                 </ul>
 
                 {/* CTA Checkout Button */}
-                <button
+                <Button
+                  variant={plan.popular ? 'primary' : 'secondary'}
                   onClick={() => handleCheckout(plan)}
-                  disabled={checkoutPending}
-                  className={`w-full py-3.5 rounded-xl font-black text-xs sm:text-sm transition-all duration-300 text-center shadow-lg cursor-pointer ${
-                    plan.popular
-                      ? 'bg-gradient-to-r from-purple-600 via-pink-500 to-cyan-500 hover:from-purple-700 hover:via-pink-600 hover:to-cyan-600 text-white shadow-purple-500/20 hover:scale-[1.02]'
-                      : 'border border-white/10 hover:border-white/20 text-white bg-white/5 hover:bg-white/10 hover:scale-[1.01]'
-                  }`}
+                  disabled={checkoutPending || (isSignedIn && plan.id === 'starter')}
+                  className={`w-full rounded-xl px-4 py-3.5 text-xs font-semibold transition-all duration-200 sm:text-sm ${plan.popular ? 'site-primary-button' : ''}`}
                 >
-                  {checkoutPending ? 'Opening secure checkout…' : !isSignedIn && plan.id !== 'starter' ? 'Sign in to upgrade' : plan.buttonText}
-                </button>
+                  {checkoutPending
+                    ? 'Opening secure checkout…'
+                    : isSignedIn && plan.id === 'starter'
+                      ? 'Included'
+                      : !isSignedIn && plan.id !== 'starter'
+                        ? 'Sign in to upgrade'
+                        : plan.buttonText}
+                </Button>
 
               </div>
             </motion.div>

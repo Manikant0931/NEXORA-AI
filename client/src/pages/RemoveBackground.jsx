@@ -1,8 +1,11 @@
+
+import Button from '../components/ui/Button';
 import React, { useState, useRef } from 'react';
-import { Sparkles, Upload, Download, RefreshCw, Layers, ShieldCheck, HelpCircle } from 'lucide-react';
+import { Upload, Download, RefreshCw, Layers, ShieldCheck, HelpCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import axios from 'axios';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 import { useAuth } from '@clerk/clerk-react';
 
 const RemoveBackground = () => {
@@ -128,13 +131,13 @@ const RemoveBackground = () => {
     }
 
     setLoading(true);
-    const toastId = toast.loading('Running AI image segmentation models...');
+    const toastId = toast.loading('Removing the sampled background color…');
 
     try {
       const token = await getToken();
       // Contact backend to register the background removal attempt
       const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/ai/remove-background`,
+        `${API_BASE_URL}/api/ai/remove-background`,
         { image: selectedImage },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -143,13 +146,13 @@ const RemoveBackground = () => {
         // High fidelity real-time transparency process locally
         const processedUrl = await removeBackgroundLocally();
         setProcessedImage(processedUrl);
-        toast.success('Background removed perfectly!', { id: toastId });
+        toast.success('Background color removed.', { id: toastId });
       } else {
         toast.error(response.data.message || 'Background removal failed', { id: toastId });
       }
     } catch (error) {
-      console.error(error);
-      toast.error('Background removal failed. Falling back to local chroma processor...', { id: toastId });
+      logApiFailure('Background removal request failed:', error);
+      toast.error('The service is unavailable. Applying the local color-key removal instead.', { id: toastId });
       // Local fallback in case server fails
       const processedUrl = await removeBackgroundLocally();
       setProcessedImage(processedUrl);
@@ -159,7 +162,7 @@ const RemoveBackground = () => {
   };
 
   const triggerFileSelect = () => {
-    fileInputRef.current.click();
+    fileInputRef.current?.click();
   };
 
   const downloadProcessed = () => {
@@ -180,43 +183,57 @@ const RemoveBackground = () => {
 
   return (
     <div className='w-full'>
-      {/* Page Header */}
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-8"
       >
-        <h1 className="text-3xl flex items-center gap-3 font-outfit font-bold text-white">
-          <Layers className="w-8 h-8 text-orange-500"/>
-          Background Removal
+        <h1 className="flex items-center gap-3 font-outfit text-3xl font-semibold text-[var(--foreground)]">
+          <span className="tool-badge-neutral grid h-11 w-11 place-items-center rounded-xl">
+            <Layers aria-hidden="true" className="h-5 w-5" />
+          </span>
+          Remove background
         </h1>
-        <p className="text-slate-400 mt-1">Upload any visual asset and isolate subjects with real-time transparent alpha mask segmentation.</p>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          Upload an image and tune the sampled-color threshold. Removal runs in your browser.
+        </p>
       </motion.div>
 
-      <div className='flex flex-col lg:flex-row items-stretch gap-8 min-h-[580px]'>
+      <div className="flex min-h-[560px] flex-col items-stretch gap-5 lg:flex-row">
         
-        {/* Left Side Upload Workspace */}
         <motion.div 
           initial={{ opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5 }}
-          className='w-full lg:w-1/2 glass-card p-6 border border-white/10 bg-neutral-950/80 text-white rounded-2xl flex flex-col justify-between shadow-xl'
+          className="glass-card flex w-full flex-col justify-between rounded-2xl p-5 text-[var(--foreground)] sm:p-6 lg:w-1/2"
         >
           <div>
-            <div className='flex items-center justify-between mb-6 border-b border-white/10 pb-4'>
-              <h2 className='text-lg font-semibold text-white'>Source Workspace</h2>
-              <Upload className='w-5 h-5 text-orange-400' />
+            <div className="mb-5 flex items-center justify-between border-b border-[var(--border)] pb-4">
+              <h2 className="text-base font-semibold text-[var(--foreground)]">Source image</h2>
+              <span className="text-xs text-[var(--muted)]">JPG · PNG · WEBP</span>
             </div>
 
-            {/* Drag and Drop Dropzone */}
             <div 
               onDragEnter={handleDrag} 
               onDragOver={handleDrag} 
               onDragLeave={handleDrag} 
               onDrop={handleDrop}
               onClick={!selectedImage ? triggerFileSelect : undefined}
-              className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center min-h-[300px] max-h-[400px] transition-all cursor-pointer relative overflow-hidden ${
-                dragActive ? 'border-orange-500 bg-orange-950/15' : 'border-white/10 hover:border-orange-500/50 bg-black/40'
+              onKeyDown={(event) => {
+                if (!selectedImage && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault();
+                  triggerFileSelect();
+                }
+              }}
+              role={!selectedImage ? 'button' : undefined}
+              tabIndex={!selectedImage ? 0 : undefined}
+              aria-label={!selectedImage ? 'Choose an image to remove its background' : undefined}
+              className={`relative flex min-h-[280px] max-h-[400px] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-6 transition-all sm:min-h-[320px] ${
+                selectedImage ? 'cursor-default' : 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500'
+              } ${
+                dragActive
+                  ? 'border-slate-500 bg-[var(--surface-raised)]'
+                  : 'border-[var(--border)] bg-[var(--surface-subtle)] hover:border-slate-400'
               }`}
             >
               <input 
@@ -233,61 +250,62 @@ const RemoveBackground = () => {
                     key="uploaded"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="relative w-full h-full flex items-center justify-center"
+                    className="relative flex h-full w-full items-center justify-center"
                   >
                     <img 
                       src={selectedImage} 
                       alt="Uploaded Source" 
-                      className="max-w-full max-h-[280px] rounded-xl object-contain border border-white/10 shadow-lg"
+                      className="max-h-[280px] max-w-full rounded-xl border border-[var(--border)] object-contain shadow-lg"
                     />
-                    <button 
+                    <Button
                       onClick={(e) => { e.stopPropagation(); resetUpload(); }}
-                      className="absolute top-2 right-2 px-3 py-1.5 rounded-lg bg-black/80 hover:bg-neutral-900 border border-white/10 text-xs font-semibold cursor-pointer"
+                      variant="secondary"
+                      className="absolute right-2 top-2 rounded-lg px-3 py-1.5 text-xs font-semibold"
                     >
-                      Remove
-                    </button>
+                      Remove image
+                    </Button>
                   </motion.div>
                 ) : (
                   <motion.div 
                     key="empty"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="flex flex-col items-center text-center text-gray-400 gap-4"
+                    className="flex flex-col items-center gap-4 text-center text-[var(--muted)]"
                   >
-                    <div className="w-16 h-16 rounded-full bg-neutral-900 flex items-center justify-center border border-white/5 shadow-inner">
-                      <Upload className="w-6 h-6 text-gray-500" />
+                    <div className="tool-badge-neutral grid h-14 w-14 place-items-center rounded-2xl">
+                      <Upload aria-hidden="true" className="h-6 w-6" />
                     </div>
                     <div>
-                      <p className="font-medium text-sm text-gray-300">Drag & drop your visual asset, or <span className="text-orange-400 font-bold hover:underline">browse files</span></p>
-                      <p className="text-xs text-gray-500 mt-1">Supports JPG, PNG, WEBP and HEIC formats</p>
+                      <p className="text-sm font-medium text-[var(--foreground)]">
+                        Drop an image here or <span className="font-semibold underline underline-offset-2">browse files</span>
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--muted)]">PNG, JPG, WEBP, or HEIC</p>
                     </div>
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
 
-            {/* Chroma Key Controls - Only show when image uploaded */}
             {selectedImage && (
               <motion.div 
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-6 p-4 rounded-xl bg-black/40 border border-white/10 space-y-4"
+                className="mt-5 space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4"
               >
-                <div className="flex items-center justify-between text-xs text-gray-400">
-                  <span className="font-semibold flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-green-400" />
-                    Chroma Mask Keying parameters
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
+                    Sampled background color
                   </span>
-                  <span className="font-mono bg-neutral-900 px-2 py-0.5 rounded border border-white/5">
+                  <span className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-1 font-mono">
                     Key: RGB({bgColorKey.r}, {bgColorKey.g}, {bgColorKey.b})
                   </span>
                 </div>
                 
-                {/* Threshold Slider */}
                 <div className="space-y-2">
-                  <div className="flex justify-between text-xs text-gray-400">
-                    <span>Edge tolerance / Threshold</span>
-                    <span className="font-bold text-orange-400">{threshold}</span>
+                  <div className="flex justify-between text-xs text-[var(--muted)]">
+                    <span>Color threshold</span>
+                    <span className="font-semibold text-[var(--foreground)]">{threshold}</span>
                   </div>
                   <input 
                     type="range" 
@@ -295,23 +313,19 @@ const RemoveBackground = () => {
                     max="150" 
                     value={threshold} 
                     onChange={(e) => setThreshold(parseInt(e.target.value))}
-                    className="w-full h-1.5 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                    aria-label="Color threshold"
+                    className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-[var(--surface-raised)] accent-slate-700"
                   />
                 </div>
               </motion.div>
             )}
           </div>
 
-          <button
+          <Button
+            variant="primary"
             onClick={handleRemoveBackground}
             disabled={loading || !selectedImage}
-            className={`flex items-center justify-center gap-2 w-full py-4 mt-6 rounded-xl font-bold transition-all duration-300 shadow-md ${
-              loading 
-                ? 'bg-orange-600/70 text-white cursor-not-allowed cursor-wait' 
-                : selectedImage 
-                  ? 'bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white hover:shadow-lg hover:shadow-orange-500/20 cursor-pointer'
-                  : 'bg-neutral-900 border border-white/10 text-gray-500 cursor-not-allowed'
-            }`}
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold"
           >
             {loading ? (
               <>
@@ -320,43 +334,39 @@ const RemoveBackground = () => {
               </>
             ) : (
               <>
-                <Layers className='w-5 h-5' />
+                <Layers aria-hidden="true" className="h-5 w-5" />
                 Remove Background
               </>
             )}
-          </button>
+          </Button>
         </motion.div>
 
-        {/* Right Output Workspace */}
         <motion.div 
            initial={{ opacity: 0, x: 30 }}
            animate={{ opacity: 1, x: 0 }}
            transition={{ duration: 0.5, delay: 0.2 }}
-           className='w-full lg:w-1/2 bg-[#050508]/80 rounded-2xl border border-white/10 shadow-2xl overflow-hidden flex flex-col justify-between text-white'
+           className="glass-card flex w-full flex-col justify-between overflow-hidden rounded-2xl text-[var(--foreground)] lg:w-1/2"
         >
-          <div className='bg-neutral-900/60 border-b border-white/10 px-6 py-4 flex items-center justify-between z-10'>
-            <div className='flex items-center gap-3'>
-              <div className="w-8 h-8 rounded-lg bg-orange-950/40 border border-orange-500/30 flex items-center justify-center">
-                 <Layers className='w-4 h-4 text-orange-400' />
+          <div className="z-10 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <div className="tool-badge-neutral grid h-8 w-8 place-items-center rounded-lg">
+                 <Layers aria-hidden="true" className="h-4 w-4" />
               </div>
-              <h2 className='text-lg font-semibold text-white'>Transparent canvas</h2>
+              <h2 className="text-base font-semibold text-[var(--foreground)]">Preview</h2>
             </div>
             {processedImage && (
-              <button 
+              <Button
                 onClick={downloadProcessed} 
-                className="inline-flex items-center gap-2 text-sm font-semibold bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-xl transition-all shadow-md shadow-orange-500/10 cursor-pointer animate-fade-in"
+                variant="secondary"
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold sm:text-sm"
               >
-                <Download className="w-4 h-4" />
+                <Download aria-hidden="true" className="h-4 w-4" />
                 Download PNG
-              </button>
+              </Button>
             )}
           </div>
 
-          {/* Processed canvas panel */}
-          <div className='flex-1 p-6 flex flex-col justify-center items-center relative overflow-hidden bg-black/40 min-h-[300px]'>
-             {/* Checkerboard Backdrop (SaaS PNG transparent grid style) */}
-             <div className="absolute inset-0 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] bg-[size:16px_16px] pointer-events-none opacity-40"></div>
-             
+          <div className="transparency-grid relative flex min-h-[320px] flex-1 flex-col items-center justify-center overflow-hidden p-6 sm:min-h-[380px]">
              <AnimatePresence mode="wait">
                 {loading ? (
                   <motion.div 
@@ -364,10 +374,10 @@ const RemoveBackground = () => {
                      initial={{ opacity: 0 }}
                      animate={{ opacity: 1 }}
                      exit={{ opacity: 0 }}
-                     className="flex flex-col items-center gap-4 text-center z-10"
+                     className="z-10 flex flex-col items-center gap-4 text-center"
                   >
-                     <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
-                     <p className="text-sm font-semibold tracking-wider text-slate-400 uppercase animate-pulse">Alpha mask segmentation pipeline active...</p>
+                     <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-[var(--border)] border-t-[var(--foreground)]" />
+                     <p className="text-sm font-medium text-[var(--muted)]">Removing the sampled background color…</p>
                   </motion.div>
                 ) : processedImage ? (
                   <motion.div 
@@ -375,45 +385,38 @@ const RemoveBackground = () => {
                      initial={{ opacity: 0, scale: 0.95 }}
                      animate={{ opacity: 1, scale: 1 }}
                      transition={{ duration: 0.5 }}
-                     className="relative max-w-full flex items-center justify-center z-10 p-2 group"
+                     className="relative z-10 flex max-w-full items-center justify-center p-2"
                   >
                      <img 
                        src={processedImage} 
                        alt="Transparent PNG Output" 
-                       className="max-w-full max-h-[380px] rounded-xl object-contain drop-shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-all group-hover:scale-[1.02]"
+                       className="max-h-[380px] max-w-full rounded-xl object-contain drop-shadow-[0_8px_24px_rgba(15,23,42,0.18)]"
                      />
-                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-                       <button
-                         onClick={downloadProcessed}
-                         className="p-3 rounded-full bg-orange-600 hover:bg-orange-700 text-white pointer-events-auto transition-transform hover:scale-110 shadow-lg shadow-orange-500/20"
-                         title="Download Transparent PNG"
-                       >
-                         <Download className="w-5 h-5" />
-                       </button>
-                     </div>
                   </motion.div>
                 ) : (
                   <motion.div 
                      key="empty"
                      initial={{ opacity: 0 }}
                      animate={{ opacity: 1 }}
-                     className='h-full flex flex-col justify-center items-center text-center text-gray-500 gap-4 z-10'
+                     className="z-10 flex h-full flex-col items-center justify-center gap-4 text-center"
                   >
-                     <div className="w-20 h-20 rounded-full bg-neutral-900 flex items-center justify-center mb-2 border border-white/5 shadow-inner">
-                        <Layers className='w-8 h-8 text-gray-600 animate-pulse' />
+                     <div className="tool-badge-neutral mb-1 grid h-16 w-16 place-items-center rounded-2xl">
+                        <Layers aria-hidden="true" className="h-7 w-7" />
                      </div>
                      <div>
-                       <h3 className="text-lg font-medium text-gray-300">Isolate Subject</h3>
-                       <p className="max-w-xs mt-1 text-sm text-gray-500">Isolate visual subjects and strip down heavy backgrounds instantly. Preview transparency grid output here.</p>
+                       <h3 className="text-base font-semibold text-[var(--foreground)]">Your preview will appear here</h3>
+                       <p className="mt-1 max-w-xs text-sm text-[var(--muted)]">
+                         Upload an image, then remove its sampled background color.
+                       </p>
                      </div>
                   </motion.div>
                 )}
              </AnimatePresence>
           </div>
           
-          <div className="bg-neutral-900/40 px-6 py-4 text-xs font-light text-slate-500 border-t border-white/5 flex items-center gap-2 justify-center">
-            <HelpCircle className="w-3.5 h-3.5 text-slate-600" />
-            Adjust color Key threshold slider on left after upload to refine edges of background mask.
+          <div className="flex items-center justify-center gap-2 border-t border-[var(--border)] bg-[var(--surface)] px-5 py-3 text-xs text-[var(--muted)] sm:px-6">
+            <HelpCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            Adjust the threshold to refine the cutout edges.
           </div>
         </motion.div>
       </div>

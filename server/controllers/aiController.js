@@ -1,5 +1,4 @@
 import { clerkClient } from "@clerk/express";
-import OpenAI from "openai";
 import { 
   openai, 
   chatModel, 
@@ -7,6 +6,10 @@ import {
   isOpenRouter 
 } from "../configs/openai.js";
 import sql from "../configs/db.js";
+import {
+  dbInitPromise,
+  requirePersistentDatabase
+} from "../services/dbHelper.js";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
@@ -42,27 +45,105 @@ const cleanJsonString = (str) => {
     .trim();
 };
 
+const respondWithAiError = (res, error, action) => {
+  const isConfigurationError = error?.code === 'AI_NOT_CONFIGURED';
+  const isDatabaseUnavailable = error?.code === 'DATABASE_UNAVAILABLE';
+  console.error(`${action} failed:`, error?.code || error?.name || 'UNKNOWN_ERROR');
+  return res.status(isConfigurationError || isDatabaseUnavailable ? 503 : 500).json({
+    success: false,
+    message: isConfigurationError
+      ? 'AI generation is not configured on the server.'
+      : isDatabaseUnavailable
+        ? 'Persistent storage is unavailable; generated work cannot be saved.'
+        : 'The AI request could not be completed.'
+  });
+};
+
+export const getDashboardOverview = async (req, res) => {
+  const { userId } = req;
+  if (!userId) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    await dbInitPromise;
+    const [recentCreations, [summary]] = await Promise.all([
+      sql`
+        SELECT id, prompt, content, type, created_at
+        FROM creations
+        WHERE user_id = ${userId}
+        ORDER BY created_at DESC
+        LIMIT 10
+      `,
+      sql`
+        SELECT
+          COUNT(*)::int AS total_creations,
+          COUNT(*) FILTER (
+            WHERE created_at >= date_trunc('month', CURRENT_TIMESTAMP)
+          )::int AS creations_this_month
+        FROM creations
+        WHERE user_id = ${userId}
+      `
+    ]);
+
+    const totalCreations = Number(summary?.total_creations);
+    const creationsThisMonth = Number(summary?.creations_this_month);
+    if (
+      !Number.isSafeInteger(totalCreations) ||
+      !Number.isSafeInteger(creationsThisMonth) ||
+      totalCreations < 0 ||
+      creationsThisMonth < 0
+    ) {
+      throw new Error("Dashboard creation counts returned invalid values.");
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        creations: recentCreations,
+        totalCreations,
+        creationsThisMonth
+      }
+    });
+  } catch (error) {
+    console.error("getDashboardOverview failed:", error?.code || error?.name || "UNKNOWN_ERROR");
+    return res.status(503).json({
+      success: false,
+      message: "Workspace activity is unavailable right now."
+    });
+  }
+};
+
 // ==========================================
 // SECTION 1: AI ARTICLE GENERATOR CONTROLLER
 // ==========================================
 export const generateArticle = async (req, res) => {
   try {
-    const { userId } = req.auth || {};
-    const { prompt, length } = req.body;
+    const { userId } = req;
+    const { prompt, length } = req.body || {};
     const plan = req.plan || 'free';
-    const free_usage = req.free_usage || 0;
+    const free_usage = Number(req.free_usage) || 0;
 
     if (!userId) {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
+    if (typeof prompt !== 'string' || !prompt.trim()) {
+      return res.status(400).json({ success: false, message: "Prompt is required." });
+    }
 
     if (plan !== 'premium' && free_usage >= 10) {
-      return res.json({
+      return res.status(429).json({
         success: false,
         message: "Limit reached. Upgrade to continue."
       });
     }
+    const requestedLength = Number(length);
+    const maxTokens = Number.isInteger(requestedLength)
+      ? Math.min(Math.max(requestedLength, 100), 4000)
+      : 500;
 
+    await dbInitPromise;
+    requirePersistentDatabase();
     const response = await openai.chat.completions.create({
       model: chatModel,
       messages: [
@@ -72,33 +153,24 @@ export const generateArticle = async (req, res) => {
         },
       ],
       temperature: 0.7,
-      max_tokens: length || 500,
+      max_tokens: maxTokens,
     });
 
     const content = response.choices[0].message.content;
 
-    try {
-      await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${content}, 'article')`;
-    } catch (dbErr) {
-      console.warn("Database insert skipped:", dbErr.message);
-    }
+    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${content}, 'article')`;
 
     if (plan !== 'premium') {
-      try {
-        await clerkClient.users.updateUserMetadata(userId, {
-          privateMetadata: {
-            free_usage: free_usage + 1
-          }
-        });
-      } catch (clerkErr) {
-        console.warn("⚠️ Clerk updateUserMetadata failed in generateArticle:", clerkErr.message);
-      }
+      await clerkClient.users.updateUserMetadata(userId, {
+        privateMetadata: {
+          free_usage: free_usage + 1
+        }
+      });
     }
-    res.json({ success: true, content });
+    return res.json({ success: true, content });
 
   } catch (error) {
-    console.error("generateArticle error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "generateArticle");
   }
 };
 
@@ -107,67 +179,26 @@ export const generateArticle = async (req, res) => {
 // ==========================================
 export const generatePlan = async (req, res) => {
   try {
-    const { userId } = req.auth || {};
-    const { prompt } = req.body;
-
-    if (!userId) {
-      return res.status(401).json({ success: false, message: "Unauthorized" });
+    const { prompt } = req.body || {};
+    if (typeof prompt !== 'string' || !prompt.trim()) {
+      return res.status(400).json({ success: false, message: "Prompt is required." });
     }
 
-    // Default static fallback parsedPlan matching specification
-    const parsedPlan = {
-      "root": {
-        "id": "workflow",
-        "label": "workflow",
-        "children": [
-          {
-            "id": "planning",
-            "label": "planning",
-            "color": "#ec4899",
-            "children": [
-              {
-                "id": "p1",
-                "label": "Project Scope Definition",
-                "details": "Define the boundaries, features, and target metrics for Nexora AI. Establish key deliverables.",
-                "tools": ["Notion", "Miro"]
-              },
-              {
-                "id": "p2",
-                "label": "Requirements Gathering",
-                "details": "Collect and document functional and non-functional requirements from stakeholders.",
-                "tools": ["Jira", "Confluence"]
-              }
-            ]
-          },
-          {
-            "id": "design",
-            "label": "design",
-            "color": "#8b5cf6",
-            "children": [
-              {
-                "id": "d1",
-                "label": "System Architecture Design",
-                "details": "Design global service structure, caching layers, and backend route protection.",
-                "tools": ["Lucidchart", "Draw.io"]
-              }
-            ]
-          }
-        ]
-      },
-      "techStack": {
-        "frontend": "React with Tailwind CSS and Vite.",
-        "backend": "Node.js with Express.",
-        "database": "PostgreSQL database hosted on Neon db.",
-        "other": "Clerk authentication and OpenAI API."
-      },
-      "bashCommand": "mkdir client server && cd client && npm create vite@latest . -- --template react"
-    };
-
-    res.json({ success: true, plan: parsedPlan });
-
+    const response = await openai.chat.completions.create({
+      model: chatModel,
+      messages: [
+        {
+          role: "system",
+          content: "Return one valid JSON object describing a project plan with root, techStack, and bashCommand fields. Do not include markdown or extra text."
+        },
+        { role: "user", content: prompt.trim() }
+      ],
+      temperature: 0.3
+    });
+    const plan = JSON.parse(cleanJsonString(response.choices[0].message.content));
+    return res.json({ success: true, plan });
   } catch (error) {
-    console.error("generatePlan error:", error.message);
-    res.json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "generatePlan");
   }
 };
 
@@ -176,11 +207,14 @@ export const generatePlan = async (req, res) => {
 // ==========================================
 export const generateWorkflow = async (req, res) => {
   try {
-    const { userId } = req.auth || {};
-    const { userPrompt } = req.body;
+    const { userId } = req;
+    const { userPrompt } = req.body || {};
 
-    if (!userPrompt) {
-      return res.json({ success: false, message: "userPrompt is required" });
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+    if (typeof userPrompt !== 'string' || !userPrompt.trim()) {
+      return res.status(400).json({ success: false, message: "userPrompt is required" });
     }
 
     const systemPrompt = `You are a professional software architect. Your task is to analyze the user's project idea and generate a complete structured development roadmap and workflow.
@@ -199,19 +233,18 @@ You must output a single JSON object. Do not include any markdown styling, code 
     const resultText = cleanJsonString(response.choices[0].message.content);
     const parsedData = JSON.parse(resultText);
 
-    res.json({ success: true, plan: parsedData });
+    return res.json({ success: true, plan: parsedData });
   } catch (error) {
-    console.error("generateWorkflow error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "generateWorkflow");
   }
 };
 
 export const createWorkflow = async (req, res) => {
   try {
-    const { userPrompt, prompt } = req.body;
+    const { userPrompt, prompt, configs } = req.body || {};
     const finalPrompt = userPrompt || prompt;
 
-    if (!finalPrompt || !finalPrompt.trim()) {
+    if (typeof finalPrompt !== 'string' || !finalPrompt.trim()) {
       return res.status(400).json({ success: false, message: "Prompt is required" });
     }
 
@@ -294,24 +327,40 @@ The JSON schema must be exactly:
   "bashCommand": "mkdir custom-project && cd custom-project"
 }`;
 
+    const sectionLabels = {
+      flowchart: "Visual flowchart",
+      techStack: "Technology stack",
+      bashCommands: "Setup commands",
+      databaseDesign: "Database design",
+      apiStructure: "REST API structure",
+      folderStructure: "Folder structure",
+      deploymentPlan: "Deployment plan"
+    };
+    const preferenceDetails = configs && typeof configs === 'object'
+      ? Object.entries(sectionLabels)
+        .map(([key, label]) => `${label}: ${configs[key] === true ? 'include' : 'omit or leave empty'}`)
+        .join('\n')
+      : 'No section preferences were provided; include all sections.';
+    const userPromptContent = `${systemPrompt}\n\nOutput preferences:\n${preferenceDetails}\n\nProject: ${finalPrompt.trim()}`;
+
     let response;
     try {
       response = await openai.chat.completions.create({
         model: chatModel,
         messages: [
           { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
-          { role: "user", content: `${systemPrompt}\n\nProject: ${finalPrompt}` }
+          { role: "user", content: userPromptContent }
         ],
         temperature: 0.3
       });
     } catch (err) {
       if (isOpenRouter) {
-        console.warn("⚠️ OpenRouter failed, trying fallback model:", err.message);
+        console.warn("OpenRouter request failed; trying fallback model:", err?.code || err?.name || "UNKNOWN_ERROR");
         response = await openai.chat.completions.create({
           model: fallbackChatModel,
           messages: [
             { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
-            { role: "user", content: `${systemPrompt}\n\nProject: ${finalPrompt}` }
+            { role: "user", content: userPromptContent }
           ],
           temperature: 0.3
         });
@@ -323,14 +372,13 @@ The JSON schema must be exactly:
     const resultText = cleanJsonString(response.choices[0].message.content);
     const parsedData = JSON.parse(resultText);
 
-    res.json({ 
-      success: true, 
+    return res.json({
+      success: true,
       workflow: parsedData,
-      plan: parsedData 
+      plan: parsedData
     });
   } catch (error) {
-    console.error("createWorkflow error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "createWorkflow");
   }
 };
 
@@ -339,12 +387,18 @@ The JSON schema must be exactly:
 // ==========================================
 export const generateImage = async (req, res) => {
   try {
-    const { userId } = req.auth || {};
-    const { prompt, style } = req.body;
+    const { userId } = req;
+    const { prompt, style } = req.body || {};
 
-    if (!prompt || !prompt.trim()) {
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+    if (typeof prompt !== 'string' || !prompt.trim()) {
       return res.status(400).json({ success: false, message: "Prompt is required" });
     }
+
+    await dbInitPromise;
+    requirePersistentDatabase();
 
     const finalPrompt = style && style !== 'None' 
       ? `${prompt}, high-fidelity ${style} style, futuristic premium AI SaaS style, 8k resolution, photorealistic` 
@@ -367,26 +421,19 @@ export const generateImage = async (req, res) => {
         throw new Error("Using fallback rendering model");
       }
     } catch (dalleErr) {
-      console.warn("⚠️ DALL-E 3 failed or bypassed. Using high-fidelity visual rendering fallback:", dalleErr.message);
+      console.warn("DALL-E image generation failed; using image rendering fallback:", dalleErr?.code || dalleErr?.name || "UNKNOWN_ERROR");
       const seed = Math.floor(Math.random() * 1000000);
       imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
     }
 
-    if (userId) {
-      try {
-        await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${imageUrl}, 'image')`;
-      } catch (dbErr) {
-        console.warn("⚠️ Database save skipped for image generation:", dbErr.message);
-      }
-    }
+    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${imageUrl}, 'image')`;
 
-    res.json({
+    return res.json({
       success: true,
       imageUrl: imageUrl
     });
   } catch (error) {
-    console.error("generateImage error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "generateImage");
   }
 };
 
@@ -413,8 +460,8 @@ export const removeBackground = async (req, res) => {
       processedImage: base64Image
     });
   } catch (error) {
-    console.error("removeBackground error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    console.error("removeBackground failed:", error?.code || error?.name || "UNKNOWN_ERROR");
+    return res.status(500).json({ success: false, message: "The image could not be processed." });
   }
 };
 
@@ -423,29 +470,29 @@ export const removeBackground = async (req, res) => {
 // ==========================================
 export const reviewResume = async (req, res) => {
   try {
-    let resumeText = req.body.resumeText || "";
-    const { jobDescription } = req.body;
+    const body = req.body || {};
+    let resumeText = typeof body.resumeText === 'string' ? body.resumeText : "";
+    const { jobDescription } = body;
 
     // Handle direct file uploads in memory buffers
     if (req.file) {
       const buffer = req.file.buffer;
-      const fileName = req.file.originalname;
-      console.log(`📂 Multer file upload captured in reviewResume: ${fileName}`);
+      const fileName = req.file.originalname.toLowerCase();
       
       if (fileName.endsWith('.pdf')) {
         try {
           resumeText = await extractTextFromPdf(buffer);
         } catch (pdfErr) {
-          console.error("pdf-parse failed:", pdfErr.message);
-          return res.status(400).json({ success: false, message: "Failed to parse PDF file: " + pdfErr.message });
+          console.error("PDF parsing failed:", pdfErr?.code || pdfErr?.name || "UNKNOWN_ERROR");
+          return res.status(400).json({ success: false, message: "Failed to parse the uploaded PDF file." });
         }
       } else if (fileName.endsWith('.docx')) {
         try {
           const parsedData = await mammoth.extractRawText({ buffer });
           resumeText = parsedData.value;
         } catch (docxErr) {
-          console.error("mammoth failed:", docxErr.message);
-          return res.status(400).json({ success: false, message: "Failed to parse DOCX file: " + docxErr.message });
+          console.error("DOCX parsing failed:", docxErr?.code || docxErr?.name || "UNKNOWN_ERROR");
+          return res.status(400).json({ success: false, message: "Failed to parse the uploaded DOCX file." });
         }
       } else {
         // Plain text buffer conversion
@@ -493,7 +540,7 @@ The JSON schema MUST match:
       });
     } catch (err) {
       if (isOpenRouter) {
-        console.warn("⚠️ OpenRouter failed for resume review, trying fallback model:", err.message);
+        console.warn("OpenRouter resume review failed; trying fallback model:", err?.code || err?.name || "UNKNOWN_ERROR");
         response = await openai.chat.completions.create({
           model: fallbackChatModel,
           messages: [
@@ -511,13 +558,12 @@ The JSON schema MUST match:
     const resultText = cleanJsonString(response.choices[0].message.content);
     const parsedData = JSON.parse(resultText);
 
-    res.json({
+    return res.json({
       success: true,
       analysis: parsedData
     });
   } catch (error) {
-    console.error("reviewResume error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "reviewResume");
   }
 };
 
@@ -526,16 +572,18 @@ The JSON schema MUST match:
 // ==========================================
 export const modifyResume = async (req, res) => {
   try {
-    const { resumeText, prompt, jobDescription } = req.body;
+    const { resumeText, prompt, jobDescription } = req.body || {};
 
-    if (!resumeText || !resumeText.trim()) {
+    if (typeof resumeText !== 'string' || !resumeText.trim()) {
       return res.status(400).json({ success: false, message: "Resume text is empty or missing" });
     }
-    if (!prompt || !prompt.trim()) {
+    if (typeof prompt !== 'string' || !prompt.trim()) {
       return res.status(400).json({ success: false, message: "User prompt is empty or missing" });
     }
 
-    const targetJob = jobDescription || "General Professional Software Engineer / Developer role";
+    const targetJob = typeof jobDescription === 'string' && jobDescription.trim()
+      ? jobDescription.trim()
+      : "General Professional Software Engineer / Developer role";
 
     const systemPrompt = `You are a professional executive resume writer and ATS optimizer.
 Your task is to take the provided resume in Markdown/text and update/edit it live based on the user's specific request: "${prompt}".
@@ -561,7 +609,7 @@ Your entire response should be in pure, standard Markdown only. Do not wrap in m
       });
     } catch (err) {
       if (isOpenRouter) {
-        console.warn("⚠️ OpenRouter failed for resume modify, trying fallback model:", err.message);
+        console.warn("OpenRouter resume modification failed; trying fallback model:", err?.code || err?.name || "UNKNOWN_ERROR");
         response = await openai.chat.completions.create({
           model: fallbackChatModel,
           messages: [
@@ -577,13 +625,12 @@ Your entire response should be in pure, standard Markdown only. Do not wrap in m
 
     const updatedResume = response.choices[0].message.content;
 
-    res.json({
+    return res.json({
       success: true,
       updatedResume: updatedResume
     });
   } catch (error) {
-    console.error("modifyResume error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "modifyResume");
   }
 };
 
@@ -592,9 +639,9 @@ Your entire response should be in pure, standard Markdown only. Do not wrap in m
 // ==========================================
 export const generateResume = async (req, res) => {
   try {
-    const { name, skills, projects, education, experience, jobTitle } = req.body;
+    const { name, skills, projects, education, experience, jobTitle } = req.body || {};
 
-    if (!name) {
+    if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ success: false, message: "Full Name is required to build a resume." });
     }
 
@@ -666,15 +713,14 @@ Your response should be in pure, standard Markdown. Use clear headings (# for Na
       }
     });
 
-    res.json({
+    return res.json({
       success: true,
       markdownResume,
       pdfBase64: pdfBuffer.toString('base64')
     });
 
   } catch (error) {
-    console.error("generateResume error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "generateResume");
   }
 };
 
@@ -683,14 +729,23 @@ Your response should be in pure, standard Markdown. Use clear headings (# for Na
 // ==========================================
 export const handleChat = async (req, res) => {
   try {
-    const { message, history } = req.body;
-    console.log("📩 Incoming chat request message:", message);
+    const { message, history } = req.body || {};
 
-    if (!message || !message.trim()) {
+    if (typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ success: false, message: "Message is required" });
     }
 
-    const chatHistory = history || [];
+    if (history != null && !Array.isArray(history)) {
+      return res.status(400).json({ success: false, message: "Chat history must be an array." });
+    }
+    const chatHistory = (history || [])
+      .filter((entry) =>
+        entry &&
+        ['user', 'assistant'].includes(entry.role) &&
+        typeof entry.content === 'string'
+      )
+      .slice(-10)
+      .map(({ role, content }) => ({ role, content }));
     const messages = [
       { 
         role: "system", 
@@ -698,7 +753,7 @@ export const handleChat = async (req, res) => {
 You provide clear, accurate, and comprehensive help with code development, API design, system architecture, database modeling, tech stack optimization, and deployment scripts.
 Support full Markdown formatting, code blocks, structured lists, and step-by-step guides. Keep your tone supportive, smart, and futuristic.`
       },
-      ...chatHistory.slice(-10), // Limit history to last 10 exchanges for performance
+      ...chatHistory,
       { role: "user", content: message }
     ];
 
@@ -711,7 +766,7 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
       });
     } catch (err) {
       if (isOpenRouter) {
-        console.warn("⚠️ OpenRouter chat failed, trying fallback model:", err.message);
+        console.warn("OpenRouter chat failed; trying fallback model:", err?.code || err?.name || "UNKNOWN_ERROR");
         response = await openai.chat.completions.create({
           model: fallbackChatModel,
           messages: messages,
@@ -724,12 +779,11 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
 
     const responseText = response.choices[0].message.content;
 
-    res.json({
+    return res.json({
       success: true,
       response: responseText
     });
   } catch (error) {
-    console.error("handleChat error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    return respondWithAiError(res, error, "handleChat");
   }
 };

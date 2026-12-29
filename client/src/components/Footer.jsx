@@ -1,3 +1,5 @@
+
+import Button from './ui/Button';
 import React, { useState } from 'react';
 import { 
   Send, 
@@ -8,7 +10,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import api from '../config/api';
+import api, { logApiFailure } from '../config/api';
 import Brand from './Brand';
 
 const Footer = () => {
@@ -31,7 +33,7 @@ const Footer = () => {
       toast.success('You are on the Nexora AI updates list.');
       setEmail('');
     } catch (error) {
-      console.error('Newsletter subscription failed:', error);
+      logApiFailure('Newsletter subscription failed:', error);
       toast.error(error.response?.data?.message || 'Unable to save your subscription. Please try again.');
     } finally {
       setLoading(false);
@@ -135,7 +137,7 @@ const Footer = () => {
                   className="flex-1 min-w-0 bg-transparent text-xs px-3.5 py-2 border-none outline-none text-white focus:ring-0 placeholder-gray-500"
                   required
                 />
-                <button
+                <Button
                   type="submit"
                   disabled={loading}
                   aria-label={loading ? 'Saving subscription' : 'Join the newsletter'}
@@ -149,7 +151,7 @@ const Footer = () => {
                       <Send className="w-3 h-3" />
                     </>
                   )}
-                </button>
+                </Button>
               </div>
               <span className="text-[10px] text-slate-500 flex items-center gap-1.5 font-light">
                 <ShieldAlert className="w-3 h-3 shrink-0" />

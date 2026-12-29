@@ -1,3 +1,5 @@
+
+import Button from '../components/ui/Button';
 import React, { useState } from 'react';
 import { 
   FileText, 
@@ -23,6 +25,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import axios from 'axios';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '@clerk/clerk-react';
 
@@ -105,7 +108,7 @@ const ReviewResume = () => {
       formData.append('jobDescription', jobDescription);
 
       const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/ai/review-resume`,
+        `${API_BASE_URL}/api/ai/review-resume`,
         formData,
         { 
           headers: { 
@@ -126,7 +129,7 @@ const ReviewResume = () => {
         toast.error(response.data.message || 'ATS Scanning failed', { id: toastId });
       }
     } catch (error) {
-      console.error(error);
+      logApiFailure('Resume review request failed:', error);
       const msg = error.response?.data?.message || 'Something went wrong. Verify server connection.';
       toast.error(msg, { id: toastId });
     } finally {
@@ -149,7 +152,7 @@ const ReviewResume = () => {
         setIsImproving(false);
       }, 500);
     } catch (error) {
-      console.error(error);
+      logApiFailure('Resume improvement request failed:', error);
       toast.error('Failed to load optimized resume', { id: toastId });
       setIsImproving(false);
     }
@@ -166,7 +169,7 @@ const ReviewResume = () => {
       const token = await getToken();
       
       const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/ai/modify-resume`,
+        `${API_BASE_URL}/api/ai/modify-resume`,
         {
           resumeText: improvedResume || resumeText,
           prompt: updatePrompt,
@@ -188,7 +191,7 @@ const ReviewResume = () => {
         toast.error(response.data.message || 'Failed to modify resume', { id: toastId });
       }
     } catch (error) {
-      console.error(error);
+      logApiFailure('Resume modification request failed:', error);
       const msg = error.response?.data?.message || 'Failed to update resume. Verify server connection.';
       toast.error(msg, { id: toastId });
     } finally {
@@ -212,7 +215,7 @@ const ReviewResume = () => {
     try {
       const token = await getToken();
       const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/ai/generate-resume`,
+        `${API_BASE_URL}/api/ai/generate-resume`,
         builderForm,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -225,7 +228,7 @@ const ReviewResume = () => {
         toast.error(response.data.message || 'Generation failed', { id: toastId });
       }
     } catch (error) {
-      console.error(error);
+      logApiFailure('Resume generation request failed:', error);
       toast.error('Something went wrong generating resume.', { id: toastId });
     } finally {
       setBuilderLoading(false);
@@ -265,7 +268,7 @@ const ReviewResume = () => {
       URL.revokeObjectURL(url);
       toast.success("Downloaded professional PDF Resume!");
     } catch (err) {
-      console.error("PDF download failed:", err);
+      logApiFailure("Resume PDF download failed:", err);
       toast.error("Failed to download PDF.");
     }
   };
@@ -287,7 +290,7 @@ const ReviewResume = () => {
 
       {/* Glassmorphic Tab Switcher */}
       <div className="flex gap-4 mb-8 border-b border-white/10 pb-4">
-        <button
+        <Button
           onClick={() => setActiveTab('review')}
           className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 cursor-pointer ${
             activeTab === 'review' 
@@ -296,8 +299,8 @@ const ReviewResume = () => {
           }`}
         >
           ATS Review & Scan
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() => setActiveTab('build')}
           className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 cursor-pointer ${
             activeTab === 'build' 
@@ -306,7 +309,7 @@ const ReviewResume = () => {
           }`}
         >
           AI Resume Builder
-        </button>
+        </Button>
       </div>
 
       <AnimatePresence mode="wait">
@@ -376,7 +379,7 @@ const ReviewResume = () => {
                   />
                 </div>
 
-                <button
+                <Button
                   type='submit'
                   disabled={loading || (resumeText.trim() === '' && !selectedFile)}
                   className={`flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-bold transition-all duration-300 shadow-md ${
@@ -398,7 +401,7 @@ const ReviewResume = () => {
                       Review Resume
                     </>
                   )}
-                </button>
+                </Button>
               </form>
             </div>
 
@@ -416,7 +419,7 @@ const ReviewResume = () => {
                 
                 {reviewResult && (
                   <div className="flex bg-black/40 p-1 rounded-xl border border-white/5">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setSubTab('report')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
@@ -426,8 +429,8 @@ const ReviewResume = () => {
                       }`}
                     >
                       ATS Analysis
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={() => setSubTab('preview')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
@@ -437,12 +440,12 @@ const ReviewResume = () => {
                       }`}
                     >
                       AI Rewrite Preview
-                    </button>
+                    </Button>
                   </div>
                 )}
 
                 {reviewResult && !improvedResume && subTab === 'report' && (
-                  <button 
+                  <Button
                     type="button"
                     onClick={handleImproveResume}
                     disabled={isImproving}
@@ -459,17 +462,17 @@ const ReviewResume = () => {
                         Rewrite Resume
                       </>
                     )}
-                  </button>
+                  </Button>
                 )}
                 {improvedResume && subTab === 'preview' && (
-                  <button 
+                  <Button
                     type="button"
                     onClick={() => downloadResume(improvedResume, 'improved_resume.md')}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-xl transition-all shadow-md cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download Markdown
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -750,7 +753,7 @@ const ReviewResume = () => {
                       className="flex-1 px-4 py-2.5 rounded-xl border border-white/10 bg-black/40 text-xs text-white outline-none focus:border-purple-500 transition-all placeholder:text-gray-600"
                       disabled={isUpdating}
                     />
-                    <button
+                    <Button
                       type="submit"
                       disabled={isUpdating || !updatePrompt.trim()}
                       className="px-4 py-2.5 text-xs font-bold bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 text-white rounded-xl flex items-center gap-1.5 transition duration-300 shadow-md shadow-purple-500/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -766,7 +769,7 @@ const ReviewResume = () => {
                           <span>Modify</span>
                         </>
                       )}
-                    </button>
+                    </Button>
                   </form>
                 </div>
               )}
@@ -862,7 +865,7 @@ const ReviewResume = () => {
                   />
                 </div>
 
-                <button
+                <Button
                   type="submit"
                   disabled={builderLoading || !builderForm.name.trim()}
                   className={`flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-bold transition-all duration-300 shadow-md ${
@@ -884,7 +887,7 @@ const ReviewResume = () => {
                       Generate AI Resume
                     </>
                   )}
-                </button>
+                </Button>
               </form>
             </div>
 
@@ -899,21 +902,21 @@ const ReviewResume = () => {
                 </div>
                 {generatedResume && (
                   <div className="flex gap-2">
-                    <button 
+                    <Button
                       onClick={() => downloadResume(generatedResume, 'ai_resume.md')}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-white px-3 py-2 rounded-xl transition-all cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Markdown
-                    </button>
+                    </Button>
                     {generatedPdfBase64 && (
-                      <button 
+                      <Button
                         onClick={() => downloadPdf(generatedPdfBase64, 'ai_resume.pdf')}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold bg-gradient-to-r from-purple-600 to-pink-500 text-white px-3 py-2 rounded-xl transition-all cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Download PDF
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}

@@ -1,7 +1,9 @@
+
+import Button from '../components/ui/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Activity, CircleCheck, CircleX, RefreshCw } from 'lucide-react';
 import PublicInfoLayout from '../components/PublicInfoLayout';
-import api from '../config/api';
+import api, { logApiFailure } from '../config/api';
 
 const Status = () => {
   const [health, setHealth] = useState({
@@ -27,7 +29,7 @@ const Status = () => {
         error: '',
       });
     } catch (error) {
-      console.error('Backend health check failed:', error);
+      logApiFailure('Backend health check failed:', error);
       setHealth({
         state: 'offline',
         message: 'Backend could not be reached.',
@@ -84,7 +86,7 @@ const Status = () => {
                 {health.error && <p className="mt-2 break-words text-sm text-rose-300">{health.error}</p>}
               </div>
             </div>
-            <button
+            <Button
               type="button"
               onClick={checkStatus}
               disabled={isChecking}
@@ -92,7 +94,7 @@ const Status = () => {
             >
               <RefreshCw className={`h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} />
               Check again
-            </button>
+            </Button>
           </div>
         </div>
 

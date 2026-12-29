@@ -1,3 +1,5 @@
+
+import Button from './ui/Button';
 import React, { useState, useEffect, useRef } from 'react';
 import { MessageSquare, X, Send, Sparkles, Terminal, RefreshCw, Cpu, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -5,6 +7,7 @@ import toast from 'react-hot-toast';
 import axios from 'axios';
 import ReactMarkdown from 'react-markdown';
 import { useAuth, useUser } from '@clerk/clerk-react';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 
 const Chatbot = ({ openTrigger, setOpenTrigger }) => {
   const { getToken } = useAuth();
@@ -81,7 +84,7 @@ How can I help you elevate your project today?
       const token = await getToken();
       // Call backend Chat controller
       const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/ai/chat`,
+        `${API_BASE_URL}/api/ai/chat`,
         { 
           message: userMessage.content,
           history: messages.map(m => ({ role: m.role, content: m.content }))
@@ -100,7 +103,7 @@ How can I help you elevate your project today?
         toast.error(response.data.message || "Failed to fetch response");
       }
     } catch (error) {
-      console.error("Chat request failed:", error);
+      logApiFailure("Chat request failed:", error);
       const serverMessage = error.response?.data?.message;
       const statusText = error.response ? ` (HTTP ${error.response.status})` : "";
       const errorDetail = serverMessage ? `${serverMessage}${statusText}` : `${error.message}${statusText}`;
@@ -132,18 +135,20 @@ How can I help you elevate your project today?
     <>
       {/* Global Floating Button - Show only if logged in and panel closed */}
       {user && !isOpen && (
-        <motion.button
+        <Button
+          as={motion.button}
+          variant="primary"
           initial={{ scale: 0, rotate: -45 }}
           animate={{ scale: 1, rotate: 0 }}
           whileHover={{ scale: 1.1, y: -4 }}
           whileTap={{ scale: 0.9 }}
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-50 p-4 rounded-full bg-gradient-to-tr from-purple-600 to-pink-500 text-white shadow-[0_0_25px_rgba(168,85,247,0.45)] border border-white/10 cursor-pointer flex items-center justify-center hover:shadow-[0_0_35px_rgba(168,85,247,0.65)] hover:border-purple-400/50 transition-all duration-300 group"
+          className="assistant-chat-trigger fixed bottom-6 right-6 z-50 flex cursor-pointer items-center justify-center rounded-2xl border p-4 transition-all duration-200 group"
         >
-          <MessageSquare className="w-6 h-6 group-hover:rotate-12 transition-transform" />
+          <MessageSquare className="assistant-chat-icon h-5 w-5 transition-transform group-hover:rotate-6" strokeWidth={2.25} />
           {/* Pulsing indicator */}
-          <span className="absolute top-0 right-0 w-3.5 h-3.5 rounded-full bg-green-400 border-2 border-[#050508] animate-pulse"></span>
-        </motion.button>
+          <span className="assistant-chat-indicator absolute right-0 top-0 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-[#050508] bg-green-400"></span>
+        </Button>
       )}
 
       {/* Slide-out Chat Panel drawer */}
@@ -174,19 +179,19 @@ How can I help you elevate your project today?
               </div>
               
               <div className="flex items-center gap-2">
-                <button 
+                <Button
                   onClick={clearChat}
                   className="text-[10px] text-gray-500 hover:text-red-400 transition-colors font-medium border border-white/5 bg-neutral-900/60 px-2 py-1 rounded cursor-pointer"
                   title="Clear Chat History"
                 >
                   Clear History
-                </button>
-                <button 
+                </Button>
+                <Button
                   onClick={() => setIsOpen(false)}
                   className="p-1.5 rounded-lg border border-white/5 bg-neutral-900/60 hover:bg-neutral-800 text-gray-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -245,7 +250,7 @@ How can I help you elevate your project today?
                 className="flex-1 px-4 py-3 outline-none text-xs rounded-xl border border-white/10 bg-black/40 text-white focus:bg-black focus:border-purple-500/50 transition-all shadow-inner"
                 disabled={loading}
               />
-              <button
+              <Button
                 type="submit"
                 disabled={input.trim() === '' || loading}
                 className={`p-3 rounded-xl flex items-center justify-center transition-all ${
@@ -255,7 +260,7 @@ How can I help you elevate your project today?
                 }`}
               >
                 <Send className="w-4.5 h-4.5" />
-              </button>
+              </Button>
             </form>
           </motion.div>
         )}

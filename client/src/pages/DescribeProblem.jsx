@@ -1,5 +1,7 @@
+
+import Button from '../components/ui/Button';
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   Sparkles, 
   ArrowLeft, 
@@ -16,7 +18,7 @@ import {
   Lightbulb
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import api from '../config/api';
+import api, { logApiFailure } from '../config/api';
 import { useAuth } from '@clerk/clerk-react';
 
 const checkboxItems = [
@@ -41,9 +43,10 @@ const loadingMessages = [
 
 const DescribeProblem = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { getToken } = useAuth();
 
-  const [prompt, setPrompt] = useState('');
+  const [prompt, setPrompt] = useState(location.state?.prompt || '');
   const [configs, setConfigs] = useState({
     flowchart: true,
     techStack: true,
@@ -82,10 +85,6 @@ const DescribeProblem = () => {
 
     setLoading(true);
     setLoadingStep(0);
-
-    // 14. Add clean console logs for debugging
-    console.log("API URL:", api.defaults.baseURL + "/api/generate/workflow");
-    console.log("Request Payload:", { userPrompt: prompt, configs: configs });
 
     let response = null;
     let retries = 3;
@@ -130,8 +129,6 @@ const DescribeProblem = () => {
         throw lastError;
       }
 
-      console.log("API response:", response.data);
-
       if (response.data.success) {
         const parsedData = response.data.workflow || response.data.plan;
         
@@ -148,7 +145,7 @@ const DescribeProblem = () => {
       }
     } catch (err) {
       // 14. Add API error log
-      console.error("API error:", err);
+      logApiFailure("Workflow generation request failed:", err);
 
       const isNetworkError = !err.response || err.message?.includes("Network Error") || err.code === "ERR_NETWORK" || err.code === "ECONNABORTED";
       
@@ -173,13 +170,13 @@ const DescribeProblem = () => {
 
       {/* Header / Back Button */}
       <div className="max-w-6xl mx-auto mb-10 flex items-center justify-between">
-        <button 
+        <Button
           onClick={() => navigate('/ai/codeflow')}
           className="flex items-center gap-2 px-4 py-2 bg-neutral-900/60 border border-white/5 rounded-xl text-xs text-slate-400 hover:text-white transition hover:border-purple-500/20 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to CodeFlow
-        </button>
+        </Button>
 
         <div className="flex items-center gap-2 text-right">
           <span className="text-[10px] text-purple-400 font-bold uppercase tracking-widest bg-purple-950/20 border border-purple-500/20 px-2.5 py-1 rounded-full">
@@ -280,7 +277,7 @@ const DescribeProblem = () => {
               </div>
 
               {/* BOTTOM: Submit Button */}
-              <button
+              <Button
                 type="submit"
                 disabled={!prompt.trim() || loading}
                 className={`w-full mt-6 py-4 bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600 text-white font-bold rounded-2xl shadow-lg shadow-purple-500/25 transition-all duration-300 flex items-center justify-center gap-2 border border-white/10 ${
@@ -291,7 +288,7 @@ const DescribeProblem = () => {
               >
                 <Sparkles className="w-5 h-5 animate-pulse" />
                 Generate Workflow
-              </button>
+              </Button>
             </div>
           </div>
 

@@ -1,3 +1,5 @@
+
+import Button from '../components/ui/Button';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { 
@@ -485,12 +487,12 @@ const Flowchart = () => {
       {/* Header Panel Controls */}
       <div className="h-16 border-b border-white/10 bg-neutral-950 px-6 flex items-center justify-between z-10 shrink-0">
         <div className="flex items-center gap-4">
-          <button 
+          <Button
             onClick={() => navigate('/ai/codeflow')}
             className="p-2 bg-neutral-900 rounded-xl hover:bg-neutral-800 text-gray-400 hover:text-white transition cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
-          </button>
+          </Button>
           <div>
             <h1 className="font-extrabold text-sm tracking-widest uppercase text-purple-400">Interactive Architect</h1>
             <p className="text-xs text-gray-500 font-light truncate max-w-[200px] sm:max-w-md">
@@ -501,54 +503,54 @@ const Flowchart = () => {
 
         {/* Tab Switcher */}
         <div className="flex items-center bg-neutral-900 border border-white/5 rounded-full p-1 text-xs font-semibold gap-1">
-          <button 
+          <Button
             onClick={() => setActiveTab('flowchart')}
             className={`px-4 py-1.5 rounded-full transition cursor-pointer ${
               activeTab === 'flowchart' ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md' : 'text-gray-400 hover:text-white'
             }`}
           >
             Flowchart
-          </button>
+          </Button>
           {flowchartData?.techStackDetails && (
-            <button 
+            <Button
               onClick={() => setActiveTab('techstack')}
               className={`px-4 py-1.5 rounded-full transition cursor-pointer ${
                 activeTab === 'techstack' ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md' : 'text-gray-400 hover:text-white'
               }`}
             >
               Tech Stack
-            </button>
+            </Button>
           )}
           {flowchartData?.bashCommand && (
-            <button 
+            <Button
               onClick={() => setActiveTab('scripts')}
               className={`px-4 py-1.5 rounded-full transition cursor-pointer ${
                 activeTab === 'scripts' ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md' : 'text-gray-400 hover:text-white'
               }`}
             >
               Setup Scripts
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2">
-          <button 
+          <Button
             onClick={handleDownload}
             title="Export JSON Configurations"
             className="p-2.5 bg-neutral-900 hover:bg-neutral-800 text-slate-300 hover:text-white rounded-xl border border-white/5 transition flex items-center gap-2 text-xs font-bold cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export JSON</span>
-          </button>
-          <button 
+          </Button>
+          <Button
             onClick={handleSave}
             title="Save diagram config"
             className="p-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-lg shadow-purple-600/10 transition flex items-center gap-2 text-xs font-bold cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span className="hidden sm:inline">Save Workflow</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -586,26 +588,26 @@ const Flowchart = () => {
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-slate-400">Direction:</span>
                   <div className="flex bg-neutral-900 border border-white/5 rounded-lg p-0.5 text-[10px] font-bold">
-                    <button 
+                    <Button
                       onClick={() => setDirection('vertical')}
                       className={`px-3 py-1 rounded-md transition ${direction === 'vertical' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
                     >
                       Vertical
-                    </button>
-                    <button 
+                    </Button>
+                    <Button
                       onClick={() => setDirection('horizontal')}
                       className={`px-3 py-1 rounded-md transition ${direction === 'horizontal' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
                     >
                       Horizontal
-                    </button>
+                    </Button>
                   </div>
                 </div>
-                <button 
+                <Button
                   onClick={handleDownloadImage}
                   className="w-full py-2 bg-neutral-900 border border-white/5 hover:border-cyan-500/50 hover:bg-neutral-800 text-[10px] font-bold text-white rounded-lg transition-colors cursor-pointer"
                 >
                   Download PNG Snapshot
-                </button>
+                </Button>
               </Panel>
             </ReactFlow>
           </div>
@@ -683,13 +685,13 @@ const Flowchart = () => {
                   <div className="w-3 h-3 rounded-full bg-emerald-500/70"></div>
                   <span className="text-[10px] font-mono text-slate-500 ml-4">sh — terminal console</span>
                 </div>
-                <button
+                <Button
                   onClick={handleCopyScript}
                   className="flex items-center gap-1.5 px-3 py-1 rounded bg-white/5 border border-white/10 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
                 >
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   {copied ? 'Copied' : 'Copy'}
-                </button>
+                </Button>
               </div>
 
               {/* Script code body */}
@@ -749,12 +751,12 @@ const Flowchart = () => {
                 />
               </div>
 
-              <button
+              <Button
                 type="submit"
                 className="w-full py-3 bg-neutral-900 border border-white/10 hover:border-purple-500/50 hover:bg-neutral-800 text-xs font-bold rounded-xl text-white transition-colors cursor-pointer"
               >
                 Add Custom Node
-              </button>
+              </Button>
             </form>
           </div>
 
@@ -776,7 +778,7 @@ const Flowchart = () => {
             <div className="h-1.5 w-full bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-400"></div>
 
             {/* Close Button */}
-            <button 
+            <Button
               onClick={() => {
                 setIsDetailViewOpen(false);
                 setSelectedNode(null);
@@ -784,7 +786,7 @@ const Flowchart = () => {
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition cursor-pointer"
             >
               <X className="w-5 h-5" />
-            </button>
+            </Button>
 
             <div className="p-8 space-y-6">
               

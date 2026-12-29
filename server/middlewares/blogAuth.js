@@ -1,17 +1,14 @@
-export const requireBlogAuth = (req, res, next) => {
-  if (req.auth && req.auth.userId) {
-    return next();
-  }
+import { getAuth } from '@clerk/express';
 
-  // Dev fallback to ensure local testing and backend checks can proceed without active session tokens
-  if (!process.env.NODE_ENV || process.env.NODE_ENV !== 'production') {
-    console.warn("⚠️ [Auth] No active Clerk session. Using development mock user fallback.");
-    req.auth = {
-      userId: "user_2yMX02PRbyMtQK6PebpjnxvRNIA",
-      fullName: "Nexora AI Developer",
-      imageUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop"
-    };
-    return next();
+export const requireBlogAuth = (req, res, next) => {
+  try {
+    const { userId } = getAuth(req);
+    if (userId) {
+      req.userId = userId;
+      return next();
+    }
+  } catch {
+    return res.status(401).json({ success: false, message: "Unauthorized. Please sign in to perform this action." });
   }
 
   return res.status(401).json({ success: false, message: "Unauthorized. Please sign in to perform this action." });

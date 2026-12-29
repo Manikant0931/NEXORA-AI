@@ -6,6 +6,7 @@ import {
   generatePlan, 
   generateWorkflow,
   generateImage,
+  getDashboardOverview,
   removeBackground,
   reviewResume,
   modifyResume,
@@ -15,6 +16,7 @@ import {
 
 const aiRouter = express.Router();
 
+aiRouter.get('/dashboard', auth, getDashboardOverview);
 aiRouter.post('/generate-article', auth, generateArticle);
 aiRouter.post('/generate-plan', auth, generatePlan);
 aiRouter.post('/generate-workflow', auth, generateWorkflow);

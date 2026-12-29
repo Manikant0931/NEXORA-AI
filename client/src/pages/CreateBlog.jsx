@@ -1,5 +1,7 @@
+
+import Button from '../components/ui/Button';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -10,8 +12,9 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 
-const API_BASE = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/blogs`;
+const API_BASE = `${API_BASE_URL}/api/blogs`;
 
 const AI_STATUS_MESSAGES = [
   "Uploading and scanning image assets...",
@@ -43,8 +46,15 @@ const CategoriesList = [
 
 const CreateBlog = () => {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const getAuthConfig = useCallback(async () => {
+    const token = await getToken();
+    if (!token) throw new Error('Authentication is required.');
+    return { headers: { Authorization: `Bearer ${token}` } };
+  }, [getToken]);
 
   // State Management
   const [myBlogs, setMyBlogs] = useState([]);
@@ -80,17 +90,17 @@ const CreateBlog = () => {
     if (!user) return;
     setLoadingBlogs(true);
     try {
-      const response = await axios.get(`${API_BASE}/author/list`);
+      const response = await axios.get(`${API_BASE}/author/list`, await getAuthConfig());
       if (response.data.success) {
         setMyBlogs(response.data.blogs || []);
       }
     } catch (error) {
-      console.error('Error fetching creator blogs:', error);
+      logApiFailure('Creator blog list request failed:', error);
       toast.error('Failed to load your blogs.');
     } finally {
       setLoadingBlogs(false);
     }
-  }, [user]);
+  }, [getAuthConfig, user]);
 
   useEffect(() => {
     if (user) {
@@ -131,7 +141,7 @@ const CreateBlog = () => {
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold text-slate-300">Unsaved draft found locally. Restore it?</span>
             <div className="flex gap-2">
-              <button 
+              <Button
                 onClick={() => {
                   setTitle(parsed.title || '');
                   setDescription(parsed.description || '');
@@ -146,8 +156,8 @@ const CreateBlog = () => {
                 className="bg-purple-600 px-3 py-1 rounded text-[10px] font-bold text-white cursor-pointer"
               >
                 Yes
-              </button>
-              <button 
+              </Button>
+              <Button
                 onClick={() => {
                   localStorage.removeItem('quickai_blog_draft');
                   toast.dismiss(t.id);
@@ -155,7 +165,7 @@ const CreateBlog = () => {
                 className="bg-white/10 px-3 py-1 rounded text-[10px] font-bold text-slate-400 cursor-pointer"
               >
                 Discard
-              </button>
+              </Button>
             </div>
           </div>
         ), { duration: 6000 });
@@ -215,7 +225,7 @@ const CreateBlog = () => {
       const response = await axios.post(`${API_BASE}/ai/generate`, {
         topic: aiTopic,
         image: aiImagePreview || null
-      });
+      }, await getAuthConfig());
 
       if (response.data.success) {
         const { title: aiTitle, description: aiDesc, content: aiContent, category: aiCat, tags: aiTags } = response.data.blog;
@@ -238,7 +248,7 @@ const CreateBlog = () => {
         toast.error(response.data.message || 'Generation failed', { id: toastId });
       }
     } catch (error) {
-      console.error(error);
+      logApiFailure('Blog AI generation failed:', error);
       toast.error('AI generation crashed. Check server keys.', { id: toastId });
     } finally {
       setAiGenerating(false);
@@ -296,11 +306,12 @@ const CreateBlog = () => {
     };
 
     try {
+      const config = await getAuthConfig();
       let response;
       if (editingBlogId) {
-        response = await axios.put(`${API_BASE}/${editingBlogId}`, blogData);
+        response = await axios.put(`${API_BASE}/${editingBlogId}`, blogData, config);
       } else {
-        response = await axios.post(API_BASE, blogData);
+        response = await axios.post(API_BASE, blogData, config);
       }
 
       if (response.data.success) {
@@ -312,7 +323,7 @@ const CreateBlog = () => {
         toast.error(response.data.message || 'Failed to save blog.');
       }
     } catch (err) {
-      console.error(err);
+      logApiFailure('Blog publish request failed:', err);
       toast.error('Server encountered an error saving the blog.');
     } finally {
       setSubmitting(false);
@@ -350,11 +361,12 @@ const CreateBlog = () => {
     };
 
     try {
+      const config = await getAuthConfig();
       let response;
       if (editingBlogId) {
-        response = await axios.put(`${API_BASE}/${editingBlogId}`, draftBlogData);
+        response = await axios.put(`${API_BASE}/${editingBlogId}`, draftBlogData, config);
       } else {
-        response = await axios.post(API_BASE, draftBlogData);
+        response = await axios.post(API_BASE, draftBlogData, config);
       }
 
       if (response.data.success) {
@@ -364,7 +376,7 @@ const CreateBlog = () => {
         toast.error('Failed to sync draft to server.');
       }
     } catch (err) {
-      console.error(err);
+      logApiFailure('Blog draft request failed:', err);
       toast.error('Draft synced locally only.');
     } finally {
       setSavingDraft(false);
@@ -389,7 +401,7 @@ const CreateBlog = () => {
   const handleDeleteBlog = async (blogId) => {
     if (!window.confirm('Delete this blog post?')) return;
     try {
-      const response = await axios.delete(`${API_BASE}/${blogId}`);
+      const response = await axios.delete(`${API_BASE}/${blogId}`, await getAuthConfig());
       if (response.data.success) {
         toast.success('Blog deleted.');
         fetchMyBlogs();
@@ -430,12 +442,12 @@ const CreateBlog = () => {
           </h1>
           <p className="text-slate-400 text-xs mt-1">Draft articles, build templates manually, or let Gemini analyze visual context to generate complete SEO articles.</p>
         </div>
-        <button
+        <Button
           onClick={() => navigate('/ai/blogs')}
           className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all cursor-pointer"
         >
           <BookOpen className="w-3.5 h-3.5" /> Back to Articles
-        </button>
+        </Button>
       </motion.div>
 
       {/* 🚀 Two-Column Grid Layout */}
@@ -464,12 +476,12 @@ const CreateBlog = () => {
                 {aiImagePreview ? (
                   <div className="w-full relative flex flex-col items-center">
                     <img src={aiImagePreview} alt="" className="max-h-36 rounded-lg object-contain border border-white/10" />
-                    <button 
+                    <Button
                       onClick={() => { setAiImage(null); setAiImagePreview(''); }}
                       className="absolute top-1 right-1 p-1 rounded-full bg-red-600/90 text-white hover:bg-red-700 cursor-pointer shadow-md"
                     >
                       <X className="w-3.5 h-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <>
@@ -500,7 +512,9 @@ const CreateBlog = () => {
             </div>
 
             {/* AI Generate trigger */}
-            <motion.button
+            <Button
+              as={motion.button}
+              variant="primary"
               whileHover={{ scale: 1.02, boxShadow: '0 0 15px rgba(168, 85, 247, 0.3)' }}
               whileTap={{ scale: 0.98 }}
               onClick={handleAiGenerate}
@@ -509,7 +523,7 @@ const CreateBlog = () => {
             >
               <Sparkles className="w-4 h-4" />
               Generate with AI
-            </motion.button>
+            </Button>
           </div>
 
           {/* Thumbnail Drag & Drop (for manual uploads) */}
@@ -523,13 +537,13 @@ const CreateBlog = () => {
               {thumbnail ? (
                 <div className="w-full relative flex flex-col items-center">
                   <img src={thumbnail} alt="" className="max-h-28 rounded-lg object-contain border border-white/10" />
-                  <button 
+                  <Button
                     type="button"
                     onClick={() => setThumbnail('')}
                     className="absolute -top-1 -right-1 p-1 rounded-full bg-red-600/90 text-white hover:bg-red-700 cursor-pointer shadow-md"
                   >
                     <X className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <>
@@ -560,13 +574,13 @@ const CreateBlog = () => {
                   <Edit3 className="w-3.5 h-3.5 animate-spin" />
                   Editing Article Mode (ID: {editingBlogId})
                 </span>
-                <button 
+                <Button
                   type="button" 
                   onClick={clearForm}
                   className="text-xs font-bold text-red-400 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" /> Cancel Edit
-                </button>
+                </Button>
               </div>
             )}
 
@@ -619,7 +633,7 @@ const CreateBlog = () => {
                 
                 {/* Editor sub tabs */}
                 <div className="flex gap-1 bg-black/50 p-1 rounded-xl border border-white/5">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setEditorSubTab('edit')}
                     className={`px-3 py-1.5 text-[10px] font-bold rounded-lg transition-colors cursor-pointer ${
@@ -627,8 +641,8 @@ const CreateBlog = () => {
                     }`}
                   >
                     Edit Content
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => setEditorSubTab('preview')}
                     className={`px-3 py-1.5 text-[10px] font-bold rounded-lg transition-colors cursor-pointer ${
@@ -636,7 +650,7 @@ const CreateBlog = () => {
                     }`}
                   >
                     Live Preview
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -644,16 +658,16 @@ const CreateBlog = () => {
                 <div className="flex flex-col border border-white/10 rounded-xl overflow-hidden bg-black/25 focus-within:border-purple-500/40">
                   {/* Rich Text Toolbar */}
                   <div className="flex flex-wrap items-center gap-0.5 px-3 py-2 bg-[#0f0f15] border-b border-white/10">
-                    <button type="button" onClick={() => insertTextMarkup('<strong>', '</strong>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Bold"><Bold className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => insertTextMarkup('<em>', '</em>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Italic"><Italic className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => insertTextMarkup('<a href="https://" target="_blank">', '</a>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Hyperlink"><LinkIcon className="w-3.5 h-3.5" /></button>
+                    <Button type="button" onClick={() => insertTextMarkup('<strong>', '</strong>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Bold"><Bold className="w-3.5 h-3.5" /></Button>
+                    <Button type="button" onClick={() => insertTextMarkup('<em>', '</em>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Italic"><Italic className="w-3.5 h-3.5" /></Button>
+                    <Button type="button" onClick={() => insertTextMarkup('<a href="https://" target="_blank">', '</a>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Hyperlink"><LinkIcon className="w-3.5 h-3.5" /></Button>
                     <div className="h-4 w-[1px] bg-white/10 mx-1"></div>
-                    <button type="button" onClick={() => insertTextMarkup('<h2>', '</h2>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Header H2"><Heading2 className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => insertTextMarkup('<h3>', '</h3>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Header H3"><Heading3 className="w-3.5 h-3.5" /></button>
+                    <Button type="button" onClick={() => insertTextMarkup('<h2>', '</h2>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Header H2"><Heading2 className="w-3.5 h-3.5" /></Button>
+                    <Button type="button" onClick={() => insertTextMarkup('<h3>', '</h3>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Header H3"><Heading3 className="w-3.5 h-3.5" /></Button>
                     <div className="h-4 w-[1px] bg-white/10 mx-1"></div>
-                    <button type="button" onClick={() => insertTextMarkup('<ul>\n  <li>', '</li>\n</ul>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Bullet List"><List className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => insertTextMarkup('<blockquote>', '</blockquote>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Blockquote"><Quote className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => insertTextMarkup('<pre><code>', '</code></pre>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Code Block"><Code className="w-3.5 h-3.5" /></button>
+                    <Button type="button" onClick={() => insertTextMarkup('<ul>\n  <li>', '</li>\n</ul>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Bullet List"><List className="w-3.5 h-3.5" /></Button>
+                    <Button type="button" onClick={() => insertTextMarkup('<blockquote>', '</blockquote>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Blockquote"><Quote className="w-3.5 h-3.5" /></Button>
+                    <Button type="button" onClick={() => insertTextMarkup('<pre><code>', '</code></pre>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Code Block"><Code className="w-3.5 h-3.5" /></Button>
                   </div>
                   
                   <textarea
@@ -696,7 +710,7 @@ const CreateBlog = () => {
                   {tags.map((t, idx) => (
                     <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/25 text-purple-400 text-[10px] font-bold">
                       #{t}
-                      <button type="button" onClick={() => removeTag(idx)} className="text-purple-400 hover:text-white cursor-pointer"><X className="w-2.5 h-2.5" /></button>
+                      <Button type="button" onClick={() => removeTag(idx)} className="text-purple-400 hover:text-white cursor-pointer"><X className="w-2.5 h-2.5" /></Button>
                     </span>
                   ))}
                 </div>
@@ -705,7 +719,9 @@ const CreateBlog = () => {
 
             {/* Action Row */}
             <div className="flex flex-wrap items-center gap-3 pt-3">
-              <motion.button
+              <Button
+                as={motion.button}
+                variant="primary"
                 type="button"
                 onClick={handlePublish}
                 disabled={submitting}
@@ -722,9 +738,11 @@ const CreateBlog = () => {
                     {editingBlogId ? 'Save Changes' : 'Publish Blog'}
                   </>
                 )}
-              </motion.button>
+              </Button>
 
-              <motion.button
+              <Button
+                as={motion.button}
+                variant="secondary"
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={savingDraft}
@@ -741,16 +759,16 @@ const CreateBlog = () => {
                     Save Draft
                   </>
                 )}
-              </motion.button>
+              </Button>
 
               {(title || content || thumbnail) && (
-                <button 
+                <Button
                   type="button"
                   onClick={clearForm}
                   className="text-xs font-semibold text-slate-500 hover:text-white ml-auto"
                 >
                   Clear Form
-                </button>
+                </Button>
               )}
             </div>
 
@@ -770,12 +788,12 @@ const CreateBlog = () => {
             <p className="text-slate-500 text-xs mt-0.5">Manage, review likes, view stats, and edit your posts.</p>
           </div>
           
-          <button 
+          <Button
             onClick={fetchMyBlogs} 
             className="p-2 rounded-xl border border-white/10 hover:bg-white/5 transition-all text-slate-400 hover:text-white cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
 
         {loadingBlogs ? (
@@ -835,18 +853,18 @@ const CreateBlog = () => {
 
                     <td className="py-4 text-right pr-4">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
+                        <Button
                           onClick={() => handleEditBlogTrigger(blog)}
                           className="p-2 rounded-lg hover:bg-purple-600/20 text-purple-400 hover:text-purple-300 border border-transparent cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           onClick={() => handleDeleteBlog(blog.id)}
                           className="p-2 rounded-lg hover:bg-red-600/20 text-red-500 hover:text-red-400 border border-transparent cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>

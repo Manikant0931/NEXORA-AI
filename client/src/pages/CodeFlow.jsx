@@ -1,9 +1,13 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+
+import Button from '../components/ui/Button';
+import React, { useRef, useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useUser } from '@clerk/clerk-react';
 import { motion } from 'framer-motion';
 import { 
   Sparkles, 
   ArrowRight, 
+  ArrowUpRight,
   Workflow, 
   Cpu, 
   GitBranch, 
@@ -20,7 +24,9 @@ import {
   Code,
   FileText,
   LayoutGrid,
-  Bot
+  Bot,
+  Plus,
+  FolderOpen,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -319,8 +325,16 @@ const SAMPLE_FLOWCHART_DATA = {
   "bashCommand": "mkdir sample-flow && cd sample-flow && npm init -y && npm i express dotenv openai cors && echo 'CodeFlow initialized!'"
 };
 
-const CodeFlow = () => {
+const CodeFlowMarketing = () => {
   const navigate = useNavigate();
+  const { isLoaded, user } = useUser();
+  const showPromotionalSections = true;
+
+  if (!isLoaded) {
+    return <div className="min-h-screen animate-pulse bg-[var(--background)]" aria-label="Loading CodeFlow" />;
+  }
+
+  if (user) return <Navigate to="/ai/codeflow" replace />;
 
   const handleGenerateSample = () => {
     localStorage.setItem('quickai_flowchart_data', JSON.stringify(SAMPLE_FLOWCHART_DATA));
@@ -357,10 +371,10 @@ const CodeFlow = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-none"
+            className="text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-[-0.045em] leading-[1.02]"
           >
             Plan First.{' '}
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-fuchsia-400 to-cyan-400 drop-shadow-[0_0_30px_rgba(168,85,247,0.35)]">
+            <span className="bg-clip-text text-transparent bg-gradient-to-r from-slate-100 via-slate-300 to-indigo-300">
               Ship Production-Ready.
             </span>
           </motion.h1>
@@ -380,19 +394,19 @@ const CodeFlow = () => {
             transition={{ duration: 0.8, delay: 0.3 }}
             className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4"
           >
-            <button
+            <Button
               onClick={() => navigate('/ai/describe-problem')}
               className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600 text-white font-bold shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
             >
               Describe Your Problem
               <ArrowRight className="w-5 h-5" />
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={handleGenerateSample}
               className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-neutral-900 border border-white/10 hover:border-cyan-500/50 hover:bg-neutral-800 text-white font-bold transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(255,255,255,0.02)] hover:shadow-[0_0_20px_rgba(6,182,212,0.15)]"
             >
               Generate Sample Flowchart
-            </button>
+            </Button>
           </motion.div>
         </div>
 
@@ -408,7 +422,7 @@ const CodeFlow = () => {
             <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-pink-500/5 to-cyan-500/10 rounded-full blur-3xl -z-10 animate-pulse"></div>
 
             {/* Simulated Animated AI Robot Canvas */}
-            <div className="w-full h-full border border-purple-500/20 rounded-3xl bg-neutral-950/40 backdrop-blur-xl p-8 flex flex-col justify-between overflow-hidden shadow-2xl relative group hover:border-purple-500/40 transition-colors">
+            <div className="w-full h-full border border-white/[0.10] rounded-3xl bg-[#12151c]/95 backdrop-blur-xl p-6 sm:p-8 flex flex-col justify-between overflow-hidden shadow-[0_16px_48px_rgba(0,0,0,0.28)] relative group hover:border-indigo-300/25 transition-colors">
               <div className="flex justify-between items-center">
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 flex items-center gap-1.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></div>
@@ -417,28 +431,24 @@ const CodeFlow = () => {
                 <span className="text-[10px] font-mono text-purple-400">v4.0.0</span>
               </div>
 
-              {/* Glowing Interactive Graphic */}
-              <div className="my-auto flex flex-col items-center justify-center relative py-6">
-                <motion.div
-                  animate={{ y: [0, -10, 0] }}
-                  transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
-                  className="w-20 h-20 rounded-full bg-gradient-to-tr from-purple-500 to-cyan-400 p-[2px] shadow-[0_0_30px_rgba(168,85,247,0.4)] flex items-center justify-center z-10"
-                >
-                  <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-slate-200">
-                    <Bot className="w-9 h-9" aria-hidden="true" />
-                  </div>
-                </motion.div>
-
-                {/* Orbiting particles */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ repeat: Infinity, duration: 10, ease: 'linear' }}
-                    className="w-40 h-40 border border-dashed border-white/10 rounded-full flex items-center justify-between"
-                  >
-                    <div className="w-3 h-3 rounded-full bg-pink-500 shadow-[0_0_10px_#ec4899]"></div>
-                    <div className="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#06b6d4]"></div>
-                  </motion.div>
+              <div className="my-auto flex items-center justify-center py-6">
+                <div className="flex w-full items-center justify-between rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3">
+                  {[
+                    { label: 'Idea', Icon: FileText },
+                    { label: 'Architecture', Icon: Workflow },
+                    { label: 'Stack', Icon: Cpu },
+                    { label: 'Deploy', Icon: CloudLightning },
+                  ].map(({ label, Icon }, index) => (
+                    <React.Fragment key={label}>
+                      <div className="flex min-w-0 flex-col items-center gap-2">
+                        <div className="grid h-9 w-9 place-items-center rounded-xl border border-indigo-300/15 bg-indigo-300/[0.07] text-indigo-200">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <span className="max-w-[58px] truncate text-[9px] font-semibold text-slate-400">{label}</span>
+                      </div>
+                      {index < 3 && <ArrowRight className="mx-1 h-3 w-3 shrink-0 text-slate-600" />}
+                    </React.Fragment>
+                  ))}
                 </div>
               </div>
 
@@ -480,7 +490,9 @@ const CodeFlow = () => {
       </section>
 
       {/* ================= FEATURES SECTION ================= */}
-      <section className="relative z-10 max-w-7xl mx-auto px-4 py-20 border-t border-white/5 bg-black/20">
+      {showPromotionalSections && (
+      <section className="relative z-10 w-full py-20 border-y border-white/[0.07] bg-white/[0.018]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="text-center mb-16">
           <span className="text-cyan-400 text-xs font-bold uppercase tracking-widest block mb-3">Core Advantages</span>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black font-outfit tracking-tight">
@@ -498,14 +510,14 @@ const CodeFlow = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-50px' }}
                 transition={{ duration: 0.5, delay: idx * 0.05 }}
-                whileHover={{ y: -6 }}
-                className={`relative group p-8 rounded-2xl bg-neutral-950/40 border border-white/5 backdrop-blur-xl transition-all duration-300 hover:border-purple-500/30 overflow-hidden flex flex-col justify-between hover:shadow-2xl ${feat.glow}`}
+                whileHover={{ y: -4 }}
+                className="relative group h-full p-6 rounded-2xl bg-[#12151c]/80 border border-white/[0.09] transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 overflow-hidden flex flex-col"
               >
                 {/* Gradient background hover fade */}
                 <div className={`absolute inset-0 bg-gradient-to-br ${feat.color} opacity-0 group-hover:opacity-[0.03] transition-opacity duration-300`}></div>
 
                 <div>
-                  <div className="mb-6 p-4 w-fit rounded-xl bg-purple-950/20 border border-purple-500/20 text-purple-400 group-hover:text-purple-300 transition-colors">
+                  <div className="mb-5 grid h-11 w-11 place-items-center rounded-xl border border-indigo-300/15 bg-indigo-300/[0.08] text-indigo-200">
                     <FeatIcon className="w-6 h-6" />
                   </div>
                   <h3 className="text-xl font-bold font-outfit text-white mb-3">
@@ -516,15 +528,16 @@ const CodeFlow = () => {
                   </p>
                 </div>
 
-                {/* Neon side border indicator */}
-                <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-gradient-to-b from-purple-500 to-cyan-400 transform scale-y-0 group-hover:scale-y-100 transition-transform duration-300 origin-top"></div>
               </motion.div>
             );
           })}
         </div>
+        </div>
       </section>
+      )}
 
       {/* ================= HOW IT WORKS SECTION ================= */}
+      {showPromotionalSections && (
       <section className="relative z-10 max-w-6xl mx-auto px-4 py-20">
         <div className="text-center mb-20">
           <span className="text-purple-400 text-xs font-bold uppercase tracking-widest block mb-3">Roadmap Sequence</span>
@@ -611,8 +624,10 @@ const CodeFlow = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* ================= DEVELOPER REVIEWS SECTION ================= */}
+      {showPromotionalSections && (
       <section className="relative z-10 max-w-7xl mx-auto px-4 py-20 border-t border-white/5 overflow-hidden">
         <div className="text-center mb-16">
           <span className="text-cyan-400 text-xs font-bold uppercase tracking-widest block mb-3">Testimonials</span>
@@ -700,9 +715,173 @@ const CodeFlow = () => {
           </div>
         </div>
       </section>
+      )}
 
     </div>
   );
 };
 
-export default CodeFlow;
+export { CodeFlowMarketing };
+
+const starterTemplates = [
+  { name: 'SaaS MVP', description: 'Auth, billing, dashboard, and a core product flow.', prompt: 'Plan a SaaS MVP with user authentication, subscription billing, a dashboard, and a scalable API.' },
+  { name: 'E-Commerce API', description: 'Catalog, inventory, checkout, and order management.', prompt: 'Design an e-commerce API with product catalog, inventory, secure checkout, and order management.' },
+  { name: 'Real-Time Chat', description: 'Messaging, presence, notifications, and moderation.', prompt: 'Create a real-time chat application with direct messages, presence, notifications, and moderation.' },
+];
+
+const readRecentFlow = () => {
+  try {
+    const data = window.localStorage.getItem('quickai_flowchart_data');
+    if (!data) return null;
+    return {
+      prompt: window.localStorage.getItem('quickai_flowchart_prompt') || 'Untitled architecture',
+      data: JSON.parse(data),
+    };
+  } catch (error) {
+    console.error('Could not load the recent flowchart:', error);
+    return null;
+  }
+};
+
+const CodeFlowWorkspace = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const textareaRef = useRef(null);
+  const [prompt, setPrompt] = useState(location.state?.prompt || '');
+  const [stack, setStack] = useState('React + Node.js');
+  const [scale, setScale] = useState('MVP');
+  const recentFlow = readRecentFlow();
+
+  const handleGenerate = (event) => {
+    event.preventDefault();
+    if (!prompt.trim()) {
+      toast.error('Describe your project to generate an architecture.');
+      textareaRef.current?.focus();
+      return;
+    }
+
+    const projectPrompt = `${prompt.trim()}\n\nPreferred stack: ${stack}.\nTarget scale: ${scale}.`;
+    navigate('/ai/describe-problem', { state: { prompt: projectPrompt } });
+  };
+
+  const loadSample = () => {
+    localStorage.setItem('quickai_flowchart_data', JSON.stringify(SAMPLE_FLOWCHART_DATA));
+    localStorage.setItem('quickai_flowchart_prompt', 'AI Microservices Blogging Sample');
+    toast.success('Sample workflow loaded.');
+    navigate('/ai/flowchart');
+  };
+
+  const resetComposer = () => {
+    setPrompt('');
+    textareaRef.current?.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-7">
+      <header className="flex flex-col gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-300">Architecture workspace</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">CodeFlow</h2>
+          <p className="mt-1 text-sm text-slate-400">Turn a project brief into a practical architecture and flowchart.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={resetComposer} className="inline-flex items-center gap-2 rounded-lg border border-white/[0.10] px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.05]">
+            <Plus className="h-4 w-4" /> New Architecture
+          </Button>
+          <Button type="button" onClick={loadSample} className="inline-flex items-center gap-2 rounded-lg bg-white/[0.06] px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/[0.10]">
+            <Workflow className="h-4 w-4" /> Load Sample Flowchart
+          </Button>
+        </div>
+      </header>
+
+      <form onSubmit={handleGenerate} className="rounded-2xl border border-white/[0.10] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.08)] sm:p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-xl border border-indigo-300/15 bg-indigo-300/[0.08] text-indigo-200">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 className="text-base font-semibold text-slate-100">Start with your project idea</h3>
+            <p className="text-xs text-slate-400">Include the problem, users, and any technical requirements.</p>
+          </div>
+        </div>
+        <label htmlFor="codeflow-prompt" className="sr-only">Describe your project</label>
+        <textarea
+          ref={textareaRef}
+          id="codeflow-prompt"
+          rows={5}
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+          placeholder="For example: Build a booking platform for independent fitness instructors with calendar availability and online payments."
+          className="w-full resize-y rounded-xl border border-white/[0.10] bg-[var(--background)] px-4 py-3 text-sm leading-6 text-slate-100 placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+        />
+        <div className="mt-4 flex flex-col gap-4 border-t border-white/[0.07] pt-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <fieldset>
+              <legend className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Preferred stack</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {['React + Node.js', 'Next.js + Neon', 'Flutter + Firebase'].map((option) => (
+                  <Button key={option} type="button" aria-pressed={stack === option} onClick={() => setStack(option)} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${stack === option ? 'border-indigo-300/30 bg-indigo-300/[0.12] text-indigo-200' : 'border-white/[0.08] text-slate-400 hover:bg-white/[0.04]'}`}>
+                    {option}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Target scale</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {['MVP', 'Production-ready', 'High traffic'].map((option) => (
+                  <Button key={option} type="button" aria-pressed={scale === option} onClick={() => setScale(option)} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${scale === option ? 'border-indigo-300/30 bg-indigo-300/[0.12] text-indigo-200' : 'border-white/[0.08] text-slate-400 hover:bg-white/[0.04]'}`}>
+                    {option}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+          <Button type="submit" className="site-primary-button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold">
+            Generate Architecture <ArrowRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </form>
+
+      <section aria-labelledby="starter-templates-heading">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 id="starter-templates-heading" className="text-sm font-semibold text-slate-200">Starter templates</h3>
+          <span className="text-xs text-slate-500">Choose one to prefill the composer</span>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {starterTemplates.map((template) => (
+            <Button key={template.name} type="button" onClick={() => { setPrompt(template.prompt); textareaRef.current?.focus(); }} className="rounded-xl border border-white/[0.08] bg-[var(--surface)] p-4 text-left transition hover:border-indigo-300/25 hover:bg-[var(--surface-raised)]">
+              <span className="flex items-center justify-between text-sm font-semibold text-slate-200">
+                {template.name}<ArrowUpRight className="h-4 w-4 text-slate-500" />
+              </span>
+              <span className="mt-1 block text-xs leading-5 text-slate-400">{template.description}</span>
+            </Button>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="recent-flowcharts-heading" className="rounded-2xl border border-white/[0.08] bg-[var(--surface)] p-4 sm:p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <FolderOpen className="h-4 w-4 text-slate-400" />
+          <h3 id="recent-flowcharts-heading" className="text-sm font-semibold text-slate-200">Your recent flowcharts</h3>
+        </div>
+        {recentFlow ? (
+          <Button type="button" onClick={() => navigate('/ai/flowchart')} className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-left transition hover:bg-white/[0.05]">
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium text-slate-200">{recentFlow.prompt}</span>
+              <span className="mt-1 block text-xs text-slate-500">Saved in this browser</span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-slate-500" />
+          </Button>
+        ) : (
+          <div className="rounded-xl border border-dashed border-white/[0.09] px-4 py-6 text-center">
+            <p className="text-sm text-slate-400">Your generated flowcharts will appear here.</p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};
+
+export default CodeFlowWorkspace;

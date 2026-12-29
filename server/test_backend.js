@@ -22,7 +22,7 @@ async function testController() {
   try {
     await generateArticle(req, res);
   } catch (err) {
-    console.error("Controller Error:", err);
+    console.error("Controller Error:", err?.code || err?.name || "UNKNOWN_ERROR");
   }
 }
 

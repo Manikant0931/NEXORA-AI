@@ -1,3 +1,5 @@
+
+import Button from '../components/ui/Button';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useUser, useClerk, useAuth } from '@clerk/clerk-react';
@@ -9,8 +11,9 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 
-const API_BASE = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/blogs`;
+const API_BASE = `${API_BASE_URL}/api/blogs`;
 
 const AI_STATUS_MESSAGES = [
   "Uploading context assets...",
@@ -180,7 +183,7 @@ const BlogEditor = () => {
         toast.error(response.data.message || 'AI Generation failed.', { id: toastId });
       }
     } catch (err) {
-      console.error(err);
+      logApiFailure('Blog AI generation failed:', err);
       toast.error('AI Generation crashed. Make sure OpenRouter key is set in .env.', { id: toastId });
     } finally {
       setAiGenerating(false);
@@ -241,7 +244,7 @@ const BlogEditor = () => {
         toast.error(response.data.message || 'Error saving post.', { id: toastId });
       }
     } catch (err) {
-      console.error(err);
+      logApiFailure('Blog save request failed:', err);
       toast.error('Server connection error.', { id: toastId });
     } finally {
       setSubmitting(false);
@@ -253,12 +256,12 @@ const BlogEditor = () => {
       
       {/* Page Header */}
       <div className="flex items-center justify-between mb-8">
-        <button 
+        <Button
           onClick={() => navigate('/ai/blogs')}
           className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Explore
-        </button>
+        </Button>
         <span className="text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded border border-purple-500/30 bg-purple-500/10 text-purple-400">
           {editingId ? 'Edit Blog Post' : 'Nexora AI Publisher'}
         </span>
@@ -269,7 +272,7 @@ const BlogEditor = () => {
         
         {/* Futuristic Content Option Tabs */}
         <div className="flex bg-neutral-900/60 p-1.5 rounded-2xl border border-white/10 max-w-max">
-          <button
+          <Button
             onClick={() => setActiveTab('manual')}
             className={`px-5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'manual' 
@@ -279,9 +282,9 @@ const BlogEditor = () => {
           >
             <PenTool className="w-4 h-4" />
             Write Manually
-          </button>
+          </Button>
           
-          <button
+          <Button
             onClick={() => setActiveTab('ai')}
             className={`px-5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === 'ai' 
@@ -291,7 +294,7 @@ const BlogEditor = () => {
           >
             <Sparkles className="w-4 h-4" />
             Generate From AI
-          </button>
+          </Button>
         </div>
 
         <motion.div 
@@ -328,13 +331,13 @@ const BlogEditor = () => {
                       {thumbnail ? (
                         <div className="w-full relative flex flex-col items-center">
                           <img src={thumbnail} alt="Cover Preview" className="max-h-44 rounded-xl object-contain border border-white/10" />
-                          <button 
+                          <Button
                             type="button"
                             onClick={() => setThumbnail('')}
                             className="absolute top-2 right-2 p-1.5 rounded-full bg-red-600/90 text-white hover:bg-red-700 cursor-pointer shadow-md"
                           >
                             <X className="w-4 h-4" />
-                          </button>
+                          </Button>
                         </div>
                       ) : (
                         <>
@@ -395,7 +398,7 @@ const BlogEditor = () => {
                       <div className="flex flex-wrap items-center gap-2 px-4 py-3 bg-[#0d0d12]/90 backdrop-blur-md border-b border-white/10">
                         <span className="text-[10px] text-slate-500 uppercase font-black tracking-widest mr-2">Formatting:</span>
                         
-                        <button 
+                        <Button
                           type="button" 
                           onClick={() => insertTag('<strong>', '</strong>', 'bold')}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:shadow-[0_0_12px_rgba(168,85,247,0.3)] hover:border-purple-500/40 cursor-pointer ${
@@ -405,9 +408,9 @@ const BlogEditor = () => {
                           }`}
                         >
                           <Bold className="w-3.5 h-3.5" /> Bold
-                        </button>
+                        </Button>
 
-                        <button 
+                        <Button
                           type="button" 
                           onClick={() => insertTag('<h2>', '</h2>', 'heading')}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:shadow-[0_0_12px_rgba(168,85,247,0.3)] hover:border-purple-500/40 cursor-pointer ${
@@ -417,9 +420,9 @@ const BlogEditor = () => {
                           }`}
                         >
                           <Heading2 className="w-3.5 h-3.5" /> Header
-                        </button>
+                        </Button>
 
-                        <button 
+                        <Button
                           type="button" 
                           onClick={() => insertTag('<p>', '</p>', 'paragraph')}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:shadow-[0_0_12px_rgba(168,85,247,0.3)] hover:border-purple-500/40 cursor-pointer ${
@@ -429,9 +432,9 @@ const BlogEditor = () => {
                           }`}
                         >
                           <AlignLeft className="w-3.5 h-3.5" /> Paragraph
-                        </button>
+                        </Button>
 
-                        <button 
+                        <Button
                           type="button" 
                           onClick={() => insertTag('<ul>\n  <li>', '</li>\n</ul>\n', 'list')}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:shadow-[0_0_12px_rgba(168,85,247,0.3)] hover:border-purple-500/40 cursor-pointer ${
@@ -441,7 +444,7 @@ const BlogEditor = () => {
                           }`}
                         >
                           <List className="w-3.5 h-3.5" /> List
-                        </button>
+                        </Button>
                       </div>
 
                       <textarea
@@ -457,7 +460,7 @@ const BlogEditor = () => {
                     </div>
                   </div>
 
-                  <button
+                  <Button
                     type="submit"
                     disabled={submitting}
                     className="w-full py-4 bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 text-white font-bold rounded-xl text-sm shadow-md border border-white/10 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
@@ -473,7 +476,7 @@ const BlogEditor = () => {
                         {editingId ? 'Save Article Changes' : 'Publish Blog Post'}
                       </>
                     )}
-                  </button>
+                  </Button>
                 </form>
               </motion.div>
             )}
@@ -516,13 +519,13 @@ const BlogEditor = () => {
                       {aiImagePreview ? (
                         <div className="w-full relative flex flex-col items-center">
                           <img src={aiImagePreview} alt="AI Context Preview" className="max-h-40 rounded-xl object-contain border border-white/10" />
-                          <button 
+                          <Button
                             type="button"
                             onClick={() => setAiImagePreview('')}
                             className="absolute top-2 right-2 p-1.5 rounded-full bg-red-600/90 text-white hover:bg-red-700 cursor-pointer shadow-md"
                           >
                             <X className="w-4 h-4" />
-                          </button>
+                          </Button>
                         </div>
                       ) : (
                         <>
@@ -541,7 +544,7 @@ const BlogEditor = () => {
                   </div>
 
                   {/* "Generate From API" Trigger */}
-                  <button
+                  <Button
                     type="button"
                     onClick={handleAiGenerate}
                     disabled={aiGenerating}
@@ -558,7 +561,7 @@ const BlogEditor = () => {
                         Generate From API
                       </>
                     )}
-                  </button>
+                  </Button>
                 </div>
               </motion.div>
             )}

@@ -1,8 +1,11 @@
+
+import Button from '../components/ui/Button';
 import React, { useState } from 'react';
 import { Edit, Sparkles, PenTool, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import axios from 'axios';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '@clerk/clerk-react';
 
@@ -33,7 +36,7 @@ const WriteArticle = () => {
     try {
       const token = await getToken();
       const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/ai/generate-article`,
+        `${API_BASE_URL}/api/ai/generate-article`,
         { prompt: `Write a highly engaging, SEO optimized article about: ${input}. Length should be approximately ${selectedLength.length} tokens. Use markdown formatting with headings.`, length: selectedLength.length },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -45,8 +48,11 @@ const WriteArticle = () => {
         toast.error(response.data.message || 'Failed to generate article', { id: toastId });
       }
     } catch (error) {
-      console.error(error);
-      toast.error('Something went wrong. Make sure server is running and keys are valid.', { id: toastId });
+      logApiFailure('Article generation request failed:', error);
+      toast.error(
+        error.response?.data?.message || 'Something went wrong. Make sure the server and AI provider are available.',
+        { id: toastId }
+      );
     } finally {
       setLoading(false);
     }
@@ -114,7 +120,7 @@ const WriteArticle = () => {
             </div>
 
             {/* Generate Button */}
-            <button
+            <Button
               type='submit'
               disabled={loading}
               className={`flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-medium transition-all duration-300 shadow-md ${
@@ -134,7 +140,7 @@ const WriteArticle = () => {
                   Generate Article
                 </>
               )}
-            </button>
+            </Button>
           </form>
         </motion.div>
 
@@ -153,10 +159,10 @@ const WriteArticle = () => {
               <h2 className='text-lg font-semibold text-white'>Generated Output</h2>
             </div>
             {generatedArticle && (
-              <button onClick={() => {
+              <Button onClick={() => {
                   navigator.clipboard.writeText(generatedArticle);
                   toast.success("Copied to clipboard!");
-              }} className="text-sm text-gray-400 hover:text-purple-400 transition-colors font-medium">Copy Text</button>
+              }} className="text-sm text-gray-400 hover:text-purple-400 transition-colors font-medium">Copy Text</Button>
             )}
           </div>
 

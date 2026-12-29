@@ -1,35 +1,33 @@
-import { clerkClient } from "@clerk/express";
-import OpenAI from "openai";
+import { clerkClient, getAuth } from "@clerk/express";
 import { dbHelper } from "../services/dbHelper.js";
+import { openai, chatModel } from "../configs/openai.js";
 
-let openRouterClient;
-const getOpenRouterClient = () => {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY is not configured.");
+const respondWithError = (res, error, action) => {
+  const isAiConfigurationError = error?.code === 'AI_NOT_CONFIGURED';
+  console.error(`${action} failed:`, error?.code || error?.name || 'UNKNOWN_ERROR');
+  return res.status(isAiConfigurationError ? 503 : 500).json({
+    success: false,
+    message: isAiConfigurationError
+      ? 'AI generation is not configured on the server.'
+      : 'The request could not be completed.'
+  });
+};
+
+const getOptionalUserId = (req) => {
+  try {
+    return getAuth(req).userId || null;
+  } catch {
+    return null;
   }
-
-  if (!openRouterClient) {
-    openRouterClient = new OpenAI({
-      apiKey,
-      baseURL: "https://openrouter.ai/api/v1"
-    });
-  }
-
-  return openRouterClient;
 };
 
 // Helper to determine if current user is admin
 const checkIsAdmin = async (userId) => {
-  if (userId === "user_2yMX02PRbyMtQK6PebpjnxvRNIA") return true;
   try {
     const user = await clerkClient.users.getUser(userId);
-    if (user.publicMetadata?.role === 'admin') return true;
-    if (user.primaryEmailAddress?.emailAddress?.includes('admin@')) {
-      return true;
-    }
+    return user.publicMetadata?.role === 'admin';
   } catch (err) {
-    console.warn("Could not verify admin role from Clerk:", err.message);
+    console.warn("Could not verify admin role from Clerk:", err?.code || err?.name || 'UNKNOWN_ERROR');
   }
   return false;
 };
@@ -63,8 +61,7 @@ export const getAllBlogs = async (req, res) => {
 
     res.json({ success: true, blogs, tags: allTags });
   } catch (error) {
-    console.error("getAllBlogs error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "getAllBlogs");
   }
 };
 
@@ -72,7 +69,7 @@ export const getAllBlogs = async (req, res) => {
 export const getBlogById = async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.auth?.userId;
+    const userId = getOptionalUserId(req);
 
     const blog = await dbHelper.blogs.getById(id);
     if (!blog) {
@@ -107,19 +104,18 @@ export const getBlogById = async (req, res) => {
       bookmarked
     });
   } catch (error) {
-    console.error("getBlogById error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "getBlogById");
   }
 };
 
 // POST /api/blogs
 export const createBlog = async (req, res) => {
   try {
-    const { userId } = req.auth;
-    const { title, thumbnail, description, content, category, tags } = req.body;
+    const { userId } = req;
+    const { title, thumbnail, description, content, category, tags } = req.body || {};
 
     if (!title || !content || !category) {
-      return res.json({ success: false, message: "Title, content, and category are required." });
+      return res.status(400).json({ success: false, message: "Title, content, and category are required." });
     }
 
     // Get author details
@@ -139,8 +135,7 @@ export const createBlog = async (req, res) => {
 
     res.json({ success: true, blog: newBlog, message: "Blog posted successfully!" });
   } catch (error) {
-    console.error("createBlog error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "createBlog");
   }
 };
 
@@ -148,8 +143,8 @@ export const createBlog = async (req, res) => {
 export const updateBlog = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.auth;
-    const { title, thumbnail, description, content, category, tags } = req.body;
+    const { userId } = req;
+    const { title, thumbnail, description, content, category, tags } = req.body || {};
 
     const blog = await dbHelper.blogs.getById(id);
     if (!blog) {
@@ -172,8 +167,7 @@ export const updateBlog = async (req, res) => {
 
     res.json({ success: true, blog: updatedBlog, message: "Blog updated successfully!" });
   } catch (error) {
-    console.error("updateBlog error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "updateBlog");
   }
 };
 
@@ -181,7 +175,7 @@ export const updateBlog = async (req, res) => {
 export const deleteBlog = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.auth;
+    const { userId } = req;
 
     const blog = await dbHelper.blogs.getById(id);
     if (!blog) {
@@ -196,8 +190,7 @@ export const deleteBlog = async (req, res) => {
     await dbHelper.blogs.delete(id);
     res.json({ success: true, message: "Blog deleted successfully." });
   } catch (error) {
-    console.error("deleteBlog error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "deleteBlog");
   }
 };
 
@@ -205,7 +198,7 @@ export const deleteBlog = async (req, res) => {
 export const likeBlog = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.auth;
+    const { userId } = req;
 
     const blog = await dbHelper.blogs.getById(id);
     if (!blog) {
@@ -215,8 +208,7 @@ export const likeBlog = async (req, res) => {
     const result = await dbHelper.likes.toggle(id, userId);
     res.json({ success: true, ...result });
   } catch (error) {
-    console.error("likeBlog error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "likeBlog");
   }
 };
 
@@ -224,7 +216,7 @@ export const likeBlog = async (req, res) => {
 export const bookmarkBlog = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.auth;
+    const { userId } = req;
 
     const blog = await dbHelper.blogs.getById(id);
     if (!blog) {
@@ -234,20 +226,18 @@ export const bookmarkBlog = async (req, res) => {
     const result = await dbHelper.bookmarks.toggle(id, userId);
     res.json({ success: true, ...result });
   } catch (error) {
-    console.error("bookmarkBlog error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "bookmarkBlog");
   }
 };
 
 // GET /api/blogs/bookmarked
 export const getBookmarkedBlogs = async (req, res) => {
   try {
-    const { userId } = req.auth;
+    const { userId } = req;
     const blogs = await dbHelper.bookmarks.getBookmarkedBlogs(userId);
     res.json({ success: true, blogs });
   } catch (error) {
-    console.error("getBookmarkedBlogs error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "getBookmarkedBlogs");
   }
 };
 
@@ -255,11 +245,15 @@ export const getBookmarkedBlogs = async (req, res) => {
 export const addComment = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.auth;
-    const { parent_id, content } = req.body;
+    const { userId } = req;
+    const { parent_id, content } = req.body || {};
 
-    if (!content) {
-      return res.json({ success: false, message: "Comment content is required." });
+    if (typeof content !== 'string' || !content.trim()) {
+      return res.status(400).json({ success: false, message: "Comment content is required." });
+    }
+
+    if (!await dbHelper.blogs.getById(id)) {
+      return res.status(404).json({ success: false, message: "Blog not found" });
     }
 
     const author = await getAuthorDetails(userId);
@@ -274,8 +268,7 @@ export const addComment = async (req, res) => {
 
     res.json({ success: true, comment: newComment });
   } catch (error) {
-    console.error("addComment error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "addComment");
   }
 };
 
@@ -283,7 +276,7 @@ export const addComment = async (req, res) => {
 export const deleteComment = async (req, res) => {
   try {
     const { commentId } = req.params;
-    const { userId } = req.auth;
+    const { userId } = req;
 
     const comments = await dbHelper.stats.getAllCommentsGlobal();
     const comment = comments.find(c => c.id === parseInt(commentId));
@@ -302,8 +295,7 @@ export const deleteComment = async (req, res) => {
     await dbHelper.comments.delete(commentId);
     res.json({ success: true, message: "Comment deleted successfully." });
   } catch (error) {
-    console.error("deleteComment error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "deleteComment");
   }
 };
 
@@ -311,45 +303,47 @@ export const deleteComment = async (req, res) => {
 export const addRating = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.auth;
-    const { rating, review } = req.body;
+    const { userId } = req;
+    const { rating, review } = req.body || {};
+    const numericRating = Number(rating);
 
-    if (!rating || rating < 1 || rating > 5) {
-      return res.json({ success: false, message: "Invalid rating. Must be between 1 and 5." });
+    if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+      return res.status(400).json({ success: false, message: "Invalid rating. Must be between 1 and 5." });
+    }
+    if (!await dbHelper.blogs.getById(id)) {
+      return res.status(404).json({ success: false, message: "Blog not found" });
     }
 
     const result = await dbHelper.ratings.add(id, {
       user_id: userId,
-      rating,
+      rating: numericRating,
       review: review || ""
     });
 
     res.json({ success: true, ...result, message: "Review submitted successfully!" });
   } catch (error) {
-    console.error("addRating error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "addRating");
   }
 };
 
 // POST /api/blogs/newsletter
 export const newsletterSubscribe = async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) {
-      return res.json({ success: false, message: "Email is required." });
+    const email = req.body?.email?.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: "A valid email is required." });
     }
     await dbHelper.subscribers.subscribe(email);
     res.json({ success: true, message: "Successfully subscribed to Nexora AI newsletter!" });
   } catch (error) {
-    console.error("newsletterSubscribe error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "newsletterSubscribe");
   }
 };
 
 // GET /api/blogs/admin/stats
 export const getAdminStats = async (req, res) => {
   try {
-    const { userId } = req.auth;
+    const { userId } = req;
     const isAdmin = await checkIsAdmin(userId);
     if (!isAdmin) {
       return res.status(403).json({ success: false, message: "Unauthorized. Admin panel is restricted." });
@@ -370,28 +364,26 @@ export const getAdminStats = async (req, res) => {
       blogs: allBlogs
     });
   } catch (error) {
-    console.error("getAdminStats error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "getAdminStats");
   }
 };
 
 // POST /api/blogs/categories
 export const createCategory = async (req, res) => {
   try {
-    const { userId } = req.auth;
-    const { name } = req.body;
+    const { userId } = req;
+    const name = req.body?.name?.trim();
     const isAdmin = await checkIsAdmin(userId);
     if (!isAdmin) {
       return res.status(403).json({ success: false, message: "Unauthorized" });
     }
     if (!name) {
-      return res.json({ success: false, message: "Name is required." });
+      return res.status(400).json({ success: false, message: "Name is required." });
     }
     const cat = await dbHelper.categories.create(name);
     res.json({ success: true, category: cat });
   } catch (error) {
-    console.error("createCategory error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "createCategory");
   }
 };
 
@@ -399,7 +391,7 @@ export const createCategory = async (req, res) => {
 export const deleteCategory = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.auth;
+    const { userId } = req;
     const isAdmin = await checkIsAdmin(userId);
     if (!isAdmin) {
       return res.status(403).json({ success: false, message: "Unauthorized" });
@@ -407,8 +399,7 @@ export const deleteCategory = async (req, res) => {
     await dbHelper.categories.delete(id);
     res.json({ success: true, message: "Category deleted successfully." });
   } catch (error) {
-    console.error("deleteCategory error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "deleteCategory");
   }
 };
 
@@ -418,30 +409,28 @@ export const getCategories = async (req, res) => {
     const categories = await dbHelper.categories.getAll();
     res.json({ success: true, categories });
   } catch (error) {
-    console.error("getCategories error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "getCategories");
   }
 };
 
 // GET /api/blogs/author/list
 export const getMyBlogs = async (req, res) => {
   try {
-    const { userId } = req.auth;
+    const { userId } = req;
     const blogs = await dbHelper.blogs.getByAuthor(userId);
     res.json({ success: true, blogs });
   } catch (error) {
-    console.error("getMyBlogs error:", error);
-    res.json({ success: false, message: error.message });
+    return respondWithError(res, error, "getMyBlogs");
   }
 };
 
 // POST /api/blogs/ai/generate
 export const generateBlogAI = async (req, res) => {
   try {
-    const { topic, image } = req.body;
+    const { topic, image } = req.body || {};
 
-    if (!topic && !image) {
-      return res.json({ success: false, message: "Provide either a topic or an image to generate blog contents." });
+    if ((!topic || typeof topic !== 'string' || !topic.trim()) && !image) {
+      return res.status(400).json({ success: false, message: "Provide either a topic or an image to generate blog contents." });
     }
 
     let completion;
@@ -470,8 +459,8 @@ Do NOT return any other text, markdown blocks, or headers like \`\`\`json. Retur
         base64Data = parts[1];
       }
 
-      completion = await getOpenRouterClient().chat.completions.create({
-        model: "openai/gpt-4o-mini",
+      completion = await openai.chat.completions.create({
+        model: chatModel,
         max_tokens: 3000,
         messages: [
           {
@@ -494,8 +483,8 @@ Do NOT return any other text, markdown blocks, or headers like \`\`\`json. Retur
     } else {
       // Generate from text topic only
       console.log("Generating blog from text prompt with AI...");
-      completion = await getOpenRouterClient().chat.completions.create({
-        model: "openai/gpt-4o-mini",
+      completion = await openai.chat.completions.create({
+        model: chatModel,
         max_tokens: 3000,
         messages: [
           {
@@ -523,7 +512,6 @@ Do NOT return any other text, markdown blocks, or headers like \`\`\`json. Retur
     res.json({ success: true, blog: blogJson });
 
   } catch (error) {
-    console.error("generateBlogAI error:", error);
-    res.json({ success: false, message: `AI Generation failed: ${error.message}` });
+    return respondWithError(res, error, "generateBlogAI");
   }
 };

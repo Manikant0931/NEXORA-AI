@@ -1,6 +1,4 @@
 
-
-
 import React, { useState } from 'react'
 import Markdown from 'react-markdown'
 
@@ -9,23 +7,23 @@ const CreationItem = ({ item }) => {
 
   const [expanded,setExpanded] =useState(false)
   return (
-    <div onClick={()=> setExpanded(!expanded)} className='p-5 max-w-5xl text-sm bg-neutral-950/40 border border-white/10 rounded-2xl cursor-pointer shadow-md hover:shadow-lg hover:border-purple-500/30 hover:bg-neutral-900/40 transition-all duration-200 text-white'>
+    <div onClick={()=> setExpanded(!expanded)} className='max-w-5xl cursor-pointer rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--foreground)] shadow-sm transition-all duration-200 hover:border-slate-400/60 hover:bg-[var(--surface-subtle)] hover:shadow-md'>
       <div className='flex justify-between items-center gap-4'>
 
         {/* Left Side */}
         <div>
-          <h2 className='text-white font-bold mb-1 text-sm tracking-wide'>
+          <h2 className='mb-1 text-sm font-bold tracking-wide text-[var(--foreground)]'>
             {item.prompt}
           </h2>
-          <p className='text-gray-400 text-xs font-light'>
+          <p className='text-xs font-light text-[var(--muted)]'>
             {item.type} • {new Date(item.created_at).toLocaleDateString() || 'Invalid Date'}
           </p>
         </div>
 
         {/* Right Side Button */}
-        <button className='bg-purple-950/30 border border-purple-500/20 text-purple-400 px-3.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wider scale-95 shrink-0'>
+        <span className='shrink-0 scale-95 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--foreground)]'>
           {item.type}
-        </button>
+        </span>
 
       </div>
       {
@@ -36,8 +34,8 @@ const CreationItem = ({ item }) => {
                 <img src={item.content} alt="image" className='mt-4 w-full max-w-md rounded-xl border border-white/10 shadow' />
               </div>
             ):(
-              <div className='mt-4 h-full text-sm text-gray-300 border-t border-white/5 pt-4 leading-relaxed prose prose-invert max-w-none'>
-                <div className='reset-tw'>
+              <div className='mt-4 h-full max-w-none border-t border-[var(--border)] pt-4 text-sm leading-relaxed text-[var(--foreground)]'>
+                <div className='reset-tw creation-markdown'>
                   <Markdown>{item.content}</Markdown>
                 </div>
               </div>

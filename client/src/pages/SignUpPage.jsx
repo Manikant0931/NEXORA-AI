@@ -1,3 +1,5 @@
+
+import Button from '../components/ui/Button';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Sparkles } from 'lucide-react';
@@ -10,22 +12,24 @@ const SignUpPage = () => {
   return (
     <main className="auth-screen">
       <header className="auth-topbar">
-        <button
+        <Button
           type="button"
           onClick={() => navigate('/')}
-          className="flex items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          className="site-brand-button flex items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           aria-label="Return to Nexora AI home"
         >
           <Brand />
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-white/20 hover:bg-white/[0.04] hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to site
-        </button>
+        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            onClick={() => navigate('/')}
+            className="site-header-control inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-white/20 hover:bg-white/[0.04] hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to site
+          </Button>
+        </div>
       </header>
 
       <section className="auth-layout">

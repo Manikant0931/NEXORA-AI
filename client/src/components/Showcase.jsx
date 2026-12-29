@@ -1,3 +1,5 @@
+
+import Button from './ui/Button';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -84,19 +86,19 @@ const NexoraApp = async () => {
             transition={{ delay: 0.4 }}
             className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4"
           >
-            <button
+            <Button
               onClick={() => navigate('/ai')}
               className="site-primary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
               Create a project
               <ArrowRight className="w-4.5 h-4.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => navigate('/ai/codeflow')}
               className="site-secondary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
               Explore CodeFlow
-            </button>
+            </Button>
           </motion.div>
         </div>
 

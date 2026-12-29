@@ -1,6 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { clerkClient } from '@clerk/express';
-import { dbHelper, dbInitPromise } from '../services/dbHelper.js';
+import {
+  dbHelper,
+  dbInitPromise,
+  requirePersistentDatabase
+} from '../services/dbHelper.js';
 import { getRazorpayClient } from '../services/razorpayClient.js';
 import {
   addOneCalendarMonth,
@@ -22,14 +26,16 @@ const PLAN_CATALOG = {
 const isRazorpayConfiguredError = (error) => error?.code === 'RAZORPAY_NOT_CONFIGURED';
 
 const reportPaymentError = (res, error, action) => {
-  if (isRazorpayConfiguredError(error)) {
+  if (isRazorpayConfiguredError(error) || error?.code === 'DATABASE_UNAVAILABLE') {
     return res.status(503).json({
       success: false,
-      message: 'Payments are not configured. Set the Razorpay server environment variables.'
+      message: isRazorpayConfiguredError(error)
+        ? 'Payments are not configured. Set the Razorpay server environment variables.'
+        : 'Payments are temporarily unavailable because persistent storage is offline.'
     });
   }
 
-  console.error(`Razorpay ${action} failed:`, error);
+  console.error(`Payment ${action} failed:`, error?.code || error?.name || 'UNKNOWN_ERROR');
   return res.status(502).json({
     success: false,
     message: 'The payment service could not complete this request. Please try again.'
@@ -65,6 +71,7 @@ const getVerifiedOrder = async (orderId, userId) => {
 
 const grantPaidAccess = async ({ userId, order, payment, plan }) => {
   await dbInitPromise;
+  requirePersistentDatabase();
 
   if (
     payment.order_id !== order.razorpay_order_id ||
@@ -146,6 +153,7 @@ export const createRazorpayOrder = async (req, res) => {
 
   try {
     await dbInitPromise;
+    requirePersistentDatabase();
     const razorpay = getRazorpayClient();
     const order = await razorpay.orders.create({
       amount: plan.amountPaise,
@@ -194,6 +202,7 @@ export const verifyRazorpayPayment = async (req, res) => {
 
   try {
     await dbInitPromise;
+    requirePersistentDatabase();
     const storedOrder = await dbHelper.paymentOrders.getByOrderId(orderId);
     if (!storedOrder || storedOrder.user_id !== req.paymentAuth.userId) {
       return res.status(404).json({ success: false, message: 'Checkout order was not found.' });
@@ -280,6 +289,7 @@ export const handleRazorpayWebhook = async (req, res) => {
 
   try {
     await dbInitPromise;
+    requirePersistentDatabase();
     const storedOrder = await dbHelper.paymentOrders.getByOrderId(orderId);
     if (!storedOrder) {
       return res.status(404).json({ success: false, message: 'Checkout order was not found.' });
@@ -328,7 +338,7 @@ export const getPaymentStatus = async (req, res) => {
       isPaid: hasNexoraPlan || hasClerkPremium
     });
   } catch (error) {
-    console.error('Payment status lookup failed:', error);
+    console.error('Payment status lookup failed:', error?.code || error?.name || 'UNKNOWN_ERROR');
     return res.status(500).json({ success: false, message: 'Could not load your plan status.' });
   }
 };

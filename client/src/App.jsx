@@ -4,7 +4,10 @@
 import React, { useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { Moon, Sun } from 'lucide-react';
+import { useAuth } from '@clerk/clerk-react';
+import Navbar from './components/Navbar';
+import ThemeToggle from './components/ThemeToggle';
+import Plan from './components/Plan';
 import Home from './pages/Home';
 import Layout from './pages/Layout';
 import Dashboard from './pages/Dashboard';
@@ -17,7 +20,7 @@ import Flowchart from './pages/Flowchart'
 import ReviewResume from './pages/ReviewResume'
 import Community from './pages/Community'
 import About from './pages/About'
-import CodeFlow from './pages/CodeFlow';
+import CodeFlow, { CodeFlowMarketing } from './pages/CodeFlow';
 import Blogs from './pages/Blogs';
 import BlogDetailsPage from './pages/BlogDetailsPage';
 import BlogEditor from './pages/BlogEditor';
@@ -26,8 +29,12 @@ import SignUpPage from './pages/SignUpPage';
 import Documentation from './pages/Documentation';
 import Status from './pages/Status';
 
-const App = ({ theme, setTheme }) => {
+const App = ({ theme }) => {
   const location = useLocation();
+  const { isSignedIn } = useAuth();
+  const hasWorkspaceThemeToggle = isSignedIn &&
+    (location.pathname === '/ai' || (location.pathname.startsWith('/ai/') && location.pathname !== '/ai/about'));
+  const hasInlineThemeToggle = hasWorkspaceThemeToggle || (isSignedIn && location.pathname === '/');
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -35,19 +42,11 @@ const App = ({ theme, setTheme }) => {
 
   return (
     <div className="app-frame" data-theme={theme}>
-      <button
-        type="button"
-        className="theme-toggle"
-        onClick={() => setTheme((currentTheme) => currentTheme === 'dark' ? 'light' : 'dark')}
-        aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-        aria-pressed={theme === 'light'}
-        title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-      >
-        {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-      </button>
+      {!hasInlineThemeToggle && <ThemeToggle className="theme-toggle-global" />}
       <Toaster position="bottom-right" reverseOrder={false} />
       <Routes>
         <Route path='/' element={<Home />} />
+        <Route path='/codeflow' element={<><Navbar /><CodeFlowMarketing /></>} />
         <Route path='/sign-up' element={<SignUpPage />} />
         <Route path='/about' element={<About />} />
         <Route path='/ai/about' element={<About />} />
@@ -58,6 +57,7 @@ const App = ({ theme, setTheme }) => {
         <Route path='/ai' element={<Layout />}>
           <Route index element={<Dashboard />} /> 
           <Route path='dashboard' element={<Dashboard />} />
+          <Route path='plans' element={<Plan />} />
           <Route path='blogs' element={<Blogs />} />
           <Route path='blog/:id' element={<BlogDetailsPage />} />
           <Route path='create-blog/editor' element={<BlogEditor />} />

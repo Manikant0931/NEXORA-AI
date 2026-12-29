@@ -1,3 +1,5 @@
+
+import Button from '../components/ui/Button';
 import React, { useState } from 'react'
 import { Sparkles } from 'lucide-react'
 
@@ -51,7 +53,7 @@ const BlogTitles = () => {
           <label className='block text-slate-300 text-sm mb-2'>Category</label>
           <div className='flex flex-wrap gap-3'>
             {categories.map((cat) => (
-              <button
+              <Button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-4 py-2 rounded-lg border text-sm transition-all duration-200 ${
@@ -61,18 +63,18 @@ const BlogTitles = () => {
                 }`}
               >
                 {cat}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
         {/* Generate Button */}
-        <button
+        <Button
           onClick={generateTitles}
           className='mt-8 bg-gradient-to-r from-[#4A7AFF] to-[#7F56D9] text-white py-2.5 rounded-lg font-medium hover:opacity-90 transition-all duration-200'
         >
           Generate Titles
-        </button>
+        </Button>
       </div>
 
       {/* Right side */}

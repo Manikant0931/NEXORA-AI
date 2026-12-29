@@ -38,6 +38,7 @@ let jsonDb = {
   razorpayOrders: [],
   payments: []
 };
+let lastSavedJsonDb = null;
 
 // Initialize JSON database
 const loadJsonDb = () => {
@@ -51,6 +52,7 @@ const loadJsonDb = () => {
       jsonDb = { ...jsonDb, ...JSON.parse(data) };
       if (!Array.isArray(jsonDb.razorpayOrders)) jsonDb.razorpayOrders = [];
       if (!Array.isArray(jsonDb.payments)) jsonDb.payments = [];
+      lastSavedJsonDb = JSON.stringify(jsonDb);
       console.log('📦 Loaded JSON Database fallback from:', DB_FILE_PATH);
     } else {
       saveJsonDb();
@@ -63,11 +65,16 @@ const loadJsonDb = () => {
 
 const saveJsonDb = () => {
   try {
-    fs.writeFileSync(DB_FILE_PATH, JSON.stringify(jsonDb, null, 2), 'utf8');
+    const serialized = JSON.stringify(jsonDb, null, 2);
+    fs.writeFileSync(DB_FILE_PATH, serialized, 'utf8');
+    lastSavedJsonDb = serialized;
     return true;
-  } catch (err) {
-    console.error('❌ Failed to save JSON database fallback:', err.message);
-    return false;
+  } catch {
+    if (lastSavedJsonDb) {
+      jsonDb = JSON.parse(lastSavedJsonDb);
+    }
+    console.error('❌ Failed to save JSON database fallback.');
+    throw new Error('Local JSON database could not be saved.');
   }
 };
 
@@ -80,6 +87,22 @@ export const initDb = async () => {
     console.log('✅ Connected to Neon PostgreSQL successfully!');
 
     // Create tables
+    await sql`
+      CREATE TABLE IF NOT EXISTS creations (
+        id SERIAL PRIMARY KEY,
+        user_id VARCHAR(255) NOT NULL,
+        prompt TEXT NOT NULL,
+        content TEXT NOT NULL,
+        type VARCHAR(100) NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+
+    await sql`
+      CREATE INDEX IF NOT EXISTS creations_user_created_at_idx
+      ON creations (user_id, created_at DESC);
+    `;
+
     await sql`
       CREATE TABLE IF NOT EXISTS blog_categories (
         id SERIAL PRIMARY KEY,
@@ -211,13 +234,21 @@ export const initDb = async () => {
     console.log('🗂️ PostgreSQL Database tables initialized/verified.');
   } catch (error) {
     usePostgres = false;
-    console.warn('⚠️ Neon PostgreSQL is unavailable. Falling back to local JSON database.', error.message);
+    console.warn('⚠️ Neon PostgreSQL is unavailable. Falling back to local JSON database.');
   }
 };
 
 // Start initialization immediately
 loadJsonDb();
 export const dbInitPromise = initDb();
+
+export const requirePersistentDatabase = () => {
+  if (!usePostgres) {
+    const error = new Error('Persistent database is unavailable.');
+    error.code = 'DATABASE_UNAVAILABLE';
+    throw error;
+  }
+};
 
 // High level db helper operations
 export const dbHelper = {
