@@ -6,6 +6,8 @@ Nexora AI is an AI-powered workspace for developers, students, creators, and tea
 
 Its central feature, **AI CodeFlow**, turns a project idea into a structured development roadmap. It covers requirements, architecture, data, APIs, implementation, testing, and deployment, helping people understand the steps between an idea and a working product.
 
+**Live:** [Open Nexora AI](https://nexora-ai-5z31.vercel.app/)
+
 ---
 
 # Why Nexora AI?
@@ -30,28 +32,28 @@ When developers ask AI tools for code without a plan, they can receive large cod
 
 Nexora AI helps turn a project idea into a development roadmap based on software development life cycle (SDLC) principles.
 
-```text
-Project Idea
-     ↓
-Requirement Analysis
-     ↓
-Project Planning
-     ↓
-System Design
-     ↓
-Database Design
-     ↓
-API Design
-     ↓
-Project Structure
-     ↓
-Development Roadmap
-     ↓
-Testing Strategy
-     ↓
-Deployment
-     ↓
-Future Improvements
+```mermaid
+flowchart TD
+    IDEA([Project idea]) --> REQUIREMENTS[Requirement analysis]
+    REQUIREMENTS --> PLANNING[Project planning]
+    PLANNING --> SYSTEM[System design]
+    SYSTEM --> DATABASE[Database design]
+    DATABASE --> API[API design]
+    API --> STRUCTURE[Project structure]
+    STRUCTURE --> ROADMAP[Development roadmap]
+    ROADMAP --> TESTING[Testing strategy]
+    TESTING --> DEPLOY[Deployment]
+    DEPLOY --> IMPROVE([Future improvements])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class IDEA,IMPROVE startEnd
+    class REQUIREMENTS,PLANNING,ROADMAP process
+    class SYSTEM,DATABASE,API,STRUCTURE design
+    class TESTING,DEPLOY delivery
 ```
 
 This roadmap helps people understand how a software project can be planned and built from the ground up.
@@ -134,16 +136,26 @@ It recommends:
 
 Example:
 
-```text
-Phase 1 → Authentication
-Phase 2 → User Management
-Phase 3 → Restaurant Module
-Phase 4 → Menu & Cart
-Phase 5 → Order Management
-Phase 6 → Payment Integration
-Phase 7 → Delivery Tracking
-Phase 8 → Testing
-Phase 9 → Deployment
+```mermaid
+flowchart TD
+    AUTH[Authentication] --> USERS[User management]
+    USERS --> RESTAURANTS[Restaurant module]
+    RESTAURANTS --> MENU[Menu and cart]
+    MENU --> ORDERS[Order management]
+    ORDERS --> PAYMENTS[Payment integration]
+    PAYMENTS --> DELIVERY[Delivery tracking]
+    DELIVERY --> TESTING[Testing]
+    TESTING --> DEPLOY([Deployment])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class AUTH startEnd
+    class USERS,RESTAURANTS,MENU,ORDERS,PAYMENTS design
+    class DELIVERY,TESTING process
+    class DEPLOY delivery
 ```
 
 This prevents developers from randomly building features.
@@ -191,24 +203,23 @@ AI generates the high-level architecture of the application.
 
 Example:
 
-```text
-                 ┌──────────────────┐
-                 │      Client      │
-                 │   React.js App   │
-                 └────────┬─────────┘
-                          │
-                          ▼
-                 ┌──────────────────┐
-                 │    REST APIs     │
-                 │  Node + Express  │
-                 └────────┬─────────┘
-                          │
-             ┌────────────┼────────────┐
-             ▼            ▼            ▼
-        ┌─────────┐  ┌──────────┐  ┌──────────┐
-        │Database │  │ AI APIs  │  │Cloudinary│
-        │Postgres │  │OpenAI    │  │  Media   │
-        └─────────┘  └──────────┘  └──────────┘
+```mermaid
+flowchart TD
+    CLIENT([Client]) --> FRONTEND[React application]
+    FRONTEND --> API[REST APIs]
+    API --> BACKEND[Node.js and Express]
+    BACKEND --> DATABASE[(PostgreSQL database)]
+    BACKEND --> AI[OpenAI services]
+    BACKEND --> MEDIA[Cloudinary media]
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class CLIENT startEnd
+    class FRONTEND,API,BACKEND process
+    class DATABASE,AI,MEDIA design
 ```
 
 The generated architecture helps developers understand:
@@ -340,22 +351,25 @@ AI breaks the project into manageable development tasks.
 
 Example:
 
-```text
-Authentication
-      ↓
-User Dashboard
-      ↓
-Core Feature
-      ↓
-Database Integration
-      ↓
-API Integration
-      ↓
-External Services
-      ↓
-Error Handling
-      ↓
-Testing
+```mermaid
+flowchart TD
+    AUTH[Authentication] --> DASHBOARD[User dashboard]
+    DASHBOARD --> FEATURE[Core feature]
+    FEATURE --> DATABASE[Database integration]
+    DATABASE --> API[API integration]
+    API --> SERVICES[External services]
+    SERVICES --> ERRORS[Error handling]
+    ERRORS --> TESTING([Testing])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class AUTH startEnd
+    class DASHBOARD,FEATURE,ERRORS process
+    class DATABASE,API,SERVICES design
+    class TESTING delivery
 ```
 
 Instead of trying to build the entire application at once, developers can follow the roadmap step by step.
@@ -379,18 +393,23 @@ It can identify:
 
 Example:
 
-```text
-Test Authentication
-        ↓
-Test API Endpoints
-        ↓
-Test Database Operations
-        ↓
-Test User Flow
-        ↓
-Test Error Cases
-        ↓
-Performance Testing
+```mermaid
+flowchart TD
+    AUTH[Authentication tests] --> API[API endpoint tests]
+    API --> DATABASE[Database operation tests]
+    DATABASE --> USER[User flow tests]
+    USER --> ERRORS[Error case tests]
+    ERRORS --> PERFORMANCE([Performance tests])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class AUTH startEnd
+    class API,USER,ERRORS process
+    class DATABASE design
+    class PERFORMANCE delivery
 ```
 
 ---
@@ -401,24 +420,25 @@ After development and testing, AI generates the deployment workflow.
 
 Example:
 
-```text
-Development
-     ↓
-Environment Configuration
-     ↓
-Production Build
-     ↓
-Frontend Deployment
-     ↓
-Backend Deployment
-     ↓
-Database Configuration
-     ↓
-Environment Variables
-     ↓
-Production Testing
-     ↓
-Live Application
+```mermaid
+flowchart TD
+    DEV([Development]) --> ENV[Environment configuration]
+    ENV --> BUILD[Production build]
+    BUILD --> FRONTEND[Frontend deployment]
+    FRONTEND --> BACKEND[Backend deployment]
+    BACKEND --> DATABASE[Database configuration]
+    DATABASE --> VARIABLES[Environment variables]
+    VARIABLES --> TESTING[Production testing]
+    TESTING --> LIVE([Live application])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class DEV,LIVE startEnd
+    class ENV,DATABASE,VARIABLES design
+    class BUILD,FRONTEND,BACKEND,TESTING delivery
 ```
 
 It can also identify required services such as:
@@ -539,18 +559,23 @@ Nexora AI includes an AI-assisted blogging system for developers and creators.
 
 ### Blog Workflow
 
-```text
-Idea / Prompt
-     ↓
-AI Content Generation
-     ↓
-Rich Text Editing
-     ↓
-Category Selection
-     ↓
-Publish
-     ↓
-Like / Comment / Bookmark
+```mermaid
+flowchart TD
+    IDEA([Idea or prompt]) --> GENERATE[AI content generation]
+    GENERATE --> EDIT[Rich text editing]
+    EDIT --> CATEGORY[Category selection]
+    CATEGORY --> PUBLISH[Publish blog]
+    PUBLISH --> ENGAGE([Like, comment, or bookmark])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class IDEA,ENGAGE startEnd
+    class GENERATE,EDIT design
+    class CATEGORY process
+    class PUBLISH delivery
 ```
 
 ---
@@ -576,22 +601,24 @@ Users can upload their resumes and receive structured feedback.
 
 ### Resume Review Workflow
 
-```text
-Resume Upload
-      ↓
-Document Processing
-      ↓
-Content Extraction
-      ↓
-AI Analysis
-      ↓
-ATS Evaluation
-      ↓
-Keyword Detection
-      ↓
-Weakness Analysis
-      ↓
-Improvement Suggestions
+```mermaid
+flowchart TD
+    UPLOAD([Resume upload]) --> PROCESS[Document processing]
+    PROCESS --> EXTRACT[Content extraction]
+    EXTRACT --> ANALYZE[AI analysis]
+    ANALYZE --> ATS[ATS evaluation]
+    ATS --> KEYWORDS[Keyword detection]
+    KEYWORDS --> WEAKNESSES[Weakness analysis]
+    WEAKNESSES --> SUGGESTIONS([Improvement suggestions])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class UPLOAD,SUGGESTIONS startEnd
+    class PROCESS,EXTRACT process
+    class ANALYZE,ATS,KEYWORDS,WEAKNESSES design
 ```
 
 ---
@@ -602,30 +629,22 @@ Nexora AI can generate professional resumes using user-provided information.
 
 ### Input
 
-```text
-Personal Information
-Education
-Skills
-Projects
-Experience
-Achievements
-Certifications
-```
+```mermaid
+flowchart TD
+    INPUT([Personal details, education, skills, projects, experience, achievements, certifications]) --> STRUCTURE[AI structures the information]
+    STRUCTURE --> CONTENT[Content optimization]
+    CONTENT --> ATS[ATS optimization]
+    ATS --> FORMAT[Professional formatting]
+    FORMAT --> RESUME([Generated resume])
 
-### AI Processing
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
 
-```text
-User Information
-       ↓
-AI Structuring
-       ↓
-Content Optimization
-       ↓
-ATS Optimization
-       ↓
-Professional Formatting
-       ↓
-Generated Resume
+    class INPUT,RESUME startEnd
+    class STRUCTURE,CONTENT,ATS design
+    class FORMAT delivery
 ```
 
 ### Features
@@ -646,16 +665,21 @@ Nexora AI allows users to generate images using natural-language prompts.
 
 ### Workflow
 
-```text
-User Prompt
-     ↓
-AI Image API
-     ↓
-Image Generation
-     ↓
-Preview
-     ↓
-Download
+```mermaid
+flowchart TD
+    PROMPT([User prompt]) --> API[AI image API]
+    API --> GENERATE[Image generation]
+    GENERATE --> PREVIEW[Preview]
+    PREVIEW --> DOWNLOAD([Download])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class PROMPT,DOWNLOAD startEnd
+    class API,GENERATE design
+    class PREVIEW process
 ```
 
 ### Features
@@ -674,18 +698,22 @@ Users can upload images and automatically remove their backgrounds.
 
 ### Workflow
 
-```text
-Image Upload
-     ↓
-Cloud/Image Processing
-     ↓
-AI Background Removal
-     ↓
-Transparent PNG
-     ↓
-Preview
-     ↓
-Download
+```mermaid
+flowchart TD
+    UPLOAD([Image upload]) --> PROCESS[Cloud and image processing]
+    PROCESS --> REMOVE[AI background removal]
+    REMOVE --> PNG[Transparent PNG]
+    PNG --> PREVIEW[Preview]
+    PREVIEW --> DOWNLOAD([Download])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class UPLOAD,DOWNLOAD startEnd
+    class PROCESS,REMOVE design
+    class PNG,PREVIEW process
 ```
 
 ### Features
@@ -713,53 +741,46 @@ Nexora AI uses **Clerk Authentication** for user authentication and session mana
 
 ### Authentication Flow
 
-```text
-User
- ↓
-Clerk Authentication
- ↓
-Session Verification
- ↓
-Protected Route
- ↓
-Backend API
- ↓
-Authorized Response
+```mermaid
+flowchart TD
+    USER([User]) --> CLERK[Clerk authentication]
+    CLERK --> SESSION[Session verification]
+    SESSION --> ROUTE[Protected route]
+    ROUTE --> API[Backend API]
+    API --> RESPONSE([Authorized response])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class USER,RESPONSE startEnd
+    class CLERK,SESSION design
+    class ROUTE,API process
 ```
 
 ---
 
 # Application Architecture
 
-```text
-                         NEXORA AI
-                            │
-              ┌─────────────┴─────────────┐
-              │                           │
-          FRONTEND                    BACKEND
-              │                           │
-        React.js                     Node.js
-              │                           │
-        React Router                  Express.js
-              │                           │
-        Tailwind CSS                 REST APIs
-              │                           │
-        Framer Motion                    │
-              │                           │
-        React Flow                       │
-              │                           │
-              └─────────────┬─────────────┘
-                            │
-                   ┌────────┴────────┐
-                   │                 │
-                Database          AI Services
-                   │                 │
-              PostgreSQL        OpenAI/OpenRouter
-              / NeonDB
-                   │
-                   ├────────────── Cloudinary
-                   │
-                   └────────────── Clerk
+```mermaid
+flowchart TD
+    NEXORA([Nexora AI]) --> FRONTEND[React, Router, Tailwind, Framer Motion, React Flow]
+    NEXORA --> BACKEND[Node.js, Express, REST APIs]
+    FRONTEND --> BACKEND
+    BACKEND --> DATABASE[(PostgreSQL on Neon)]
+    BACKEND --> AI[OpenAI and OpenRouter]
+    BACKEND --> CLOUD[Cloudinary]
+    BACKEND --> AUTH[Clerk]
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class NEXORA startEnd
+    class FRONTEND,BACKEND process
+    class DATABASE,AI,CLOUD,AUTH design
 ```
 
 ---
@@ -863,36 +884,27 @@ Additional routes can be added as the application grows.
 
 A typical AI request follows this flow:
 
-```text
-React Frontend
-      │
-      │ HTTP Request
-      ▼
-Express API
-      │
-      ▼
-Controller
-      │
-      ▼
-Input Validation
-      │
-      ▼
-AI Service
-      │
-      ▼
-OpenAI / OpenRouter
-      │
-      ▼
-AI Response
-      │
-      ▼
-Backend Processing
-      │
-      ▼
-JSON Response
-      │
-      ▼
-React UI
+```mermaid
+flowchart TD
+    UI([React frontend]) --> API[HTTP request to Express API]
+    API --> CONTROLLER[Controller]
+    CONTROLLER --> VALIDATE[Input validation]
+    VALIDATE --> SERVICE[AI service]
+    SERVICE --> PROVIDER[OpenAI or OpenRouter]
+    PROVIDER --> RESULT[AI response]
+    RESULT --> PROCESS[Backend processing]
+    PROCESS --> JSON[JSON response]
+    JSON --> UI
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class UI startEnd
+    class API,CONTROLLER,VALIDATE,PROCESS process
+    class SERVICE,PROVIDER design
+    class RESULT,JSON delivery
 ```
 
 ---
@@ -1015,32 +1027,30 @@ Create a food delivery application using MERN stack.
 
 ### Generated Workflow
 
-```text
-Requirement Analysis
-        ↓
-User & Restaurant Roles
-        ↓
-System Architecture
-        ↓
-MongoDB Schema
-        ↓
-Authentication
-        ↓
-Restaurant APIs
-        ↓
-Menu APIs
-        ↓
-Cart APIs
-        ↓
-Order APIs
-        ↓
-Payment Integration
-        ↓
-Real-Time Tracking
-        ↓
-Testing
-        ↓
-Deployment
+```mermaid
+flowchart TD
+    REQUIREMENTS[Requirement analysis] --> ROLES[User and restaurant roles]
+    ROLES --> ARCHITECTURE[System architecture]
+    ARCHITECTURE --> SCHEMA[Database schema]
+    SCHEMA --> AUTH[Authentication]
+    AUTH --> RESTAURANTS[Restaurant APIs]
+    RESTAURANTS --> MENU[Menu APIs]
+    MENU --> CART[Cart APIs]
+    CART --> ORDERS[Order APIs]
+    ORDERS --> PAYMENTS[Payment integration]
+    PAYMENTS --> TRACKING[Real-time tracking]
+    TRACKING --> TESTING[Testing]
+    TESTING --> DEPLOY([Deployment])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class REQUIREMENTS,ROLES,AUTH,RESTAURANTS,MENU,CART,ORDERS process
+    class ARCHITECTURE,SCHEMA design
+    class PAYMENTS,TRACKING,TESTING delivery
+    class DEPLOY startEnd
 ```
 
 The developer can then follow the generated workflow instead of trying to implement the entire project randomly.
@@ -1111,20 +1121,24 @@ Generate understanding.
 
 The platform is designed to help developers move from:
 
-```text
-IDEA
- ↓
-UNDERSTANDING
- ↓
-PLANNING
- ↓
-ARCHITECTURE
- ↓
-IMPLEMENTATION
- ↓
-TESTING
- ↓
-DEPLOYMENT
+```mermaid
+flowchart TD
+    IDEA([Idea]) --> UNDERSTANDING[Understanding]
+    UNDERSTANDING --> PLANNING[Planning]
+    PLANNING --> ARCHITECTURE[Architecture]
+    ARCHITECTURE --> IMPLEMENTATION[Implementation]
+    IMPLEMENTATION --> TESTING[Testing]
+    TESTING --> DEPLOY([Deployment])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class IDEA,DEPLOY startEnd
+    class UNDERSTANDING,PLANNING,IMPLEMENTATION process
+    class ARCHITECTURE design
+    class TESTING delivery
 ```
 
 This makes AI useful not only as a **code generator**, but also as a **software development planning assistant**.
@@ -1149,42 +1163,46 @@ Nexora AI is designed for:
 
 ### Traditional Approach
 
-```text
-Idea
- ↓
-Ask AI for Code
- ↓
-Large Code Response
- ↓
-Confusion
- ↓
-Implementation Problems
+```mermaid
+flowchart TD
+    IDEA([Idea]) --> ASK[Ask AI for code]
+    ASK --> CODE[Large code response]
+    CODE --> CONFUSION[Confusion]
+    CONFUSION --> PROBLEMS([Implementation problems])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class IDEA,PROBLEMS startEnd
+    class ASK,CODE,CONFUSION process
 ```
 
 ### Nexora AI Approach
 
-```text
-Idea
- ↓
-AI Understanding
- ↓
-Requirements
- ↓
-Architecture
- ↓
-Database
- ↓
-APIs
- ↓
-Folder Structure
- ↓
-Development Roadmap
- ↓
-Testing
- ↓
-Deployment
- ↓
-Successful Implementation
+```mermaid
+flowchart TD
+    IDEA([Idea]) --> UNDERSTANDING[AI understanding]
+    UNDERSTANDING --> REQUIREMENTS[Requirements]
+    REQUIREMENTS --> ARCHITECTURE[Architecture]
+    ARCHITECTURE --> DATABASE[Database]
+    DATABASE --> APIS[APIs]
+    APIS --> STRUCTURE[Folder structure]
+    STRUCTURE --> ROADMAP[Development roadmap]
+    ROADMAP --> TESTING[Testing]
+    TESTING --> DEPLOYMENT[Deployment]
+    DEPLOYMENT --> SUCCESS([Successful implementation])
+
+    classDef startEnd fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b,stroke-width:2px
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef design fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef delivery fill:#fff7ed,stroke:#f97316,color:#7c2d12
+
+    class IDEA,SUCCESS startEnd
+    class UNDERSTANDING,REQUIREMENTS,ROADMAP process
+    class ARCHITECTURE,DATABASE,APIS,STRUCTURE design
+    class TESTING,DEPLOYMENT delivery
 ```
 
 ---
