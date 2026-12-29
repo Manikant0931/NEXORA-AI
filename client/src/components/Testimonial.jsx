@@ -66,7 +66,7 @@ const column3 = [testimonials[6], testimonials[7], testimonials[8]];
 
 const ReviewCard = ({ t }) => {
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-6 backdrop-blur-xl transition-colors hover:border-white/[0.16] group">
+    <div className="group rounded-2xl border border-white/[0.08] bg-white/[0.025] p-6 backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 hover:scale-[1.035] hover:border-white/[0.16]">
       
       {/* 5 Stars */}
       <div className="flex items-center gap-1 mb-4">
@@ -102,7 +102,7 @@ const ReviewCard = ({ t }) => {
 
 const Testimonial = () => {
   return (
-    <section id="testimonials" className="home-section-muted relative w-full overflow-hidden border-t border-white/[0.06] py-20 text-white sm:py-24 lg:py-28">
+    <section id="testimonials" className="home-section-muted relative w-full overflow-hidden py-12 text-white sm:py-12 lg:py-16">
       {/* Decorative glows */}
       <div className="absolute top-1/4 left-0 w-[40rem] h-[40rem] bg-purple-900/5 rounded-full filter blur-[150px] pointer-events-none -z-10 animate-pulse"></div>
       <div className="absolute bottom-1/4 right-0 w-[40rem] h-[40rem] bg-cyan-900/5 rounded-full filter blur-[150px] pointer-events-none -z-10 animate-pulse"></div>
@@ -118,7 +118,7 @@ const Testimonial = () => {
       </div>
 
       {/* 3 Infinite Vertical Marquee Columns */}
-      <div className="relative z-10 h-[580px] select-none overflow-hidden">
+      <div className="relative z-10 h-[500px] select-none overflow-hidden">
         
         {/* Top/Bottom Fade mask overlay */}
         <div className="testimonial-fade-top pointer-events-none absolute inset-x-0 top-0 z-20 h-20"></div>

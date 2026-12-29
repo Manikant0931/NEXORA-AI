@@ -21,7 +21,7 @@ const NexoraApp = async () => {
 };`;
 
   return (
-    <section id="explore" className="home-section-muted relative z-10 w-full border-y border-white/[0.06] px-4 py-20 font-outfit overflow-hidden sm:px-6 lg:py-28">
+    <section id="explore" className="home-section-muted relative z-10 w-full px-4 py-14 font-outfit overflow-hidden sm:px-6 lg:py-16">
       
       {/* Ambient background glows */}
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[140px] pointer-events-none -z-10"></div>
@@ -73,7 +73,7 @@ const NexoraApp = async () => {
             transition={{ delay: 0.3 }}
             className="text-base sm:text-lg text-slate-300 leading-relaxed font-light max-w-xl mx-auto lg:mx-0"
           >
-            Nexora AI transforms raw ideas into production-ready systems using AI-powered workflows, intelligent architecture planning, automation tools, and developer-focused execution systems.
+            Move from an early concept to a release plan with guided workflows, architecture maps, automation, and tools for developers.
           </motion.p>
 
           {/* Action Buttons */}
@@ -86,14 +86,14 @@ const NexoraApp = async () => {
           >
             <button
               onClick={() => navigate('/ai')}
-              className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600 text-white font-bold shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+              className="site-primary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
-              Start Building
+              Create a project
               <ArrowRight className="w-4.5 h-4.5" />
             </button>
             <button
               onClick={() => navigate('/ai/codeflow')}
-              className="w-full sm:w-auto px-8 py-4 rounded-full bg-neutral-900 border border-white/10 hover:border-cyan-500/50 hover:bg-neutral-800 text-white font-bold transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(255,255,255,0.02)] hover:shadow-[0_0_20px_rgba(6,182,212,0.15)]"
+              className="site-secondary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
               Explore CodeFlow
             </button>
@@ -120,7 +120,7 @@ const NexoraApp = async () => {
             <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-pink-500/0 to-cyan-500/5 rounded-3xl blur-3xl -z-10"></div>
 
             {/* Dashboard Wrapper */}
-            <div className="w-full border border-white/10 rounded-3xl bg-[#090718]/40 backdrop-blur-xl p-5 flex flex-col justify-between overflow-hidden shadow-2xl relative hover:border-purple-500/30 transition-colors duration-500">
+            <div className="w-full border border-white/10 rounded-3xl bg-[#090718]/40 backdrop-blur-xl p-5 flex flex-col justify-between overflow-hidden shadow-2xl relative hover:border-purple-500/30 transition-all duration-300 hover:scale-[1.035] hover:-translate-y-1">
               
               {/* Fake Dashboard Header */}
               <div className="flex justify-between items-center border-b border-white/5 pb-3.5 mb-4">

@@ -84,7 +84,7 @@ export const dummyTestimonialData = [
         image: assets.profile_img_1,
         name: 'David Lee',
         title: 'Content Writer, TechCorp',
-        content: 'ContentAI has transformed our content creation process. The AI tools have helped us produce high-quality content faster than ever before.',
+        content: 'Turning an outline into a well-structured draft is quick, and editing it with the team feels straightforward.',
         rating: 4,
     },
 ]

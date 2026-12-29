@@ -172,7 +172,7 @@ const Plan = () => {
   };
 
   return (
-    <section id="pricing-plans" className="relative w-full overflow-hidden border-t border-white/[0.06] bg-[#141719] py-20 font-outfit text-gray-300 lg:py-28">
+    <section id="pricing-plans" className="relative w-full overflow-hidden bg-[var(--background)] py-14 font-outfit text-gray-300 lg:py-16">
       
       {/* 🌌 Cyber Grid & Blur Backdrop Orbs */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#303436_1px,transparent_1px),linear-gradient(to_bottom,#303436_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_80%,transparent_100%)] pointer-events-none -z-10"></div>
@@ -212,7 +212,7 @@ const Plan = () => {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="text-sm sm:text-base text-slate-400 font-light max-w-xl mx-auto"
           >
-            Start building for free, then unlock more tools with a one-time payment for one month. Paid plans do not auto-renew; renew manually whenever you choose.
+            Choose the free tier to get started, or purchase one month of expanded access. Paid plans do not renew automatically.
           </motion.p>
         </div>
 
@@ -225,7 +225,7 @@ const Plan = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: index * 0.15 }}
-              whileHover={{ y: -8 }}
+              whileHover={{ y: -4, scale: 1.035, transition: { duration: 0.18 } }}
               className="relative flex flex-col"
             >
               {/* Subtle pulsing background glow on premium hover */}

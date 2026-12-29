@@ -9,7 +9,7 @@ import Footer from '../components/Footer'
 
 const Home = () => {
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#141719] text-white selection:bg-violet-300/25">
+    <main className="min-h-screen overflow-x-hidden bg-[var(--background)] text-white selection:bg-violet-300/25">
       <Navbar />
       <Hero/>
       <Showcase />

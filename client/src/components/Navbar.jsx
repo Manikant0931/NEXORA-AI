@@ -36,8 +36,8 @@ const Navbar = () => {
     setMobileMenuOpen(false);
   };
 
-  const navClass = (path) => `rounded-full px-3 py-2 text-sm font-medium transition ${
-    isActive(path) ? 'bg-white/[0.07] text-white' : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
+  const navClass = (path) => `site-nav-link rounded-full border px-3 py-2 text-sm font-medium transition ${
+    isActive(path) ? 'site-nav-link-active' : ''
   }`;
 
   return (
@@ -56,13 +56,17 @@ const Navbar = () => {
           </button>
 
           <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
-            <a href="#features" onClick={(event) => scrollToSection(event, 'features')} className="rounded-full px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white">
+            <a href="#features" onClick={(event) => scrollToSection(event, 'features')} className="site-nav-link rounded-full border px-3 py-2 text-sm font-medium transition">
               Features
             </a>
-            <a href="#explore" onClick={(event) => scrollToSection(event, 'explore')} className="rounded-full px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white">
+            <a href="#explore" onClick={(event) => scrollToSection(event, 'explore')} className="site-nav-link rounded-full border px-3 py-2 text-sm font-medium transition">
               Explore
             </a>
-            <button type="button" onClick={() => navigate('/ai/codeflow')} className={navClass('/ai/codeflow')}>CodeFlow</button>
+            {user && (
+              <button type="button" onClick={() => navigate('/ai/codeflow')} className={navClass('/ai/codeflow')}>
+                CodeFlow
+              </button>
+            )}
             <button type="button" onClick={() => navigate('/about')} className={navClass('/about')}>About</button>
           </nav>
 
@@ -90,7 +94,7 @@ const Navbar = () => {
               <button
                 type="button"
                 onClick={() => openSignIn({ signUpUrl: '/sign-up' })}
-                className="inline-flex items-center justify-center rounded-full border border-violet-200/50 bg-violet-300 px-5 py-2.5 text-sm font-bold text-[#171426] shadow-lg shadow-violet-950/25 transition hover:-translate-y-0.5 hover:bg-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
+                className="site-primary-button inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
               >
                 Sign in
               </button>
@@ -122,7 +126,11 @@ const Navbar = () => {
               <div className="mx-auto flex max-w-[1440px] flex-col gap-1">
                 <a href="#features" onClick={(event) => scrollToSection(event, 'features')} className="rounded-xl px-3 py-3 text-sm font-medium text-slate-300 hover:bg-white/[0.04]">Features</a>
                 <a href="#explore" onClick={(event) => scrollToSection(event, 'explore')} className="rounded-xl px-3 py-3 text-sm font-medium text-slate-300 hover:bg-white/[0.04]">Explore</a>
-                <button type="button" onClick={() => { navigate('/ai/codeflow'); setMobileMenuOpen(false); }} className="rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-300 hover:bg-white/[0.04]">CodeFlow</button>
+                {user && (
+                  <button type="button" onClick={() => { navigate('/ai/codeflow'); setMobileMenuOpen(false); }} className="rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-300 hover:bg-white/[0.04]">
+                    CodeFlow
+                  </button>
+                )}
                 <button type="button" onClick={() => { navigate('/about'); setMobileMenuOpen(false); }} className="rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-300 hover:bg-white/[0.04]">About</button>
                 {user && (
                   <button type="button" onClick={() => { setChatOpen(true); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium text-violet-200 hover:bg-white/[0.04]">

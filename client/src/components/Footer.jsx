@@ -39,7 +39,7 @@ const Footer = () => {
   };
 
   return (
-    <footer className="relative w-full bg-[#000000] text-gray-400 border-t border-purple-500/10 shadow-[0_-20px_50px_rgba(168,85,247,0.06)] overflow-hidden font-outfit">
+    <footer className="relative w-full bg-[var(--background)] text-gray-400 overflow-hidden font-outfit">
       
       {/* 🌌 Cyber Grid Backdrop & Particles */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#0f0f1d_1px,transparent_1px),linear-gradient(to_bottom,#0f0f1d_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_80%,transparent_100%)] pointer-events-none -z-10"></div>
@@ -51,7 +51,7 @@ const Footer = () => {
       <div className="max-w-7xl mx-auto px-6 md:px-12 lg:px-16 pt-20 pb-8 relative z-10">
         
         {/* Main Grid Section */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 border-b border-white/5 pb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 pb-16">
           
           {/* Logo & Branding Column */}
           <div className="lg:col-span-4 space-y-6 pl-10">
@@ -160,16 +160,13 @@ const Footer = () => {
 
         </div>
 
-        {/* Gradient Divider Line */}
-        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-purple-500/30 to-transparent my-8"></div>
-
         {/* Bottom Bar Section */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-xs text-slate-500">
           <span className="sm:pl-12">{new Date().getFullYear()} © Nexora AI. All rights reserved.</span>
 
           <div className="flex items-center gap-1.5 font-light">
             <Sparkles className="w-3.5 h-3.5 text-cyan-500" />
-            <span>Tools for your next big idea.</span>
+            <span>Clarity from the first draft to launch.</span>
           </div>
         </div>
 

@@ -196,7 +196,7 @@ const About = () => {
           transition={{ duration: 0.8, delay: 0.2, ease: 'easeOut' }}
           className="text-lg sm:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed font-light"
         >
-          Nexora AI is a next-generation AI-powered blogging and content creation platform designed to help users create, generate, manage, and publish high-quality blogs effortlessly. Whether users want to write content manually or use advanced AI tools for automatic blog generation, Nexora AI provides a seamless and futuristic experience with smart editing, AI-powered content suggestions, image-based content generation, real-time publishing, category filtering, community engagement, and modern interactive features — all inside a beautifully crafted responsive dashboard built for creators, developers, and digital storytellers.
+          Nexora AI brings blog writing, image creation, and project planning into one workspace. Draft or edit articles, organize posts by category, publish updates, and connect with a developer community through a responsive dashboard.
         </motion.p>
 
         {/* Floating elements */}

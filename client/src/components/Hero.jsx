@@ -1,19 +1,49 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowDown, ArrowRight, Check, Code2, FileText, Sparkles, Workflow } from 'lucide-react';
 
 const roadmap = [
   { title: 'Define the problem', detail: 'Scope, users, and success criteria', Icon: FileText, state: 'Complete' },
   { title: 'Shape the architecture', detail: 'Services, data, and integrations', Icon: Workflow, state: 'In progress' },
-  { title: 'Start building', detail: 'A practical, staged implementation plan', Icon: Code2, state: 'Next up' },
+  { title: 'Build the first version', detail: 'A practical, staged implementation plan', Icon: Code2, state: 'Next up' },
 ];
 
 const Hero = () => {
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
+  const headlineBase = 'Make your next idea';
+  const headlineAccent = 'make sense.';
+
+  const renderTypingText = (text, startingIndex = 0) => {
+    let characterIndex = startingIndex;
+
+    return text.split(/(\s+)/).map((part, partIndex) => {
+      if (!part.trim()) return part;
+
+      return (
+        <span key={`${startingIndex}-${partIndex}`} className="inline-block whitespace-nowrap">
+          {Array.from(part).map((character, index) => {
+            const delay = prefersReducedMotion ? 0 : characterIndex++ * 0.035;
+            return (
+              <motion.span
+                key={`${partIndex}-${index}`}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.16, delay }}
+                className="inline-block"
+              >
+                {character}
+              </motion.span>
+            );
+          })}
+        </span>
+      );
+    });
+  };
 
   return (
-    <section className="relative flex min-h-[760px] items-center overflow-hidden border-b border-white/[0.06] px-5 pb-20 pt-32 sm:px-8 lg:min-h-[100svh] lg:px-12 lg:pb-8 lg:pt-24">
+    <section className="relative flex min-h-[760px] items-center overflow-hidden px-5 pb-20 pt-32 sm:px-8 lg:min-h-[100svh] lg:px-12 lg:pb-8 lg:pt-24">
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)]" />
       <div className="pointer-events-none absolute -left-48 top-24 h-[440px] w-[440px] rounded-full bg-violet-500/[0.055] blur-[120px]" />
       <div className="pointer-events-none absolute -right-36 bottom-0 h-[380px] w-[380px] rounded-full bg-cyan-500/[0.04] blur-[120px]" />
@@ -34,9 +64,15 @@ const Hero = () => {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.05 }}
+            aria-label={`${headlineBase} ${headlineAccent}`}
             className="text-5xl font-semibold leading-[1.04] tracking-[-0.055em] text-white sm:text-6xl lg:text-[3.75rem]"
           >
-            Make your next idea <span className="text-violet-300">make sense.</span>
+            <span aria-hidden="true">
+              {renderTypingText(headlineBase)}{' '}
+              <span className="text-violet-300">
+                {renderTypingText(headlineAccent, headlineBase.replace(/\s/g, '').length)}
+              </span>
+            </span>
           </motion.h1>
 
           <motion.p
@@ -57,16 +93,16 @@ const Hero = () => {
             <button
               type="button"
               onClick={() => navigate('/ai')}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-300 px-6 py-3.5 text-sm font-bold text-[#171426] shadow-lg shadow-violet-950/30 transition hover:-translate-y-0.5 hover:bg-violet-200"
+              className="site-primary-button inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
               Open your workspace <ArrowRight className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => navigate('/ai/codeflow')}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-6 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/[0.07]"
+              className="site-secondary-button inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
-              Explore CodeFlow <ArrowDown className="h-4 w-4" />
+              See CodeFlow in action <ArrowDown className="h-4 w-4" />
             </button>
           </motion.div>
 
@@ -80,6 +116,7 @@ const Hero = () => {
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
+          whileHover={{ scale: 1.035, transition: { duration: 0.2 } }}
           transition={{ duration: 0.55, delay: 0.12 }}
           className="relative mx-auto w-full max-w-5xl lg:ml-auto"
         >

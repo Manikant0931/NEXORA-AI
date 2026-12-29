@@ -14,7 +14,7 @@ const AiTools = () => {
   const toolsList = [
     {
       title: 'AI Workflow Generator',
-      description: 'Generate complete, visual React Flow architecture systems and development roadmaps automatically from a description.',
+      description: 'Turn a project brief into a visual React Flow diagram and a practical development roadmap.',
       Icon: Workflow,
       color: '#4f8bd0',
       shadowColor: 'rgba(79, 139, 208, 0.22)',
@@ -23,7 +23,7 @@ const AiTools = () => {
     },
     {
       title: 'AI Image Generator',
-      description: 'Generate realistic, high-fidelity AI vector graphics and artistic renders from any simple text prompt.',
+      description: 'Create polished illustrations and artwork from a short text prompt.',
       Icon: Image,
       color: '#78a8df',
       shadowColor: 'rgba(120, 168, 223, 0.22)',
@@ -32,7 +32,7 @@ const AiTools = () => {
     },
     {
       title: 'Background Remover',
-      description: 'Upload any raw visual asset and instantly isolate subjects with clean, transparent PNG backgrounds.',
+      description: 'Remove image backgrounds and export clean, transparent PNGs.',
       Icon: Layers,
       color: '#5d9bb8',
       shadowColor: 'rgba(249, 115, 22, 0.4)',
@@ -41,7 +41,7 @@ const AiTools = () => {
     },
     {
       title: 'Resume Reviewer',
-      description: 'Audit resume texts against target job requirements to calculate ATS score index and generate professional rewrites.',
+      description: 'Compare a resume with a target role, assess its ATS readiness, and get actionable editing suggestions.',
       Icon: FileText,
       color: '#5599b8',
       shadowColor: 'rgba(85, 153, 184, 0.22)',
@@ -50,7 +50,7 @@ const AiTools = () => {
     },
     {
       title: 'AI Blog Writer',
-      description: 'Synthesize high-quality, engaging, and SEO-optimized professional articles and blog posts instantly.',
+      description: 'Draft clear, search-friendly articles in less time.',
       Icon: SquarePen,
       color: '#5d9bb8',
       shadowColor: 'rgba(93, 155, 184, 0.22)',
@@ -59,7 +59,7 @@ const AiTools = () => {
     },
     {
       title: 'AI Chat Assistant',
-      description: 'Launch a 24/7 intelligent developer assistant to answer coding doubts, suggest tech stacks, and guide workflows.',
+      description: 'Ask coding questions, compare technology choices, and get guidance as you work.',
       Icon: MessageSquare,
       color: '#3b78c8',
       shadowColor: 'rgba(59, 120, 200, 0.22)',
@@ -82,7 +82,7 @@ const AiTools = () => {
   };
 
   return (
-    <section id="features" className="relative w-full border-t border-white/[0.06] px-4 py-20 font-outfit sm:px-6 lg:py-28">
+    <section id="features" className="relative w-full px-4 py-14 font-outfit sm:px-6 lg:py-16">
       {/* Floating background blur effects */}
       <div className="absolute top-1/2 left-0 w-[40rem] h-[40rem] bg-purple-900/5 rounded-full filter blur-[120px] -z-10 pointer-events-none animate-pulse"></div>
 
@@ -95,7 +95,7 @@ const AiTools = () => {
           className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-300/15 bg-violet-300/[0.06] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-200"
         >
           <Sparkles className="h-3.5 w-3.5 text-violet-200" />
-          The AI toolkit
+          Tools for every stage
         </motion.div>
         
         <motion.h2 
@@ -105,7 +105,7 @@ const AiTools = () => {
           transition={{ delay: 0.1 }}
           className='mb-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl'
         >
-          Powerful AI Tools
+          Plan, create, and refine
         </motion.h2>
         
         <motion.p 
@@ -115,7 +115,7 @@ const AiTools = () => {
           transition={{ delay: 0.2 }}
           className='mx-auto max-w-2xl text-sm leading-6 text-slate-400 sm:text-base'
         >
-          Everything you need to plan architectures, write code, segment images, review resumes, and accelerate workflows.
+          Plan architecture, draft content, create visuals, and move projects forward from one workspace.
         </motion.p>
         </div>
 
@@ -129,7 +129,7 @@ const AiTools = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-50px' }}
                 transition={{ duration: 0.5, delay: index * 0.05 }}
-                whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                whileHover={{ y: -4, scale: 1.035, transition: { duration: 0.2 } }}
                 onClick={() => handleToolClick(tool)}
                 className="group relative flex min-h-[230px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11151d] p-6 transition-colors duration-200 hover:border-white/[0.16] hover:bg-[#151a24] sm:p-7"
               >

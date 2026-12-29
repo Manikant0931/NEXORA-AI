@@ -52,7 +52,7 @@ const Layout = () => {
               Your AI workspace
             </div>
             <h1 className="max-w-xl text-4xl font-semibold leading-[1.08] text-white sm:text-5xl lg:text-6xl">
-              Turn your next big idea into a <span className="text-violet-300">clear plan.</span>
+              Turn your project goals into a <span className="text-violet-300">clear plan.</span>
             </h1>
             <p className="mt-6 max-w-lg text-base leading-7 text-slate-400 sm:text-lg">
               Sign in to plan projects, create content, and keep your work together in one focused workspace.
