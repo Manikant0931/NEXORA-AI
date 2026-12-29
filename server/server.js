@@ -16,7 +16,10 @@ import {
   createWorkflow
 } from './controllers/aiController.js';
 import { auth } from './middlewares/auth.js';
+import { aiRateLimiter } from './middlewares/aiRateLimit.js';
 import { upload } from './middlewares/upload.js';
+import sql from './configs/db.js';
+import { dbInitPromise, requirePersistentDatabase } from './services/dbHelper.js';
 
 const app = express();
 
@@ -49,8 +52,21 @@ app.use(cors({
 // Razorpay webhook MUST stay before express.json() to preserve the raw body
 app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), handleRazorpayWebhook);
 
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
+app.use(express.json({ limit: "4mb" }));
+app.use(express.urlencoded({ limit: "4mb", extended: true }));
+
+app.get('/api/health/ready', async (req, res) => {
+  try {
+    await dbInitPromise;
+    requirePersistentDatabase();
+    await sql`SELECT 1`;
+    return res.json({ status: 'ready', database: 'connected' });
+  } catch (error) {
+    console.error('Readiness check failed:', error?.code || error?.name || 'UNKNOWN_ERROR');
+    return res.status(503).json({ status: 'not_ready', database: 'disconnected' });
+  }
+});
+
 const clerkSecretKey = process.env.CLERK_SECRET_KEY?.trim();
 if (clerkSecretKey && !/^(your_|placeholder)/i.test(clerkSecretKey)) {
   app.use(clerkMiddleware());
@@ -65,15 +81,15 @@ app.get("/", (req, res) => {
 });
 
 // Workflow generation alias kept for clients that use the top-level API path.
-app.post('/api/generate/workflow', auth, createWorkflow);
+app.post('/api/generate/workflow', auth, aiRateLimiter, createWorkflow);
 
 // Direct routes as aliases for production compatibility
-app.post('/api/chat', auth, handleChat);
-app.post('/api/generate-image', auth, generateImage);
-app.post('/api/remove-background', auth, upload.single('image'), removeBackground);
-app.post('/api/review-resume', auth, upload.single('file'), reviewResume);
-app.post('/api/modify-resume', auth, modifyResume);
-app.post('/api/generate-resume', auth, generateResume);
+app.post('/api/chat', auth, aiRateLimiter, handleChat);
+app.post('/api/generate-image', auth, aiRateLimiter, generateImage);
+app.post('/api/remove-background', auth, aiRateLimiter, upload.single('image'), removeBackground);
+app.post('/api/review-resume', auth, aiRateLimiter, upload.single('file'), reviewResume);
+app.post('/api/modify-resume', auth, aiRateLimiter, modifyResume);
+app.post('/api/generate-resume', auth, aiRateLimiter, generateResume);
 
 // Modular routers
 app.use('/api/ai', aiRouter);
@@ -84,32 +100,40 @@ app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found." });
 });
 
-app.use((error, req, res, next) => {
+export const serverErrorHandler = (error, req, res, next) => {
   if (res.headersSent) return next(error);
 
+  const isFileTooLarge = error?.code === "LIMIT_FILE_SIZE";
+  const isRequestBodyTooLarge = error?.type === "entity.too.large";
   const status = error?.code === "CORS_ORIGIN_BLOCKED"
     ? 403
-    : error?.type === "entity.too.large" || error?.code === "LIMIT_FILE_SIZE"
+    : isRequestBodyTooLarge || isFileTooLarge
       ? 413
       : error?.type === "entity.parse.failed" ||
         (typeof error?.code === "string" && error.code.startsWith("LIMIT_"))
         ? 400
-        : Number.isInteger(error?.status) && error.status >= 400 && error.status < 500
+        : Number.isInteger(error?.status) && error.status >= 400 && error.status < 600
           ? error.status
           : 500;
   const message = status === 403
     ? "Origin is not allowed."
-    : status === 413
-      ? "Request payload is too large."
+    : isFileTooLarge
+      ? "File must be under 4MB"
+      : isRequestBodyTooLarge
+        ? "Request body must be under 4MB."
       : status === 400
         ? "Request payload is invalid."
+        : status === 503
+          ? "Service temporarily unavailable."
         : status === 500
           ? "An unexpected server error occurred."
           : "Request could not be completed.";
 
   console.error("Unhandled request error:", error?.code || error?.name || "UNKNOWN_ERROR");
   return res.status(status).json({ success: false, message });
-});
+};
+
+app.use(serverErrorHandler);
 
 const PORT = process.env.PORT || 5000;
 

@@ -1,5 +1,7 @@
 import express from "express";
 import { requireBlogAuth } from "../middlewares/blogAuth.js";
+import { auth } from "../middlewares/auth.js";
+import { aiRateLimiter } from "../middlewares/aiRateLimit.js";
 import {
   getAllBlogs,
   getBlogById,
@@ -44,7 +46,7 @@ blogRouter.delete("/comments/:commentId", requireBlogAuth, deleteComment);
 blogRouter.post("/:id/rate", requireBlogAuth, addRating);
 
 // AI features
-blogRouter.post("/ai/generate", requireBlogAuth, generateBlogAI);
+blogRouter.post("/ai/generate", auth, aiRateLimiter, generateBlogAI);
 
 // Admin routes
 blogRouter.get("/admin/stats", requireBlogAuth, getAdminStats);

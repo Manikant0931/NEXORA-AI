@@ -1,15 +1,19 @@
 import { clerkClient, getAuth } from "@clerk/express";
 import { dbHelper } from "../services/dbHelper.js";
 import { openai, chatModel } from "../configs/openai.js";
+import { consumeAiUsage } from "../middlewares/aiUsage.js";
 
 const respondWithError = (res, error, action) => {
   const isAiConfigurationError = error?.code === 'AI_NOT_CONFIGURED';
+  const isDatabaseUnavailable = error?.code === 'DATABASE_UNAVAILABLE';
   console.error(`${action} failed:`, error?.code || error?.name || 'UNKNOWN_ERROR');
-  return res.status(isAiConfigurationError ? 503 : 500).json({
+  return res.status(isAiConfigurationError || isDatabaseUnavailable ? 503 : 500).json({
     success: false,
     message: isAiConfigurationError
       ? 'AI generation is not configured on the server.'
-      : 'The request could not be completed.'
+      : isDatabaseUnavailable
+        ? 'Persistent storage is unavailable; please try again later.'
+        : 'The request could not be completed.'
   });
 };
 
@@ -432,6 +436,7 @@ export const generateBlogAI = async (req, res) => {
     if ((!topic || typeof topic !== 'string' || !topic.trim()) && !image) {
       return res.status(400).json({ success: false, message: "Provide either a topic or an image to generate blog contents." });
     }
+    if (!await consumeAiUsage(req, res)) return;
 
     let completion;
     let systemPrompt = `You are a creative, professional writer for Nexora AI, a futuristic and modern AI-powered tech platform. 

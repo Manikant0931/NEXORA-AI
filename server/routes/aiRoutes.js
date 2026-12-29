@@ -1,5 +1,6 @@
 import express from "express";
 import { auth } from "../middlewares/auth.js";
+import { aiRateLimiter } from "../middlewares/aiRateLimit.js";
 import { upload } from "../middlewares/upload.js";
 import { 
   generateArticle, 
@@ -17,17 +18,17 @@ import {
 const aiRouter = express.Router();
 
 aiRouter.get('/dashboard', auth, getDashboardOverview);
-aiRouter.post('/generate-article', auth, generateArticle);
-aiRouter.post('/generate-plan', auth, generatePlan);
-aiRouter.post('/generate-workflow', auth, generateWorkflow);
+aiRouter.post('/generate-article', auth, aiRateLimiter, generateArticle);
+aiRouter.post('/generate-plan', auth, aiRateLimiter, generatePlan);
+aiRouter.post('/generate-workflow', auth, aiRateLimiter, generateWorkflow);
 
 // New premium endpoints for Section 4, 5, 6, and 7
-aiRouter.post('/generate-image', auth, generateImage);
-aiRouter.post('/remove-background', auth, upload.single('image'), removeBackground);
-aiRouter.post('/review-resume', auth, upload.single('file'), reviewResume);
-aiRouter.post('/modify-resume', auth, modifyResume);
-aiRouter.post('/generate-resume', auth, generateResume);
-aiRouter.post('/chat', auth, handleChat);
+aiRouter.post('/generate-image', auth, aiRateLimiter, generateImage);
+aiRouter.post('/remove-background', auth, aiRateLimiter, upload.single('image'), removeBackground);
+aiRouter.post('/review-resume', auth, aiRateLimiter, upload.single('file'), reviewResume);
+aiRouter.post('/modify-resume', auth, aiRateLimiter, modifyResume);
+aiRouter.post('/generate-resume', auth, aiRateLimiter, generateResume);
+aiRouter.post('/chat', auth, aiRateLimiter, handleChat);
 
 export default aiRouter;
 

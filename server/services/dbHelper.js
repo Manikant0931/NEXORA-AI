@@ -8,6 +8,7 @@ const __dirname = path.dirname(__filename);
 const DB_FILE_PATH = path.join(__dirname, '..', 'data', 'blogs_db.json');
 
 let usePostgres = false;
+const isProduction = process.env.NODE_ENV === 'production';
 
 // Fallback JSON-based database in-memory cache
 let jsonDb = {
@@ -234,24 +235,31 @@ export const initDb = async () => {
     console.log('🗂️ PostgreSQL Database tables initialized/verified.');
   } catch (error) {
     usePostgres = false;
-    console.warn('⚠️ Neon PostgreSQL is unavailable. Falling back to local JSON database.');
+    if (isProduction) {
+      console.error('Neon PostgreSQL initialization failed; local JSON fallback is disabled in production.');
+    } else {
+      console.warn('⚠️ Neon PostgreSQL is unavailable. Falling back to local JSON database.');
+    }
   }
 };
 
 // Start initialization immediately
-loadJsonDb();
+if (!isProduction) {
+  loadJsonDb();
+}
 export const dbInitPromise = initDb();
 
 export const requirePersistentDatabase = () => {
   if (!usePostgres) {
     const error = new Error('Persistent database is unavailable.');
     error.code = 'DATABASE_UNAVAILABLE';
+    error.status = 503;
     throw error;
   }
 };
 
 // High level db helper operations
-export const dbHelper = {
+const dbHelperOperations = {
   // --- CATEGORIES ---
   categories: {
     getAll: async () => {
@@ -949,3 +957,21 @@ export const dbHelper = {
     }
   }
 };
+
+const guardDbHelperOperations = (operations) => Object.fromEntries(
+  Object.entries(operations).map(([name, operation]) => [
+    name,
+    typeof operation === 'function'
+      ? async (...args) => {
+          if (isProduction) {
+            requirePersistentDatabase();
+          }
+          return operation(...args);
+        }
+      : operation && typeof operation === 'object'
+        ? guardDbHelperOperations(operation)
+        : operation
+  ])
+);
+
+export const dbHelper = guardDbHelperOperations(dbHelperOperations);

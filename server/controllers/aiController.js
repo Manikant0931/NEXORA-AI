@@ -10,6 +10,7 @@ import {
   dbInitPromise,
   requirePersistentDatabase
 } from "../services/dbHelper.js";
+import { consumeAiUsage } from "../middlewares/aiUsage.js";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
@@ -121,8 +122,6 @@ export const generateArticle = async (req, res) => {
   try {
     const { userId } = req;
     const { prompt, length } = req.body || {};
-    const plan = req.plan || 'free';
-    const free_usage = Number(req.free_usage) || 0;
 
     if (!userId) {
       return res.status(401).json({ success: false, message: "Unauthorized" });
@@ -131,12 +130,6 @@ export const generateArticle = async (req, res) => {
       return res.status(400).json({ success: false, message: "Prompt is required." });
     }
 
-    if (plan !== 'premium' && free_usage >= 10) {
-      return res.status(429).json({
-        success: false,
-        message: "Limit reached. Upgrade to continue."
-      });
-    }
     const requestedLength = Number(length);
     const maxTokens = Number.isInteger(requestedLength)
       ? Math.min(Math.max(requestedLength, 100), 4000)
@@ -144,6 +137,8 @@ export const generateArticle = async (req, res) => {
 
     await dbInitPromise;
     requirePersistentDatabase();
+    if (!await consumeAiUsage(req, res)) return;
+
     const response = await openai.chat.completions.create({
       model: chatModel,
       messages: [
@@ -160,13 +155,6 @@ export const generateArticle = async (req, res) => {
 
     await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${content}, 'article')`;
 
-    if (plan !== 'premium') {
-      await clerkClient.users.updateUserMetadata(userId, {
-        privateMetadata: {
-          free_usage: free_usage + 1
-        }
-      });
-    }
     return res.json({ success: true, content });
 
   } catch (error) {
@@ -183,6 +171,7 @@ export const generatePlan = async (req, res) => {
     if (typeof prompt !== 'string' || !prompt.trim()) {
       return res.status(400).json({ success: false, message: "Prompt is required." });
     }
+    if (!await consumeAiUsage(req, res)) return;
 
     const response = await openai.chat.completions.create({
       model: chatModel,
@@ -216,6 +205,7 @@ export const generateWorkflow = async (req, res) => {
     if (typeof userPrompt !== 'string' || !userPrompt.trim()) {
       return res.status(400).json({ success: false, message: "userPrompt is required" });
     }
+    if (!await consumeAiUsage(req, res)) return;
 
     const systemPrompt = `You are a professional software architect. Your task is to analyze the user's project idea and generate a complete structured development roadmap and workflow.
 You must output a single JSON object. Do not include any markdown styling, code blocks, or extra text. Output strictly valid JSON.
@@ -247,6 +237,7 @@ export const createWorkflow = async (req, res) => {
     if (typeof finalPrompt !== 'string' || !finalPrompt.trim()) {
       return res.status(400).json({ success: false, message: "Prompt is required" });
     }
+    if (!await consumeAiUsage(req, res)) return;
 
     const systemPrompt = `You are a professional software architect. Your task is to analyze the user's project idea and generate a complete structured development roadmap and workflow.
 You must output a single JSON object. Do not include any markdown styling, code blocks, or extra text. Output strictly valid JSON.
@@ -399,6 +390,7 @@ export const generateImage = async (req, res) => {
 
     await dbInitPromise;
     requirePersistentDatabase();
+    if (!await consumeAiUsage(req, res)) return;
 
     const finalPrompt = style && style !== 'None' 
       ? `${prompt}, high-fidelity ${style} style, futuristic premium AI SaaS style, 8k resolution, photorealistic` 
@@ -453,6 +445,7 @@ export const removeBackground = async (req, res) => {
     if (!base64Image) {
       return res.status(400).json({ success: false, message: "No image file or base64 representation provided" });
     }
+    if (!await consumeAiUsage(req, res)) return;
 
     // Mirror image data back to be rendered interactively on high fidelity client canvas chroma mask
     res.json({
@@ -503,6 +496,7 @@ export const reviewResume = async (req, res) => {
     if (!resumeText || !resumeText.trim()) {
       return res.status(400).json({ success: false, message: "Resume text content is empty or unsupported" });
     }
+    if (!await consumeAiUsage(req, res)) return;
 
     const targetJob = jobDescription || "General Professional Software Engineer / Developer role";
 
@@ -580,6 +574,7 @@ export const modifyResume = async (req, res) => {
     if (typeof prompt !== 'string' || !prompt.trim()) {
       return res.status(400).json({ success: false, message: "User prompt is empty or missing" });
     }
+    if (!await consumeAiUsage(req, res)) return;
 
     const targetJob = typeof jobDescription === 'string' && jobDescription.trim()
       ? jobDescription.trim()
@@ -644,6 +639,7 @@ export const generateResume = async (req, res) => {
     if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ success: false, message: "Full Name is required to build a resume." });
     }
+    if (!await consumeAiUsage(req, res)) return;
 
     const targetTitle = jobTitle || "Professional Developer / Engineer";
 
@@ -738,6 +734,8 @@ export const handleChat = async (req, res) => {
     if (history != null && !Array.isArray(history)) {
       return res.status(400).json({ success: false, message: "Chat history must be an array." });
     }
+    if (!await consumeAiUsage(req, res)) return;
+
     const chatHistory = (history || [])
       .filter((entry) =>
         entry &&
