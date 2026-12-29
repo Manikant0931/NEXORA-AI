@@ -91,13 +91,6 @@ const Navbar = () => {
                 <button type="button" onClick={() => openSignIn({ signUpUrl: '/sign-up' })} className="rounded-full px-4 py-2 text-sm font-semibold text-slate-300 transition hover:text-white">
                   Sign in
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openSignIn({ signUpUrl: '/sign-up' })}
-                  className="inline-flex items-center gap-2 rounded-full bg-violet-300 px-5 py-2.5 text-sm font-semibold text-[#171426] shadow-lg shadow-violet-950/25 transition hover:-translate-y-0.5 hover:bg-violet-200"
-                >
-                  Get started <ArrowUpRight className="h-4 w-4" />
-                </button>
               </>
             )}
           </div>
