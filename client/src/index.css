@@ -290,6 +290,16 @@ h6 {
   background: rgba(255, 255, 255, 0.035);
 }
 
+html[data-theme='dark'] .cl-socialButtonsBlockButton {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  background: #30363d !important;
+  color: #f1f3f5 !important;
+}
+
+html[data-theme='dark'] .cl-socialButtonsBlockButtonText {
+  color: #f1f3f5 !important;
+}
+
 .auth-panel .cl-footer,
 .auth-panel .cl-footerPages {
   background: transparent;
