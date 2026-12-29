@@ -87,11 +87,13 @@ const Navbar = () => {
                 <UserButton afterSignOutUrl="/" />
               </>
             ) : (
-              <>
-                <button type="button" onClick={() => openSignIn({ signUpUrl: '/sign-up' })} className="rounded-full px-4 py-2 text-sm font-semibold text-slate-300 transition hover:text-white">
-                  Sign in
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => openSignIn({ signUpUrl: '/sign-up' })}
+                className="inline-flex items-center justify-center rounded-full border border-violet-200/50 bg-violet-300 px-5 py-2.5 text-sm font-bold text-[#171426] shadow-lg shadow-violet-950/25 transition hover:-translate-y-0.5 hover:bg-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
+              >
+                Sign in
+              </button>
             )}
           </div>
 
