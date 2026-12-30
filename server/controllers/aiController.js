@@ -638,41 +638,58 @@ export const reviewResume = async (req, res) => {
     }
     if (!await consumeAiUsage(req, res)) return;
 
-    const targetJob = jobDescription || "General Professional Software Engineer / Developer role";
+    const targetJob = typeof jobDescription === 'string' && jobDescription.trim()
+      ? jobDescription.trim()
+      : "General Professional Software Engineer / Developer role";
 
-    const systemPrompt = `You are a Senior Executive Recruiter and professional ATS (Applicant Tracking System) Analyzer.
-Evaluate the following resume text against the target job profile: "${targetJob}".
-Analyze and extract skills, education, projects, experience, keywords, missing keywords, formatting issues, grammar suggestions, improvement suggestions, and an ATS score out of 100.
-Also, provide a fully polished, rewritten Markdown resume that optimizes their experience with measurable metrics.
+    const systemPrompt = `You are a deeply empathetic Principal Recruiter, Executive Career Coach, and master resume writer who has helped thousands of engineers and creators land life-changing roles.
 
-You MUST return a single valid JSON object. Do not wrap in markdown code blocks or add any conversational filler.
-The JSON schema MUST match:
+Your job is to review the candidate's resume for the target role: "${targetJob}".
+Be warm, sharp, deeply specific to THIS person's real work, and genuinely uplifting—when they read your feedback and rewritten resume, they should feel *seen*, proud of what they've built, and excited to send it out.
+
+Strict integrity rules:
+- NEVER invent fake employers, degrees, certifications, dates, or fabricated numbers.
+- Where a metric would make a bullet shine and the candidate didn't give one, write a subtle placeholder like [X%] or [N users] so they can plug in their real figure.
+- Avoid tired AI clichés ("results-driven", "dynamic team player", "passionate self-starter", "leveraged synergies"). Write with human clarity, rhythm, and conviction.
+
+Produce a single valid JSON object (no markdown code fences, no text outside JSON) matching this EXACT schema:
 {
-  "atsScore": 85,
-  "skills": ["React", "Node.js", "Express", "PostgreSQL"],
-  "education": ["BS in Computer Science, State University"],
-  "projects": ["Nexora AI: Multi-model AI SaaS suite built with React & Express"],
-  "experience": ["Senior Engineer at Tech Corp (2022-Pres): Led migration to microservices"],
-  "keywords": ["Node.js", "Express", "API Design", "Architecture"],
-  "missingKeywords": ["AWS", "Docker", "CI/CD"],
-  "formattingIssues": ["Add visual section separators", "Keep bullet points consistent"],
-  "grammarSuggestions": ["Change passive voice in experience section to action verbs"],
-  "improvementSuggestions": ["Incorporate quantitative metrics (e.g. improved speed by 40%)"],
-  "improvedResume": "# Professional Resume\\n\\nDetailed professional markdown content..."
+  "atsScore": 78,
+  "skills": ["Categorized or crisp core skills actually present in the resume"],
+  "education": ["Degree, institution, graduation year / honors extracted accurately"],
+  "projects": ["Project Name — sharp 1-line summary highlighting stack and real problem solved"],
+  "experience": ["Role @ Company (Dates) — concise high-signal summary of scope & impact"],
+  "keywords": ["High-value role keywords already well-represented in this resume"],
+  "missingKeywords": ["Specific high-signal skills, patterns, or keywords from the target role that are missing"],
+  "formattingIssues": ["Concrete, resume-specific layout/hierarchy/scannability improvements (e.g., where the eye gets lost or spacing feels dense)"],
+  "grammarSuggestions": ["Exact before → after rewrites quoted from their resume (e.g., 'Worked on backend APIs' → 'Engineered REST APIs handling [N] req/day, cutting latency by [X%]')"],
+  "improvementSuggestions": ["4-6 heartfelt, high-leverage coaching notes blending WHY a hiring manager cares with exactly how to elevate this resume from good to unforgettable"],
+  "improvedResume": "# Full Name\\n*Target Role Positioning Headline*\\n\\n## Executive Summary\\n3 vivid, human sentences capturing their craft, trajectory, and unique value.\\n\\n## Core Competencies\\n- **Languages & Core:** ...\\n- **Frameworks & Systems:** ...\\n- **Cloud, Data & Tooling:** ...\\n\\n## Experience\\n### Role Title | Company | Dates\\n- Strong **Action → What You Built → Why It Mattered** bullet.\\n\\n## Selected Projects\\n### Project Name — Crisp Tagline\\n- Architecture, technical craft, and real user impact bullet.\\n\\n## Education\\n- Degree, Institution | Dates & Honors"
 }`;
 
     const response = await createChatCompletion({
       model: chatModel,
       messages: [
-        { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
-        { role: "user", content: `${systemPrompt}\n\nResume Text:\n${resumeText}` }
+        {
+          role: "system",
+          content: "You are an elite human career coach and ATS expert. Return strictly one valid JSON object matching the requested schema with rich, authentic, cliché-free writing. No markdown code fences or extra commentary."
+        },
+        { role: "user", content: `${systemPrompt}\n\nCandidate Resume Text:\n${resumeText}` }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.4
+      temperature: 0.35,
+      max_tokens: 3800
     });
 
     const resultText = cleanJsonString(response.choices[0].message.content);
     const parsedData = JSON.parse(resultText);
+
+    if (typeof parsedData.atsScore !== 'undefined') {
+      const numericScore = Math.round(Number(parsedData.atsScore));
+      if (Number.isFinite(numericScore)) {
+        parsedData.atsScore = Math.min(100, Math.max(0, numericScore));
+      }
+    }
 
     return res.json({
       success: true,
@@ -702,28 +719,31 @@ export const modifyResume = async (req, res) => {
       ? jobDescription.trim()
       : "General Professional Software Engineer / Developer role";
 
-    const systemPrompt = `You are a professional executive resume writer and ATS optimizer.
-Your task is to take the provided resume in Markdown/text and update/edit it live based on the user's specific request: "${prompt}".
-Target Job Role: "${targetJob}".
+    const systemPrompt = `You are an elite executive resume writer and human storyteller refining a candidate's resume live.
+Apply the user's exact request: "${prompt}"
+Target role: "${targetJob}"
 
-Ensure you:
-1. Incorporate the requested change perfectly (e.g., adding a specific React project, modifying the summary, adding internship experience, making the resume ATS friendly).
-2. Keep the formatting highly professional, polished, and optimized for ATS systems.
-3. Keep the content detailed, and use quantitative achievements (e.g. "improved query performance by 30%").
-4. Output the updated resume in standard professional Markdown.
-
-Your entire response should be in pure, standard Markdown only. Do not wrap in markdown code blocks (e.g., do not start with \`\`\`markdown) and do not output conversational filler or introductions. Just output the clean, modified Markdown resume content directly.`;
+Craft standards:
+1. Execute the requested change completely and seamlessly so it reads naturally alongside the rest of the resume.
+2. Elevate tone, cadence, and precision—every bullet should follow **Action → Craft/Decision → Real Impact**, written so the candidate feels genuinely proud reading it.
+3. Preserve factual integrity: NEVER invent fake employers, dates, or fabricated numbers. Use subtle [X%] / [N] placeholders if a real metric would strengthen a new bullet.
+4. Avoid clichés ("results-driven", "hard-working", "synergy", "passionate self-starter"). Keep it crisp, human, and ATS-friendly.
+5. Output ONLY pure, clean Markdown (# Name, ## Sections, ### Roles/Projects, **bold** emphasis, - bullets). Do NOT wrap in \`\`\`markdown fences and include zero conversational text.`;
 
     const response = await createChatCompletion({
       model: chatModel,
       messages: [
-        { role: "system", content: "You update resumes in Markdown based on user instructions. You only return the raw updated Markdown content with no conversation, code blocks, or comments." },
+        { role: "system", content: "You refine resumes in pure, publication-grade Markdown. Return only the updated Markdown document with no code fences, intros, or commentary." },
         { role: "user", content: `${systemPrompt}\n\nCurrent Resume Text:\n${resumeText}` }
       ],
-      temperature: 0.5
+      temperature: 0.45,
+      max_tokens: 3000
     });
 
-    const updatedResume = response.choices[0].message.content;
+    const updatedResume = (response.choices[0].message.content || "")
+      .replace(/^```(?:markdown|md)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
 
     return res.json({
       success: true,
@@ -746,67 +766,256 @@ export const generateResume = async (req, res) => {
     }
     if (!await consumeAiUsage(req, res)) return;
 
-    const targetTitle = jobTitle || "Professional Developer / Engineer";
+    const targetTitle = typeof jobTitle === 'string' && jobTitle.trim()
+      ? jobTitle.trim()
+      : "Software Engineer & Builder";
 
-    const systemPrompt = `You are a professional executive resume writer and ATS optimizer.
-Create a beautifully structured, professionally written, and high-impact resume in Markdown.
-Incorporate action verbs, quantitative achievements, and optimize keywords for a "${targetTitle}" role.
+    const hasExperience = typeof experience === 'string' && experience.trim() && !/^(none|n\/a|fresher|-)+$/i.test(experience.trim());
 
-Details to include:
-- Name: ${name}
-- Skills: ${skills || "None provided"}
-- Projects: ${projects || "None provided"}
-- Education: ${education || "None provided"}
-- Experience: ${experience || "None provided"}
+    const systemPrompt = `You are a master career biographer and executive resume designer whose writing makes people pause and feel deeply proud of their own journey.
 
-Output format:
-Your response should be in pure, standard Markdown. Use clear headings (# for Name, ## for Sections) and bullet points for lists. Do not include conversational filler or extra metadata.`;
+Craft an unforgettable, publication-grade, ATS-ready resume in pure Markdown for "${name.trim()}" targeting "${targetTitle}".
+Even if the candidate provided brief or humble notes, honor their real craft, growth mindset, and ambition—reflect their best self with dignity, clarity, and unmistakable human warmth.
+
+Strict authenticity rules:
+- NEVER invent fake employers, degrees, GPAs, certifications, or fabricated metrics.
+- Only cite facts the candidate shared; if a metric would elevate a bullet, include at most one subtle placeholder like [X%] or [N users] where genuinely helpful.
+- ZERO generic clichés ("results-driven", "hard-working team player", "passionate self-starter", "leveraged synergies"). Every sentence must feel thoughtfully written for this exact human being.
+
+Candidate details:
+- Full Name: ${name.trim()}
+- Target Role: ${targetTitle}
+- Skills: ${skills || "Not specified yet"}
+- Experience: ${experience || "Early-career / project-focused"}
+- Projects: ${projects || "Not specified yet"}
+- Education: ${education || "Not specified yet"}
+
+Required Markdown structure (pure Markdown only, NO code fences, NO intros/outros):
+# ${name.trim()}
+*${targetTitle} — concise 5-to-8 word positioning line capturing their craft*
+
+## Executive Summary
+Write 3 evocative, confident, human sentences connecting what they build, how they think, and the value they bring to a team.
+
+## Core Skills
+Organize their skills into 3-4 crisp categorized bullets using bold labels, e.g.:
+- **Languages & Core:** ...
+- **Frameworks & Product:** ...
+- **Data, Cloud & Craft:** ...
+
+${hasExperience ? `## Experience
+For each role, use:
+### Role Title | Company | Timeline
+Followed by 3-4 crisp bullets using strong opening verbs and **Action → Decision/Craft → Impact** structure.` : `## Highlighted Strengths & Focus
+Since formal experience wasn't listed, craft 3 sharp, dignified bullets showcasing their builder mindset, hands-on project execution, and readiness to ship in production.`}
+
+## Selected Projects
+For each project, use:
+### Project Name — Short Vivid Tagline
+Followed by 2-3 high-craft bullets highlighting the real problem solved, architecture/engineering choices, and outcome.
+
+## Education
+Present their education cleanly (degree, institution, timeline/focus).
+
+Formatting rules:
+- Use # for name only, *italics* for the single positioning line right beneath it, ## for major sections, ### for role/project subheadings, and - for bullets.
+- Bold key labels cleanly with **text**; keep total length crisp and scannable (fits beautifully in 1-2 clean PDF pages).`;
 
     const response = await createChatCompletion({
       model: chatModel,
       messages: [
-        { role: "system", content: "You generate professional resumes in Markdown. Do not output conversational text or introductions." },
+        { role: "system", content: "You craft deeply authentic, executive-caliber resumes in pure Markdown that make candidates proud of their story. Return only the Markdown resume with zero commentary or code fences." },
         { role: "user", content: systemPrompt }
       ],
-      temperature: 0.5
+      temperature: 0.55,
+      max_tokens: 3000
     });
 
-    const markdownResume = response.choices[0].message.content;
+    const markdownResume = (response.choices[0].message.content || "")
+      .replace(/^```(?:markdown|md)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
 
-    // Dynamically compile Markdown to beautifully typeset PDF via PDFKit
+    // Helper: write a line supporting inline **bold** segments without leaking raw asterisks
+    const writeRichText = (doc, text, options = {}) => {
+      const {
+        fontSize = 9.5,
+        color = '#334155',
+        boldColor = '#0f172a',
+        align = 'left',
+        indent = 0,
+        lineGap = 2.2,
+        prefix = ''
+      } = options;
+
+      const segments = [];
+      const regex = /\*\*(.+?)\*\*/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          segments.push({ text: text.slice(lastIndex, match.index), bold: false });
+        }
+        segments.push({ text: match[1], bold: true });
+        lastIndex = regex.lastIndex;
+      }
+      if (lastIndex < text.length) {
+        segments.push({ text: text.slice(lastIndex), bold: false });
+      }
+      if (segments.length === 0) {
+        segments.push({ text, bold: false });
+      }
+
+      const startX = doc.page.margins.left + indent;
+      const maxWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right - indent;
+
+      segments.forEach((seg, idx) => {
+        const isLast = idx === segments.length - 1;
+        doc
+          .fontSize(fontSize)
+          .font(seg.bold ? 'Helvetica-Bold' : 'Helvetica')
+          .fillColor(seg.bold ? boldColor : color)
+          .text(seg.text, idx === 0 ? startX : undefined, idx === 0 ? doc.y : undefined, {
+            width: maxWidth,
+            align,
+            lineGap,
+            continued: !isLast
+          });
+      });
+    };
+
+    // Dynamically compile Markdown to a refined, editorial-grade PDF via PDFKit
     const pdfBuffer = await new Promise((resolve, reject) => {
       try {
-        const doc = new PDFDocument({ margin: 50 });
+        const doc = new PDFDocument({
+          margin: 48,
+          size: 'A4',
+          bufferPages: true
+        });
         const buffers = [];
         doc.on('data', chunk => buffers.push(chunk));
         doc.on('end', () => resolve(Buffer.concat(buffers)));
         doc.on('error', err => reject(err));
 
-        // Styling Layout Configuration
-        doc.fillColor('#0f172a'); // slate-900
+        const left = doc.page.margins.left;
+        const right = doc.page.width - doc.page.margins.right;
+        const pageBottom = () => doc.page.height - doc.page.margins.bottom - 20;
 
-        const lines = markdownResume.split('\n');
-        lines.forEach(line => {
-          const trimmed = line.trim();
-          if (trimmed.startsWith('# ')) {
-            const content = trimmed.substring(2);
-            doc.fontSize(22).font('Helvetica-Bold').fillColor('#1e1b4b').text(content, { align: 'center' });
-            doc.moveDown(0.4);
-          } else if (trimmed.startsWith('## ')) {
-            const content = trimmed.substring(3);
-            doc.fontSize(12).font('Helvetica-Bold').fillColor('#4338ca').text(content.toUpperCase());
-            // Draw neat line divisor below heading
-            doc.moveTo(50, doc.y).lineTo(560, doc.y).strokeColor('#e2e8f0').lineWidth(1).stroke();
-            doc.moveDown(0.4);
-          } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-            const content = trimmed.substring(2);
-            doc.fontSize(9.5).font('Helvetica').fillColor('#334155').text('•  ' + content, { indent: 15 });
-            doc.moveDown(0.25);
-          } else if (trimmed !== '') {
-            doc.fontSize(9.5).font('Helvetica').fillColor('#334155').text(trimmed);
-            doc.moveDown(0.35);
+        // Subtle top editorial accent stripe
+        doc.rect(0, 0, doc.page.width, 6).fill('#312e81');
+        doc.rect(0, 6, doc.page.width, 1.5).fill('#6366f1');
+        doc.y = 40;
+
+        const ensureSpace = (needed = 48) => {
+          if (doc.y + needed > pageBottom()) {
+            doc.addPage();
+            doc.y = 44;
           }
+        };
+
+        const lines = markdownResume.split(/\r?\n/);
+        let justSawTitle = false;
+
+        lines.forEach((rawLine) => {
+          const trimmed = rawLine.trim();
+          if (!trimmed) {
+            return;
+          }
+
+          if (trimmed.startsWith('# ')) {
+            const titleText = trimmed.slice(2).replace(/\*\*/g, '').trim();
+            doc.fontSize(24).font('Helvetica-Bold').fillColor('#0f172a').text(titleText, left, doc.y, {
+              width: right - left,
+              align: 'center'
+            });
+            doc.moveDown(0.25);
+            justSawTitle = true;
+            return;
+          }
+
+          if (justSawTitle && /^\*[^*].*[^*]\*$/.test(trimmed)) {
+            const subtitle = trimmed.slice(1, -1).trim();
+            doc.fontSize(10).font('Helvetica-Oblique').fillColor('#475569').text(subtitle, left, doc.y, {
+              width: right - left,
+              align: 'center'
+            });
+            doc.moveDown(0.45);
+            doc.moveTo(left + 70, doc.y).lineTo(right - 70, doc.y).strokeColor('#c7d2fe').lineWidth(1).stroke();
+            doc.moveDown(0.65);
+            justSawTitle = false;
+            return;
+          }
+
+          justSawTitle = false;
+
+          if (trimmed.startsWith('## ')) {
+            ensureSpace(58);
+            doc.moveDown(0.55);
+            const heading = trimmed.slice(3).replace(/\*\*/g, '').trim().toUpperCase();
+            doc.fontSize(10).font('Helvetica-Bold').fillColor('#3730a3').text(heading, left, doc.y, {
+              width: right - left,
+              characterSpacing: 1.2
+            });
+            doc.moveDown(0.2);
+            doc.moveTo(left, doc.y).lineTo(right, doc.y).strokeColor('#cbd5e1').lineWidth(0.9).stroke();
+            doc.moveDown(0.45);
+            return;
+          }
+
+          if (trimmed.startsWith('### ')) {
+            ensureSpace(40);
+            doc.moveDown(0.35);
+            const subheading = trimmed.slice(4).replace(/\*\*/g, '').trim();
+            doc.fontSize(10.5).font('Helvetica-Bold').fillColor('#0f172a').text(subheading, left, doc.y, {
+              width: right - left
+            });
+            doc.moveDown(0.2);
+            return;
+          }
+
+          if (/^[-*]\s+/.test(trimmed)) {
+            ensureSpace(26);
+            const bulletContent = trimmed.replace(/^[-*]\s+/, '');
+            const bulletY = doc.y;
+            doc.fontSize(9.5).font('Helvetica-Bold').fillColor('#4f46e5').text('•', left + 4, bulletY, {
+              lineBreak: false
+            });
+            doc.y = bulletY;
+            writeRichText(doc, bulletContent, {
+              fontSize: 9.3,
+              color: '#334155',
+              boldColor: '#0f172a',
+              indent: 15,
+              lineGap: 2.0
+            });
+            doc.moveDown(0.22);
+            return;
+          }
+
+          ensureSpace(24);
+          writeRichText(doc, trimmed.replace(/^_(.+)_$/, '$1').replace(/^\*([^*]+)\*$/, '$1'), {
+            fontSize: 9.4,
+            color: '#334155',
+            boldColor: '#0f172a',
+            lineGap: 2.2
+          });
+          doc.moveDown(0.32);
         });
+
+        // Subtle footer with page numbers across all generated pages (prevent blank overflow page)
+        const range = doc.bufferedPageRange();
+        for (let i = range.start; i < range.start + range.count; i += 1) {
+          doc.switchToPage(i);
+          const originalBottomMargin = doc.page.margins.bottom;
+          doc.page.margins.bottom = 0;
+          doc.fontSize(7.5).font('Helvetica').fillColor('#94a3b8').text(
+            `${name.trim()}  •  Page ${i + 1} of ${range.count}`,
+            left,
+            doc.page.height - 28,
+            { width: right - left, align: 'center', lineBreak: false }
+          );
+          doc.page.margins.bottom = originalBottomMargin;
+        }
 
         doc.end();
       } catch (pdfErr) {
