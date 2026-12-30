@@ -13,7 +13,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoaded, user } = useUser();
-  const { openSignIn, openSignUp, signOut } = useClerk();
+  const { openSignUp, signOut } = useClerk();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const showNavbarSignOut = Boolean(user && location.pathname === '/');
 
@@ -116,14 +116,9 @@ const Navbar = () => {
               )}
             </>
           ) : (
-            <>
-              <Button type="button" variant="ghost" onClick={() => openSignIn({ signUpUrl: '/sign-up' })} className="site-header-control rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.05] hover:text-white">
-                Sign in
-              </Button>
-              <Button type="button" variant="primary" onClick={() => openSignUp({ signInUrl: '/' })} className="site-header-control site-primary-button inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400">
-                Get started free <ArrowUpRight className="h-4 w-4" />
-              </Button>
-            </>
+            <Button type="button" variant="primary" onClick={() => openSignUp({ signInUrl: '/' })} className="site-header-control site-primary-button inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400">
+              Get started free <ArrowUpRight className="h-4 w-4" />
+            </Button>
           )}
         </div>
 
@@ -176,12 +171,9 @@ const Navbar = () => {
                 </Button>
               ))}
             {!user && (
-              <div className="mt-2 flex gap-2">
-                <Button type="button" variant="secondary" onClick={() => { openSignIn({ signUpUrl: '/sign-up' }); setMobileMenuOpen(false); }} className="site-header-control flex-1 rounded-lg border border-white/10 px-3 py-2.5 text-sm font-medium text-slate-300">
-                  Sign in
-                </Button>
-                <Button type="button" variant="primary" onClick={() => { openSignUp({ signInUrl: '/' }); setMobileMenuOpen(false); }} className="site-header-control site-primary-button flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold">
-                  Get started
+              <div className="mt-2">
+                <Button type="button" variant="primary" onClick={() => { openSignUp({ signInUrl: '/' }); setMobileMenuOpen(false); }} className="site-header-control site-primary-button w-full rounded-lg px-3 py-2.5 text-sm font-semibold">
+                  Get started free
                 </Button>
               </div>
             )}
