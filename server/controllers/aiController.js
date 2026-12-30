@@ -7,7 +7,7 @@ import {
 } from "../configs/openai.js";
 import sql from "../configs/db.js";
 import {
-  dbInitPromise,
+  ensureDbReady,
   requirePersistentDatabase
 } from "../services/dbHelper.js";
 import { consumeAiUsage } from "../middlewares/aiUsage.js";
@@ -69,7 +69,7 @@ export const getDashboardOverview = async (req, res) => {
   }
 
   try {
-    await dbInitPromise;
+    await ensureDbReady();
     const [recentCreations, [summary]] = await Promise.all([
       sql`
         SELECT id, prompt, content, type, created_at
@@ -137,7 +137,7 @@ export const generateArticle = async (req, res) => {
       ? Math.min(Math.max(requestedLength, 100), 4000)
       : 500;
 
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
     if (!await consumeAiUsage(req, res)) return;
 
@@ -378,7 +378,7 @@ export const generateImage = async (req, res) => {
       return res.status(400).json({ success: false, message: "Prompt is required" });
     }
 
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
     if (!await consumeAiUsage(req, res)) return;
 
@@ -440,7 +440,7 @@ export const getCommunityCreations = async (req, res) => {
       return res.json({ success: true, creations: [] });
     }
 
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
 
     const rows = scope === 'mine'
@@ -520,7 +520,7 @@ export const toggleCreationLike = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid creation ID." });
     }
 
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
 
     const [exists] = await sql`SELECT id FROM creations WHERE id = ${creationId} AND type = 'image'`;

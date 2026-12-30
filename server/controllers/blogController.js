@@ -65,6 +65,7 @@ const getAuthorDetails = async (userId) => {
 // GET /api/blogs
 export const getAllBlogs = async (req, res) => {
   try {
+    await ensureDbReady();
     const { category, sort, search, tag } = req.query;
     const blogs = await dbHelper.blogs.getAll({ category, sort, search, tag });
     
@@ -80,6 +81,7 @@ export const getAllBlogs = async (req, res) => {
 // GET /api/blogs/:id
 export const getBlogById = async (req, res) => {
   try {
+    await ensureDbReady();
     const { id } = req.params;
     const userId = getOptionalUserId(req);
 
@@ -123,6 +125,7 @@ export const getBlogById = async (req, res) => {
 // POST /api/blogs
 export const createBlog = async (req, res) => {
   try {
+    await ensureDbReady();
     const { userId } = req;
     const { title, thumbnail, description, content, category, tags } = req.body || {};
 

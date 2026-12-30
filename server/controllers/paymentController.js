@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { clerkClient } from '@clerk/express';
 import {
   dbHelper,
-  dbInitPromise,
+  ensureDbReady,
   requirePersistentDatabase
 } from '../services/dbHelper.js';
 import { getRazorpayClient } from '../services/razorpayClient.js';
@@ -70,7 +70,7 @@ const getVerifiedOrder = async (orderId, userId) => {
 };
 
 const grantPaidAccess = async ({ userId, order, payment, plan }) => {
-  await dbInitPromise;
+  await ensureDbReady();
   requirePersistentDatabase();
 
   if (
@@ -152,7 +152,7 @@ export const createRazorpayOrder = async (req, res) => {
   }
 
   try {
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
     const razorpay = getRazorpayClient();
     const order = await razorpay.orders.create({
@@ -201,7 +201,7 @@ export const verifyRazorpayPayment = async (req, res) => {
   }
 
   try {
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
     const storedOrder = await dbHelper.paymentOrders.getByOrderId(orderId);
     if (!storedOrder || storedOrder.user_id !== req.paymentAuth.userId) {
@@ -288,7 +288,7 @@ export const handleRazorpayWebhook = async (req, res) => {
   }
 
   try {
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
     const storedOrder = await dbHelper.paymentOrders.getByOrderId(orderId);
     if (!storedOrder) {

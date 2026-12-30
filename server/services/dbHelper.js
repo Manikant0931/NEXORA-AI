@@ -79,12 +79,32 @@ const saveJsonDb = () => {
   }
 };
 
-// Initialize Database (attempt PG, fallback to JSON)
+// Initialize Database (attempt PG with quick retry, fallback to JSON in dev only)
 export const initDb = async () => {
   try {
     console.log('🔌 Connecting to Neon PostgreSQL...');
-    await sql`SELECT 1`;
-    usePostgres = true;
+    let connected = false;
+    let lastConnectError = null;
+    const maxAttempts = isProduction ? 2 : 1;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        await sql`SELECT 1`;
+        connected = true;
+        break;
+      } catch (err) {
+        lastConnectError = err;
+        if (err?.code === 'DATABASE_UNAVAILABLE') {
+          break;
+        }
+        if (attempt < maxAttempts) {
+          console.warn(`Neon PostgreSQL connection attempt ${attempt} failed (${err?.code || err?.name || 'UNKNOWN_ERROR'}); retrying...`);
+          await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+      }
+    }
+    if (!connected) {
+      throw lastConnectError || new Error('Database connection failed.');
+    }
     console.log('✅ Connected to Neon PostgreSQL successfully!');
 
     // Create tables
@@ -241,18 +261,22 @@ export const initDb = async () => {
       `;
     }
 
+    usePostgres = true;
     console.log('🗂️ PostgreSQL Database tables initialized/verified.');
   } catch (error) {
     usePostgres = false;
     if (isProduction) {
-      console.error('Neon PostgreSQL initialization failed; local JSON fallback is disabled in production.');
+      console.error(
+        'Neon PostgreSQL initialization failed; local JSON fallback is disabled in production:',
+        error?.code || error?.name || 'UNKNOWN_ERROR'
+      );
     } else {
       console.warn('⚠️ Neon PostgreSQL is unavailable. Falling back to local JSON database.');
     }
   }
 };
 
-// Start initialization immediately and allow retries after transient failures
+// Start initialization immediately (skipped only for lazy retries after failures)
 if (!isProduction) {
   loadJsonDb();
 }
@@ -266,7 +290,7 @@ export const ensureDbReady = async () => {
   }
   await activeInitPromise;
   if (!usePostgres) {
-    // Allow a future request to retry connecting after a cold-start failure
+    // Allow subsequent requests to retry connecting after a transient failure
     activeInitPromise = null;
   }
 };

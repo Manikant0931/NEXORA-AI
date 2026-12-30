@@ -20,7 +20,7 @@ import { auth } from './middlewares/auth.js';
 import { aiRateLimiter } from './middlewares/aiRateLimit.js';
 import { upload } from './middlewares/upload.js';
 import sql from './configs/db.js';
-import { dbInitPromise, requirePersistentDatabase } from './services/dbHelper.js';
+import { ensureDbReady, requirePersistentDatabase } from './services/dbHelper.js';
 
 const app = express();
 
@@ -58,7 +58,7 @@ app.use(express.urlencoded({ limit: "4mb", extended: true }));
 
 app.get('/api/health/ready', async (req, res) => {
   try {
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
     await sql`SELECT 1`;
     return res.json({ status: 'ready', database: 'connected' });
