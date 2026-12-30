@@ -363,6 +363,182 @@ The JSON schema must be exactly:
   }
 };
 
+const generateImageWithCloudflare = async (prompt) => {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!accountId || !apiToken) return null;
+
+  const model = process.env.CLOUDFLARE_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-1-schnell';
+  const response = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ prompt, num_steps: 4 }),
+      signal: AbortSignal.timeout(25000)
+    }
+  );
+  if (!response.ok) {
+    const err = new Error(`Cloudflare image request failed (${response.status})`);
+    err.status = response.status;
+    throw err;
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    const payload = await response.json();
+    const base64 = payload?.result?.image;
+    if (!base64) throw new Error('Cloudflare returned no image payload.');
+    return `data:image/png;base64,${base64}`;
+  }
+
+  const buffer = Buffer.from(await response.arrayBuffer());
+  return `data:${contentType.split(';')[0] || 'image/png'};base64,${buffer.toString('base64')}`;
+};
+
+const generateImageWithHuggingFace = async (prompt) => {
+  const token = process.env.HF_TOKEN?.trim() || process.env.HUGGINGFACE_API_KEY?.trim();
+  if (!token) return null;
+
+  const model = process.env.HF_IMAGE_MODEL?.trim() || 'black-forest-labs/FLUX.1-schnell';
+  const response = await fetch(
+    `https://router.huggingface.co/hf-inference/models/${model}`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'image/png'
+      },
+      body: JSON.stringify({ inputs: prompt }),
+      signal: AbortSignal.timeout(30000)
+    }
+  );
+  if (!response.ok) {
+    const err = new Error(`Hugging Face image request failed (${response.status})`);
+    err.status = response.status;
+    throw err;
+  }
+
+  const buffer = Buffer.from(await response.arrayBuffer());
+  const mimeType = (response.headers.get('content-type') || 'image/png').split(';')[0];
+  return `data:${mimeType};base64,${buffer.toString('base64')}`;
+};
+
+const generateImageWithOpenRouter = async (prompt) => {
+  const key = process.env.OPENROUTER_API_KEY?.trim();
+  if (!key) return null;
+
+  const model = process.env.OPENROUTER_IMAGE_MODEL?.trim() || 'google/gemini-3.1-flash-lite-image';
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model,
+      modalities: ['image', 'text'],
+      messages: [{ role: 'user', content: prompt }]
+    }),
+    signal: AbortSignal.timeout(30000)
+  });
+  if (!response.ok) {
+    const err = new Error(`OpenRouter image request failed (${response.status})`);
+    err.status = response.status;
+    throw err;
+  }
+
+  const payload = await response.json();
+  const imgUrl = payload?.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!imgUrl) throw new Error('OpenRouter returned no image URL.');
+  return imgUrl;
+};
+
+const generateImageWithGemini = async (prompt) => {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key) return null;
+
+  const model = process.env.GEMINI_IMAGE_MODEL?.trim() || 'gemini-2.5-flash-image';
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ['IMAGE'] }
+      }),
+      signal: AbortSignal.timeout(30000)
+    }
+  );
+  if (!response.ok) {
+    const err = new Error(`Gemini image request failed (${response.status})`);
+    err.status = response.status;
+    throw err;
+  }
+
+  const payload = await response.json();
+  const part = payload?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
+  if (!part) throw new Error('Gemini returned no image bytes.');
+  return `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
+};
+
+const generateImageWithPollinations = (prompt) => {
+  const seed = Math.floor(Math.random() * 1000000);
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
+};
+
+const synthesizeImage = async (finalPrompt) => {
+  const preferred = process.env.IMAGE_PROVIDER?.trim().toLowerCase() || 'auto';
+  const candidates = [];
+
+  if (preferred === 'openai' || (preferred === 'auto' && isOpenAIProvider)) {
+    candidates.push(['openai', async () => {
+      const response = await openai.images.generate({
+        model: 'dall-e-3',
+        prompt: finalPrompt,
+        n: 1,
+        size: '1024x1024'
+      });
+      return response.data[0].url;
+    }]);
+  }
+  if (preferred === 'cloudflare' || preferred === 'auto') {
+    candidates.push(['cloudflare', () => generateImageWithCloudflare(finalPrompt)]);
+  }
+  if (preferred === 'huggingface' || preferred === 'auto') {
+    candidates.push(['huggingface', () => generateImageWithHuggingFace(finalPrompt)]);
+  }
+  if (preferred === 'openrouter') {
+    candidates.push(['openrouter', () => generateImageWithOpenRouter(finalPrompt)]);
+  }
+  if (preferred === 'gemini') {
+    candidates.push(['gemini', () => generateImageWithGemini(finalPrompt)]);
+  }
+
+  for (const [providerName, run] of candidates) {
+    try {
+      const result = await run();
+      if (result) {
+        console.log(`🎨 Image synthesized via ${providerName}.`);
+        return result;
+      }
+    } catch (err) {
+      console.warn(
+        `Image provider ${providerName} failed; trying next fallback:`,
+        err?.status ? `HTTP ${err.status}` : '',
+        err?.code || err?.name || 'UNKNOWN_ERROR'
+      );
+    }
+  }
+
+  return generateImageWithPollinations(finalPrompt);
+};
+
 // ==========================================
 // SECTION 4: AI IMAGE GENERATOR CONTROLLER
 // ==========================================
@@ -386,27 +562,7 @@ export const generateImage = async (req, res) => {
       ? `${prompt}, high-fidelity ${style} style, futuristic premium AI SaaS style, 8k resolution, photorealistic` 
       : `${prompt}, futuristic premium AI SaaS style, 8k resolution, photorealistic`;
 
-    let imageUrl;
-    
-    // Attempt DALL-E 3 synthesis only when the active client is official OpenAI
-    try {
-      if (isOpenAIProvider) {
-        console.log("🎨 Synthesizing image with official OpenAI DALL-E 3...");
-        const response = await openai.images.generate({
-          model: "dall-e-3",
-          prompt: finalPrompt,
-          n: 1,
-          size: "1024x1024"
-        });
-        imageUrl = response.data[0].url;
-      } else {
-        throw new Error("Using fallback rendering model");
-      }
-    } catch (dalleErr) {
-      console.warn("DALL-E image generation failed; using image rendering fallback:", dalleErr?.code || dalleErr?.name || "UNKNOWN_ERROR");
-      const seed = Math.floor(Math.random() * 1000000);
-      imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
-    }
+    const imageUrl = await synthesizeImage(finalPrompt);
 
     await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${imageUrl}, 'image')`;
 
