@@ -1947,14 +1947,73 @@ html[data-theme='dark'] .app-frame button[class*='bg-rose-'] {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(0, 0, 0, 0.4) !important;
 }
 
-html[data-theme='light'] .app-frame button[class*='text-red-'],
-html[data-theme='light'] .app-frame button[class*='text-rose-'] {
+html[data-theme='light'] .app-frame button[class*='text-red-']:not([class*='bg-red-']):not([class*='bg-rose-']),
+html[data-theme='light'] .app-frame button[class*='text-rose-']:not([class*='bg-red-']):not([class*='bg-rose-']) {
   color: #334155 !important;
 }
 
-html[data-theme='dark'] .app-frame button[class*='text-red-'],
-html[data-theme='dark'] .app-frame button[class*='text-rose-'] {
+html[data-theme='dark'] .app-frame button[class*='text-red-']:not([class*='bg-red-']):not([class*='bg-rose-']),
+html[data-theme='dark'] .app-frame button[class*='text-rose-']:not([class*='bg-red-']):not([class*='bg-rose-']) {
   color: #d4d4d8 !important;
+}
+
+/* Keep SVG icons crisp and high-contrast inside charcoal primary/accent buttons */
+html[data-theme='light'] .app-frame :is(
+  .ui-button-primary,
+  .site-primary-button,
+  .home-hero-cta,
+  .assistant-chat-trigger,
+  button[class*='bg-gradient-to-'],
+  button[class*='bg-purple-'],
+  button[class*='bg-violet-'],
+  button[class*='bg-indigo-'],
+  button[class*='bg-blue-'],
+  button[class*='bg-pink-'],
+  button[class*='bg-fuchsia-'],
+  button[class*='bg-emerald-'],
+  button[class*='bg-teal-'],
+  button[class*='bg-amber-'],
+  button[class*='bg-orange-'],
+  button[class*='bg-cyan-'],
+  button[class*='bg-green-'],
+  button[class*='bg-red-'],
+  button[class*='bg-rose-'],
+  button[class*='bg-[#']
+) svg {
+  color: #ffffff !important;
+  stroke: currentColor !important;
+}
+
+html[data-theme='dark'] .app-frame :is(
+  .ui-button-primary,
+  .site-primary-button,
+  .home-hero-cta,
+  .assistant-chat-trigger,
+  button[class*='bg-gradient-to-'],
+  button[class*='bg-purple-'],
+  button[class*='bg-violet-'],
+  button[class*='bg-indigo-'],
+  button[class*='bg-blue-'],
+  button[class*='bg-pink-'],
+  button[class*='bg-fuchsia-'],
+  button[class*='bg-emerald-'],
+  button[class*='bg-teal-'],
+  button[class*='bg-amber-'],
+  button[class*='bg-orange-'],
+  button[class*='bg-cyan-'],
+  button[class*='bg-green-'],
+  button[class*='bg-red-'],
+  button[class*='bg-rose-'],
+  button[class*='bg-[#']
+) svg {
+  color: #09090b !important;
+  stroke: currentColor !important;
+}
+
+html[data-theme='dark'] .app-frame button.ui-button-secondary.blog-category-chip svg,
+html[data-theme='light'] .app-frame button.ui-button-secondary.blog-category-chip svg {
+  color: #f1f1f1 !important;
+  stroke: currentColor !important;
 }
 
 html[data-theme='light'] .app-frame :is(button, input, textarea, select, a, [role='button']):focus-visible {
