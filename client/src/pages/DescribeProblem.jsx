@@ -1,6 +1,6 @@
 
 import Button from '../components/ui/Button';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   Sparkles, 
@@ -15,7 +15,9 @@ import {
   FolderOpen, 
   CloudLightning,
   Loader2,
-  Lightbulb
+  Lightbulb,
+  FileText,
+  Zap
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { logApiFailure } from '../config/api';
@@ -56,8 +58,11 @@ const DescribeProblem = () => {
     folderStructure: true,
     deploymentPlan: true
   });
+  const [outputMode, setOutputMode] = useState('both'); // 'both' | 'text' | 'visual'
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
+  const abortControllerRef = useRef(null);
+  const switchedToTextRef = useRef(false);
 
   useEffect(() => {
     let interval;
@@ -76,18 +81,22 @@ const DescribeProblem = () => {
     }));
   };
 
-  const handleGenerate = async (e) => {
-    e?.preventDefault();
+  const runWorkflowGeneration = async (modeToUse) => {
     if (!prompt.trim()) {
       toast.error('Please describe your project idea or problem!');
       return;
     }
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    switchedToTextRef.current = false;
+
     setLoading(true);
     setLoadingStep(0);
 
     let response = null;
-    let retries = 3;
+    let retries = modeToUse === 'text' ? 2 : 3;
     let success = false;
     let lastError = null;
 
@@ -98,9 +107,14 @@ const DescribeProblem = () => {
           '/api/generate/workflow',
           {
             userPrompt: prompt,
-            configs: configs
+            configs: modeToUse === 'text'
+              ? { ...configs, flowchart: true }
+              : configs,
+            outputMode: modeToUse
           },
           {
+            signal: controller.signal,
+            timeout: modeToUse === 'text' ? 35000 : 60000,
             headers: {
               Authorization: `Bearer ${token}`
             }
@@ -108,12 +122,15 @@ const DescribeProblem = () => {
         );
         success = true;
       } catch (err) {
+        if (controller.signal.aborted || err?.code === 'ERR_CANCELED') {
+          return;
+        }
         lastError = err;
         const isNetworkError = !err.response || err.message?.includes("Network Error") || err.code === "ERR_NETWORK" || err.code === "ECONNABORTED";
         
         if (isNetworkError) {
           retries--;
-          console.warn(`⚠️ Network connection failed. Retrying... (${3 - retries}/3)`);
+          console.warn(`⚠️ Network connection failed. Retrying... (${(modeToUse === 'text' ? 2 : 3) - retries}/${modeToUse === 'text' ? 2 : 3})`);
           if (retries > 0) {
             await new Promise(resolve => setTimeout(resolve, 1500)); // wait 1.5s
           }
@@ -136,29 +153,52 @@ const DescribeProblem = () => {
         localStorage.setItem('quickai_flowchart_data', JSON.stringify(parsedData));
         localStorage.setItem('quickai_flowchart_prompt', prompt);
 
-        toast.success("AI Workflow successfully generated!");
+        toast.success(modeToUse === 'text'
+          ? "Fast Text Flow generated!"
+          : "AI Workflow successfully generated!");
         
-        // 17. Automatically navigate to workflow result page
-        navigate('/ai/flowchart', { state: { flowchartData: parsedData, userPrompt: prompt } });
+        // Navigate straight to Text Flow when user chose fast text mode
+        navigate('/ai/flowchart', {
+          state: {
+            flowchartData: parsedData,
+            userPrompt: prompt,
+            initialTab: modeToUse === 'text' ? 'textflow' : 'flowchart'
+          }
+        });
       } else {
         toast.error(response.data.message || "Failed to generate workflow plan.");
       }
     } catch (err) {
-      // 14. Add API error log
+      if (switchedToTextRef.current || err?.code === 'ERR_CANCELED') {
+        return;
+      }
       logApiFailure("Workflow generation request failed:", err);
 
       const isNetworkError = !err.response || err.message?.includes("Network Error") || err.code === "ERR_NETWORK" || err.code === "ECONNABORTED";
       
       if (isNetworkError) {
-        // 20. If backend fails: show toast: “Backend server not connected”
         toast.error("Backend server not connected");
       } else {
-        // 21. If OpenAI fails: show toast: “AI generation failed”
         toast.error("AI generation failed");
       }
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === controller && !switchedToTextRef.current) {
+        setLoading(false);
+      }
     }
+  };
+
+  const handleGenerate = (e) => {
+    e?.preventDefault();
+    runWorkflowGeneration(outputMode);
+  };
+
+  const handleSwitchToFastText = () => {
+    switchedToTextRef.current = true;
+    abortControllerRef.current?.abort();
+    setOutputMode('text');
+    toast('Switched to fast Text Flow mode (lower tokens).');
+    runWorkflowGeneration('text');
   };
 
   return (
@@ -276,18 +316,64 @@ const DescribeProblem = () => {
                 </div>
               </div>
 
+              {/* Output Mode Selector */}
+              <div className="mt-5 space-y-2 border-t border-white/5 pt-4">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Output Format</span>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'both', label: 'Visual + Text', icon: Workflow },
+                    { id: 'text', label: 'Text Flow', icon: FileText },
+                    { id: 'visual', label: 'Visual Only', icon: Sparkles }
+                  ].map((mode) => {
+                    const ModeIcon = mode.icon;
+                    const active = outputMode === mode.id;
+                    return (
+                      <Button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => setOutputMode(mode.id)}
+                        aria-pressed={active}
+                        className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-[11px] font-semibold transition cursor-pointer ${
+                          active
+                            ? 'border-purple-500/50 bg-purple-950/30 text-purple-300'
+                            : 'border-white/5 bg-black/30 text-slate-400 hover:border-white/15 hover:text-white'
+                        }`}
+                      >
+                        <ModeIcon className="h-3.5 w-3.5" />
+                        <span>{mode.label}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
+                {outputMode === 'text' && (
+                  <p className="flex items-center gap-1.5 text-[11px] text-emerald-400/90">
+                    <Zap className="h-3.5 w-3.5 shrink-0" />
+                    Fast, low-token arrow diagram — great when visual generation feels slow.
+                  </p>
+                )}
+              </div>
+
               {/* BOTTOM: Submit Button */}
               <Button
                 type="submit"
                 disabled={!prompt.trim() || loading}
-                className={`w-full mt-6 py-4 bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600 text-white font-bold rounded-2xl shadow-lg shadow-purple-500/25 transition-all duration-300 flex items-center justify-center gap-2 border border-white/10 ${
+                className={`w-full mt-4 py-4 bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600 text-white font-bold rounded-2xl shadow-lg shadow-purple-500/25 transition-all duration-300 flex items-center justify-center gap-2 border border-white/10 ${
                   (!prompt.trim() || loading) 
                     ? 'opacity-40 cursor-not-allowed' 
                     : 'hover:shadow-purple-500/40 hover:scale-[1.01] active:scale-[0.99] cursor-pointer'
                 }`}
               >
-                <Sparkles className="w-5 h-5 animate-pulse" />
-                Generate Workflow
+                {outputMode === 'text' ? (
+                  <>
+                    <FileText className="w-5 h-5" />
+                    Generate Fast Text Flow
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-5 h-5 animate-pulse" />
+                    Generate Workflow
+                  </>
+                )}
               </Button>
             </div>
           </div>
@@ -317,8 +403,21 @@ const DescribeProblem = () => {
             </div>
 
             <span className="text-[10px] text-slate-500 block">
-              Architecting nodes, code templates, and databases.
+              {outputMode === 'text'
+                ? 'Building a compact arrow-based text workflow.'
+                : 'Architecting nodes, code templates, and databases.'}
             </span>
+
+            {outputMode !== 'text' && (
+              <Button
+                type="button"
+                onClick={handleSwitchToFastText}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 cursor-pointer"
+              >
+                <Zap className="h-3.5 w-3.5" />
+                Taking too long? Switch to Fast Text Flow
+              </Button>
+            )}
           </div>
         </div>
       )}

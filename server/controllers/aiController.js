@@ -233,8 +233,9 @@ You must output a single JSON object. Do not include any markdown styling, code 
 
 export const createWorkflow = async (req, res) => {
   try {
-    const { userPrompt, prompt, configs } = req.body || {};
+    const { userPrompt, prompt, configs, outputMode = 'both' } = req.body || {};
     const finalPrompt = userPrompt || prompt;
+    const isFastTextMode = outputMode === 'text';
 
     if (typeof finalPrompt !== 'string' || !finalPrompt.trim()) {
       return res.status(400).json({ success: false, message: "Prompt is required" });
@@ -334,7 +335,10 @@ The JSON schema must be exactly:
         .map(([key, label]) => `${label}: ${configs[key] === true ? 'include' : 'omit or leave empty'}`)
         .join('\n')
       : 'No section preferences were provided; include all sections.';
-    const userPromptContent = `${systemPrompt}\n\nOutput preferences:\n${preferenceDetails}\n\nProject: ${finalPrompt.trim()}`;
+    const modeInstruction = isFastTextMode
+      ? '\n\nFast Text Flow mode: keep the JSON compact to save tokens and time. Provide 1 concise task per phase, 1 short sentence per details field, and at most 3 items in techStackDetails.'
+      : '';
+    const userPromptContent = `${systemPrompt}${modeInstruction}\n\nOutput preferences:\n${preferenceDetails}\n\nProject: ${finalPrompt.trim()}`;
 
     const response = await createChatCompletion({
       model: chatModel,
@@ -342,7 +346,8 @@ The JSON schema must be exactly:
         { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
         { role: "user", content: userPromptContent }
       ],
-      temperature: 0.3
+      temperature: 0.3,
+      ...(isFastTextMode ? { max_tokens: 1800 } : {})
     });
 
     const resultText = cleanJsonString(response.choices[0].message.content);

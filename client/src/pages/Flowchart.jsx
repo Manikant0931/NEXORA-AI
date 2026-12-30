@@ -37,11 +37,13 @@ import {
   Star,
   ChevronRight,
   Maximize2,
-  Lightbulb
+  Lightbulb,
+  FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import TaskNode from "../components/TaskNode";
 import { buildFlowElements } from "../utils/buildFlowElements";
+import { formatTextFlow } from "../utils/formatTextFlow";
 
 // 1. Custom Node Component
 const CustomNode = ({ data }) => {
@@ -367,7 +369,9 @@ const Flowchart = () => {
 
   const [flowchartData, setFlowchartData] = useState(initialData);
   const [direction, setDirection] = useState('vertical');
-  const [activeTab, setActiveTab] = useState('flowchart'); // 'flowchart' | 'techstack' | 'scripts'
+  const [activeTab, setActiveTab] = useState(location.state?.initialTab || 'flowchart'); // 'flowchart' | 'textflow' | 'techstack' | 'scripts'
+  const [textDetailed, setTextDetailed] = useState(true);
+  const [textCopied, setTextCopied] = useState(false);
   
   // Custom Node Add Form State
   const [newNodeName, setNewNodeName] = useState('');
@@ -433,12 +437,19 @@ const Flowchart = () => {
       deploymentTools: []
     };
 
-    const updatedData = { ...flowchartData };
+    const updatedData = {
+      ...flowchartData,
+      root: {
+        ...flowchartData.root,
+        children: (flowchartData.root?.children || []).map((phase) =>
+          phase.id === selectedPhaseId
+            ? { ...phase, children: [...(phase.children || []), newTask] }
+            : phase
+        )
+      }
+    };
     const targetPhase = updatedData.root?.children?.find(p => p.id === selectedPhaseId);
     if (targetPhase) {
-      if (!targetPhase.children) targetPhase.children = [];
-      targetPhase.children.push(newTask);
-      
       setFlowchartData(updatedData);
       localStorage.setItem('quickai_flowchart_data', JSON.stringify(updatedData));
       toast.success(`Task added to ${targetPhase.label}!`);
@@ -447,6 +458,29 @@ const Flowchart = () => {
     } else {
       toast.error("Invalid phase selection.");
     }
+  };
+
+  const textFlowDiagram = useMemo(
+    () => formatTextFlow(flowchartData, { direction, detailed: textDetailed, title: userPrompt }),
+    [flowchartData, direction, textDetailed, userPrompt]
+  );
+
+  const handleCopyTextFlow = () => {
+    navigator.clipboard.writeText(textFlowDiagram);
+    setTextCopied(true);
+    toast.success("Text flow with arrows copied!");
+    setTimeout(() => setTextCopied(false), 2000);
+  };
+
+  const handleDownloadTextFlow = () => {
+    const dataStr = "data:text/plain;charset=utf-8," + encodeURIComponent(textFlowDiagram);
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", `nexora-ai-codeflow-${Date.now()}.txt`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    toast.success("Text flow (.txt) downloaded!");
   };
 
   // Download logic as JSON
@@ -510,6 +544,14 @@ const Flowchart = () => {
             }`}
           >
             Flowchart
+          </Button>
+          <Button
+            onClick={() => setActiveTab('textflow')}
+            className={`px-4 py-1.5 rounded-full transition cursor-pointer ${
+              activeTab === 'textflow' ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md' : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            Text Flow
           </Button>
           {flowchartData?.techStackDetails && (
             <Button
@@ -608,8 +650,96 @@ const Flowchart = () => {
                 >
                   Download PNG Snapshot
                 </Button>
+                <Button
+                  onClick={() => setActiveTab('textflow')}
+                  className="w-full py-2 bg-purple-950/30 border border-purple-500/30 hover:border-purple-400 text-[10px] font-bold text-purple-200 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <FileText className="w-3 h-3" />
+                  Switch to Text Flow (Arrows)
+                </Button>
               </Panel>
             </ReactFlow>
+          </div>
+        )}
+
+        {/* ================= TEXT FLOW (ARROWS) VIEW ================= */}
+        {activeTab === 'textflow' && (
+          <div className="flex-1 overflow-y-auto p-6 sm:p-8 max-w-5xl w-full mx-auto space-y-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-2xl font-black text-white flex items-center gap-2">
+                  <FileText className="w-6 h-6 text-purple-400" />
+                  Text Architecture Flow
+                </h2>
+                <p className="text-sm text-slate-400 font-light mt-1">
+                  Lightweight arrow-based roadmap — zero extra tokens, instant copy/export.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex bg-neutral-900 border border-white/10 rounded-lg p-0.5 text-[11px] font-semibold">
+                  <Button
+                    type="button"
+                    onClick={() => setDirection('vertical')}
+                    className={`px-3 py-1 rounded-md transition cursor-pointer ${direction === 'vertical' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    Vertical ↓
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => setDirection('horizontal')}
+                    className={`px-3 py-1 rounded-md transition cursor-pointer ${direction === 'horizontal' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    Horizontal →
+                  </Button>
+                </div>
+                <div className="flex bg-neutral-900 border border-white/10 rounded-lg p-0.5 text-[11px] font-semibold">
+                  <Button
+                    type="button"
+                    onClick={() => setTextDetailed(false)}
+                    className={`px-3 py-1 rounded-md transition cursor-pointer ${!textDetailed ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    Compact
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => setTextDetailed(true)}
+                    className={`px-3 py-1 rounded-md transition cursor-pointer ${textDetailed ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    Detailed
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative rounded-2xl border border-purple-500/20 bg-neutral-950 overflow-hidden shadow-2xl shadow-purple-500/5">
+              <div className="h-11 bg-neutral-900 border-b border-white/5 px-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3 h-3 rounded-full bg-rose-500/70"></div>
+                  <div className="w-3 h-3 rounded-full bg-amber-500/70"></div>
+                  <div className="w-3 h-3 rounded-full bg-emerald-500/70"></div>
+                  <span className="text-[10px] font-mono text-slate-400 ml-3">codeflow-arrows.txt</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    onClick={handleCopyTextFlow}
+                    className="flex items-center gap-1.5 px-3 py-1 rounded bg-white/5 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+                  >
+                    {textCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {textCopied ? 'Copied' : 'Copy'}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleDownloadTextFlow}
+                    className="flex items-center gap-1.5 px-3 py-1 rounded bg-purple-600 hover:bg-purple-700 text-xs font-semibold text-white transition cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    .txt
+                  </Button>
+                </div>
+              </div>
+              <pre className="p-6 font-mono text-xs sm:text-[13px] leading-6 text-slate-200 whitespace-pre overflow-x-auto selection:bg-purple-500/30">{textFlowDiagram}</pre>
+            </div>
           </div>
         )}
 
