@@ -10,3 +10,6 @@ build
 scratch/
 .neon
 scratch/
+
+.vercel
+.env*
