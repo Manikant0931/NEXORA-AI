@@ -133,9 +133,16 @@ const Testimonial = () => {
               transition={{ repeat: Infinity, ease: 'linear', duration: 22 }}
               className="flex flex-col gap-6"
             >
-              {[...column1, ...column1].map((t, idx) => (
-                <ReviewCard key={idx} t={t} />
-              ))}
+              <div className="flex flex-col gap-6">
+                {column1.map((t, idx) => (
+                  <ReviewCard key={`c1-${idx}`} t={t} />
+                ))}
+              </div>
+              <div aria-hidden="true" className="flex flex-col gap-6">
+                {column1.map((t, idx) => (
+                  <ReviewCard key={`c1-clone-${idx}`} t={t} />
+                ))}
+              </div>
             </motion.div>
           </div>
 
@@ -146,9 +153,16 @@ const Testimonial = () => {
               transition={{ repeat: Infinity, ease: 'linear', duration: 25 }}
               className="flex flex-col gap-6"
             >
-              {[...column2, ...column2].map((t, idx) => (
-                <ReviewCard key={idx} t={t} />
-              ))}
+              <div className="flex flex-col gap-6">
+                {column2.map((t, idx) => (
+                  <ReviewCard key={`c2-${idx}`} t={t} />
+                ))}
+              </div>
+              <div aria-hidden="true" className="flex flex-col gap-6">
+                {column2.map((t, idx) => (
+                  <ReviewCard key={`c2-clone-${idx}`} t={t} />
+                ))}
+              </div>
             </motion.div>
           </div>
 
@@ -159,9 +173,16 @@ const Testimonial = () => {
               transition={{ repeat: Infinity, ease: 'linear', duration: 28 }}
               className="flex flex-col gap-6"
             >
-              {[...column3, ...column3].map((t, idx) => (
-                <ReviewCard key={idx} t={t} />
-              ))}
+              <div className="flex flex-col gap-6">
+                {column3.map((t, idx) => (
+                  <ReviewCard key={`c3-${idx}`} t={t} />
+                ))}
+              </div>
+              <div aria-hidden="true" className="flex flex-col gap-6">
+                {column3.map((t, idx) => (
+                  <ReviewCard key={`c3-clone-${idx}`} t={t} />
+                ))}
+              </div>
             </motion.div>
           </div>
 

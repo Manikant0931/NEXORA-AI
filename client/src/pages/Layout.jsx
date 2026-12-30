@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import toast from 'react-hot-toast';
 
-const Layout = () => {
+const Layout = ({ onOpenChat }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const workspaceMainRef = useRef(null);
@@ -103,7 +103,7 @@ const Layout = () => {
               Turn your project goals into a <span className="text-violet-300">clear plan.</span>
             </h1>
             <p className="mt-6 max-w-lg text-base leading-7 text-slate-400 sm:text-lg">
-              Sign in to plan projects, create content, and keep your work together in one focused workspace.
+              Sign in to access saved blueprints, drafts, and workspace tools.
             </p>
             <div className="mt-10 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-3">
               {[
@@ -162,7 +162,7 @@ const Layout = () => {
       </AnimatePresence>
 
       <div className="relative flex min-h-0 flex-1">
-        <Sidebar sidebar={sidebar} setSidebar={setSidebar} />
+        <Sidebar sidebar={sidebar} setSidebar={setSidebar} onOpenChat={onOpenChat} />
         <main ref={workspaceMainRef} className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto min-h-full w-full max-w-[1480px] px-4 pb-8 sm:px-7 lg:px-10">
             <header className="sticky top-0 z-20 -mx-4 mb-6 flex min-h-[58px] items-center justify-end border-b border-white/[0.08] bg-[var(--background)]/90 px-4 backdrop-blur-xl sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10">

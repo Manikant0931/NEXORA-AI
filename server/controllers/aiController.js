@@ -1231,7 +1231,10 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
       temperature: 0.5
     });
 
-    const responseText = response.choices[0].message.content;
+    const responseText = response?.choices?.[0]?.message?.content?.trim();
+    if (!responseText) {
+      throw new Error('AI provider returned an empty response.');
+    }
 
     return res.json({
       success: true,

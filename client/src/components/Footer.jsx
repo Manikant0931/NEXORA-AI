@@ -63,7 +63,7 @@ const Footer = () => {
             </div>
             
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-light">
-              Plan software architecture, create content, generate visuals, and manage ideas from one AI-powered workspace.
+              Built for engineers and creators shipping software, docs, and media together.
             </p>
           </div>
 

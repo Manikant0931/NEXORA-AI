@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useClerk, useUser } from '@clerk/clerk-react';
 import { ArrowUpRight, LogOut, Menu, X } from 'lucide-react';
 import Brand from './Brand';
-import Chatbot from './Chatbot';
 import ProfileMenu from './ProfileMenu';
 import ThemeToggle from './ThemeToggle';
 import Button from './ui/Button';
@@ -181,7 +180,6 @@ const Navbar = () => {
         </nav>
       )}
     </header>
-    <Chatbot />
     </>
   );
 };

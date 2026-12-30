@@ -8,6 +8,7 @@ import {
   Hash,
   House,
   Image,
+  MessageSquare,
   ShieldAlert,
   Sparkles,
   SquarePen,
@@ -17,7 +18,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import Brand from './Brand';
 import Button from './ui/Button';
 
-const Sidebar = ({ sidebar, setSidebar }) => {
+const Sidebar = ({ sidebar, setSidebar, onOpenChat }) => {
   const { user } = useUser();
   const location = useLocation();
 
@@ -88,6 +89,20 @@ const Sidebar = ({ sidebar, setSidebar }) => {
                   <span className="flex-1">{label}</span>
                 </Button>
               ))}
+              {section === 'Create' && onOpenChat && (
+                <Button
+                  type="button"
+                  variant="nav"
+                  onClick={() => {
+                    onOpenChat();
+                    setSidebar(false);
+                  }}
+                  className="sidebar-nav-link group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition"
+                >
+                  <MessageSquare className="sidebar-nav-icon h-[17px] w-[17px] shrink-0" />
+                  <span className="flex-1">AI assistant</span>
+                </Button>
+              )}
             </div>
           </div>
         ))}

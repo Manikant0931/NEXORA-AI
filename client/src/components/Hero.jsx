@@ -8,7 +8,7 @@ import { ArrowDown, ArrowRight, Check, Code2, FileText, Sparkles, Workflow } fro
 const roadmap = [
   { title: 'Define the problem', detail: 'Scope, users, and success criteria', Icon: FileText, state: 'Complete' },
   { title: 'Shape the architecture', detail: 'Services, data, and integrations', Icon: Workflow, state: 'In progress' },
-  { title: 'Build the first version', detail: 'A practical, staged implementation plan', Icon: Code2, state: 'Next up' },
+  { title: 'Build the first version', detail: 'Staged tasks and milestones', Icon: Code2, state: 'Next up' },
 ];
 
 const Hero = () => {
@@ -83,7 +83,7 @@ const Hero = () => {
             transition={{ duration: 0.4, delay: 0.12 }}
             className="mt-7 max-w-xl text-base leading-7 text-slate-400 sm:text-lg sm:leading-8"
           >
-            Turn a rough concept into a thoughtful plan, useful content, and working momentum—with one focused AI workspace.
+            Go from rough sketch to working system—architecture, writing, and visuals in one place.
           </motion.p>
 
           <motion.div
@@ -131,7 +131,7 @@ const Hero = () => {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-white">Project workspace</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">A clear path from idea to release</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">Idea to release</p>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/15 bg-emerald-300/[0.07] px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
@@ -146,7 +146,7 @@ const Hero = () => {
               </div>
 
               <div className="mb-2 mt-5 flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-300">A practical first roadmap</p>
+                <p className="text-xs font-semibold text-slate-300">First roadmap</p>
                 <span className="text-[10px] font-medium text-slate-500">3 steps</span>
               </div>
               <div className="space-y-1.5">
@@ -165,7 +165,7 @@ const Hero = () => {
               </div>
 
               <div className="mt-4 flex items-center justify-between rounded-xl bg-violet-300/[0.07] px-3 py-2.5">
-                <span className="text-xs font-medium text-violet-100">One focused step at a time.</span>
+                <span className="text-xs font-medium text-violet-100">One step at a time.</span>
                 <Sparkles className="h-4 w-4 text-violet-200" />
               </div>
             </div>

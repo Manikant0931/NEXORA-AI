@@ -53,8 +53,7 @@ const Documentation = () => (
           Find the right tool for your next step.
         </h1>
         <p className="mt-5 text-base leading-7 text-slate-300">
-          Nexora AI brings planning, writing, image, resume, and publishing tools into one workspace.
-          Choose a tool below to get started.
+          Pick a utility below to jump straight into planning, writing, visuals, resume checks, or publishing.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <Link

@@ -26,7 +26,7 @@ const Plan = () => {
         'Basic AI template suite',
         'Community forum access'
       ],
-      buttonText: 'Get Started Free',
+      buttonText: 'Start free',
       gradient: 'from-slate-400 to-slate-600',
       glowColor: 'shadow-slate-500/10 border-slate-500/10 hover:border-slate-500/30'
     },
@@ -43,6 +43,7 @@ const Plan = () => {
         'Email & chat support'
       ],
       buttonText: 'Upgrade to Pro',
+      signedOutButtonText: 'Sign in for Pro',
       gradient: 'from-slate-500 to-slate-700',
       glowColor: 'shadow-slate-500/10 border-slate-500/10 hover:border-slate-500/30'
     },
@@ -60,6 +61,7 @@ const Plan = () => {
         'Full API developer access'
       ],
       buttonText: 'Get Executive Premium',
+      signedOutButtonText: 'Sign in for Executive',
       popular: true,
       gradient: 'from-slate-600 via-slate-800 to-zinc-950',
       glowColor: 'shadow-slate-500/15 border-slate-500/20 hover:border-slate-500/40 hover:shadow-slate-500/20'
@@ -214,7 +216,7 @@ const Plan = () => {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="text-sm sm:text-base text-slate-400 font-light max-w-xl mx-auto"
           >
-            Choose the free tier to get started, or purchase one month of expanded access. Paid plans do not renew automatically.
+            Start free, or unlock one month of expanded capacity—no automatic renewals.
           </motion.p>
         </div>
 
@@ -301,7 +303,7 @@ const Plan = () => {
                     : isSignedIn && plan.id === 'starter'
                       ? 'Included'
                       : !isSignedIn && plan.id !== 'starter'
-                        ? 'Sign in to upgrade'
+                        ? (plan.signedOutButtonText || 'Sign in to upgrade')
                         : plan.buttonText}
                 </Button>
 

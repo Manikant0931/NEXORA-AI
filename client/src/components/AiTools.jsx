@@ -1,20 +1,18 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 import { motion } from 'framer-motion';
 import { Workflow, Image, Layers, FileText, SquarePen, MessageSquare, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
-import Chatbot from './Chatbot';
 
-const AiTools = () => {
+const AiTools = ({ onOpenChat }) => {
   const navigate = useNavigate();
   const { user } = useUser();
-  const [chatTrigger, setChatTrigger] = useState(false);
 
   const toolsList = [
     {
-      title: 'AI Workflow Generator',
-      description: 'Turn a project brief into a visual React Flow diagram and a practical development roadmap.',
+      title: 'Workflow Generator',
+      description: 'Turn a project brief into an interactive React Flow diagram with step-by-step milestones.',
       Icon: Workflow,
       color: '#4f8bd0',
       shadowColor: 'rgba(79, 139, 208, 0.22)',
@@ -22,7 +20,7 @@ const AiTools = () => {
       path: '/ai/describe-problem'
     },
     {
-      title: 'AI Image Generator',
+      title: 'Image Generator',
       description: 'Create polished illustrations and artwork from a short text prompt.',
       Icon: Image,
       color: '#78a8df',
@@ -49,7 +47,7 @@ const AiTools = () => {
       path: '/ai/review-resume'
     },
     {
-      title: 'AI Blog Writer',
+      title: 'Blog Writer',
       description: 'Draft clear, search-friendly articles in less time.',
       Icon: SquarePen,
       color: '#5d9bb8',
@@ -58,7 +56,7 @@ const AiTools = () => {
       path: '/ai/write-article'
     },
     {
-      title: 'AI Chat Assistant',
+      title: 'Chat Assistant',
       description: 'Ask coding questions, compare technology choices, and get guidance as you work.',
       Icon: MessageSquare,
       color: '#3b78c8',
@@ -75,7 +73,7 @@ const AiTools = () => {
     }
     
     if (tool.isChatTrigger) {
-      setChatTrigger(true);
+      onOpenChat?.();
     } else {
       navigate(tool.path);
     }
@@ -115,7 +113,7 @@ const AiTools = () => {
           transition={{ delay: 0.2 }}
           className='mx-auto max-w-2xl text-sm leading-6 text-slate-400 sm:text-base'
         >
-          Plan architecture, draft content, create visuals, and move projects forward from one workspace.
+          Six focused utilities for engineering, writing, visuals, and career prep.
         </motion.p>
         </div>
 
@@ -173,9 +171,6 @@ const AiTools = () => {
           })}
         </div>
       </div>
-
-      {/* Embedded Chatbot for direct triggers */}
-      <Chatbot openTrigger={chatTrigger} setOpenTrigger={setChatTrigger} />
     </section>
   );
 };

@@ -40,7 +40,7 @@ const NexoraApp = async () => {
             className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-950/20 text-purple-300 text-xs font-semibold uppercase tracking-widest"
           >
             <Sparkles className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
-            Next-Gen Architecture
+            System design
           </motion.div>
 
           <div className="space-y-4">
@@ -51,7 +51,7 @@ const NexoraApp = async () => {
               transition={{ delay: 0.1 }}
               className="text-xs sm:text-sm font-bold uppercase tracking-widest text-cyan-400 font-mono"
             >
-              The Future of AI-Assisted Development
+              Visual Blueprints
             </motion.h2>
             
             <motion.h3
@@ -75,7 +75,7 @@ const NexoraApp = async () => {
             transition={{ delay: 0.3 }}
             className="text-base sm:text-lg text-slate-300 leading-relaxed font-light max-w-xl mx-auto lg:mx-0"
           >
-            Move from an early concept to a release plan with guided workflows, architecture maps, automation, and tools for developers.
+            Generate interactive dependency graphs, service schemas, and deployment checklists tailored to your stack.
           </motion.p>
 
           {/* Action Buttons */}
@@ -90,14 +90,14 @@ const NexoraApp = async () => {
               onClick={() => navigate('/ai')}
               className="site-primary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
-              Create a project
+              Start a blueprint
               <ArrowRight className="w-4.5 h-4.5" />
             </Button>
             <Button
               onClick={() => navigate('/ai/codeflow')}
               className="site-secondary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
-              Explore CodeFlow
+              Try CodeFlow
             </Button>
           </motion.div>
         </div>

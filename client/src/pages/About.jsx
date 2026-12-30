@@ -196,7 +196,7 @@ const About = () => {
           transition={{ duration: 0.8, delay: 0.2, ease: 'easeOut' }}
           className="text-lg sm:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed font-light"
         >
-          Nexora AI brings blog writing, image creation, and project planning into one workspace. Draft or edit articles, organize posts by category, publish updates, and connect with a developer community through a responsive dashboard.
+          Nexora AI connects planning, drafting, image editing, and publishing in a single responsive dashboard with category organization and a developer community.
         </motion.p>
 
         {/* Floating elements */}

@@ -42,7 +42,7 @@ const SignUpPage = () => {
             Make room for your next <span className="text-violet-300">big idea.</span>
           </h1>
           <p className="mt-6 max-w-lg text-base leading-7 text-slate-400 sm:text-lg">
-            Create an account to plan projects, create content, and keep your work together in one focused workspace.
+            Create a free account to build workflows, generate assets, and publish posts.
           </p>
         </div>
 

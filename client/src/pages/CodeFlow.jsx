@@ -783,7 +783,7 @@ const CodeFlowWorkspace = () => {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-300">Architecture workspace</p>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">CodeFlow</h2>
-          <p className="mt-1 text-sm text-slate-400">Turn a project brief into a practical architecture and flowchart.</p>
+          <p className="mt-1 text-sm text-slate-400">Map requirements into an interactive architecture and implementation plan.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={resetComposer} className="inline-flex items-center gap-2 rounded-lg border border-white/[0.10] px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.05]">

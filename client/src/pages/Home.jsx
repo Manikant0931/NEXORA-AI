@@ -9,7 +9,7 @@ import Testimonial from '../components/Testimonial'
 import Plan from '../components/Plan'
 import Footer from '../components/Footer'
 
-const Home = () => {
+const Home = ({ onOpenChat }) => {
   const { isLoaded, user } = useUser()
 
   if (!isLoaded) {
@@ -42,7 +42,7 @@ const Home = () => {
       <Navbar />
       <Hero/>
       <Showcase />
-      <AiTools />
+      <AiTools onOpenChat={onOpenChat} />
       <Testimonial/>
       <Plan/>
       <Footer/>

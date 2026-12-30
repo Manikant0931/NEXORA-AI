@@ -1,11 +1,12 @@
 
 
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuth } from '@clerk/clerk-react';
 import Navbar from './components/Navbar';
+import Chatbot from './components/Chatbot';
 import ThemeToggle from './components/ThemeToggle';
 import Plan from './components/Plan';
 import Home from './pages/Home';
@@ -32,6 +33,8 @@ import Status from './pages/Status';
 const App = ({ theme }) => {
   const location = useLocation();
   const { isSignedIn } = useAuth();
+  const [chatOpenTrigger, setChatOpenTrigger] = useState(false);
+  const openChat = () => setChatOpenTrigger(true);
   const hasWorkspaceThemeToggle = isSignedIn &&
     (location.pathname === '/ai' || (location.pathname.startsWith('/ai/') && location.pathname !== '/ai/about'));
   const hasInlineThemeToggle = hasWorkspaceThemeToggle || (isSignedIn && location.pathname === '/');
@@ -45,7 +48,7 @@ const App = ({ theme }) => {
       {!hasInlineThemeToggle && <ThemeToggle className="theme-toggle-global" />}
       <Toaster position="bottom-right" reverseOrder={false} />
       <Routes>
-        <Route path='/' element={<Home />} />
+        <Route path='/' element={<Home onOpenChat={openChat} />} />
         <Route path='/codeflow' element={<><Navbar /><CodeFlowMarketing /></>} />
         <Route path='/sign-up' element={<SignUpPage />} />
         <Route path='/about' element={<About />} />
@@ -54,7 +57,7 @@ const App = ({ theme }) => {
         <Route path='/status' element={<Status />} />
         
         {/* Layout routes wrapper */}
-        <Route path='/ai' element={<Layout />}>
+        <Route path='/ai' element={<Layout onOpenChat={openChat} />}>
           <Route index element={<Dashboard />} /> 
           <Route path='dashboard' element={<Dashboard />} />
           <Route path='plans' element={<Plan />} />
@@ -73,6 +76,9 @@ const App = ({ theme }) => {
           <Route path='codeflow' element={<CodeFlow />} />
         </Route>
       </Routes>
+      {isSignedIn && (
+        <Chatbot openTrigger={chatOpenTrigger} setOpenTrigger={setChatOpenTrigger} />
+      )}
     </div>
   );
 };
