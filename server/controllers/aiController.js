@@ -2,8 +2,8 @@ import { clerkClient } from "@clerk/express";
 import { 
   openai, 
   chatModel, 
-  fallbackChatModel, 
-  isOpenRouter 
+  createChatCompletion,
+  isOpenAIProvider 
 } from "../configs/openai.js";
 import sql from "../configs/db.js";
 import {
@@ -51,7 +51,7 @@ const cleanJsonString = (str) => {
 const respondWithAiError = (res, error, action) => {
   const isConfigurationError = error?.code === 'AI_NOT_CONFIGURED';
   const isDatabaseUnavailable = error?.code === 'DATABASE_UNAVAILABLE';
-  console.error(`${action} failed:`, error?.code || error?.name || 'UNKNOWN_ERROR');
+  console.error(`${action} failed:`, error?.status ? `HTTP ${error.status}` : '', error?.code || error?.name || 'UNKNOWN_ERROR');
   return res.status(isConfigurationError || isDatabaseUnavailable ? 503 : 500).json({
     success: false,
     message: isConfigurationError
@@ -141,7 +141,7 @@ export const generateArticle = async (req, res) => {
     requirePersistentDatabase();
     if (!await consumeAiUsage(req, res)) return;
 
-    const response = await openai.chat.completions.create({
+    const response = await createChatCompletion({
       model: chatModel,
       messages: [
         {
@@ -175,7 +175,7 @@ export const generatePlan = async (req, res) => {
     }
     if (!await consumeAiUsage(req, res)) return;
 
-    const response = await openai.chat.completions.create({
+    const response = await createChatCompletion({
       model: chatModel,
       messages: [
         {
@@ -213,7 +213,7 @@ export const generateWorkflow = async (req, res) => {
 You must output a single JSON object. Do not include any markdown styling, code blocks, or extra text. Output strictly valid JSON.
  conformed to the requested schema.`;
 
-    const response = await openai.chat.completions.create({
+    const response = await createChatCompletion({
       model: chatModel,
       messages: [
         { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
@@ -336,31 +336,14 @@ The JSON schema must be exactly:
       : 'No section preferences were provided; include all sections.';
     const userPromptContent = `${systemPrompt}\n\nOutput preferences:\n${preferenceDetails}\n\nProject: ${finalPrompt.trim()}`;
 
-    let response;
-    try {
-      response = await openai.chat.completions.create({
-        model: chatModel,
-        messages: [
-          { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
-          { role: "user", content: userPromptContent }
-        ],
-        temperature: 0.3
-      });
-    } catch (err) {
-      if (isOpenRouter) {
-        console.warn("OpenRouter request failed; trying fallback model:", err?.code || err?.name || "UNKNOWN_ERROR");
-        response = await openai.chat.completions.create({
-          model: fallbackChatModel,
-          messages: [
-            { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
-            { role: "user", content: userPromptContent }
-          ],
-          temperature: 0.3
-        });
-      } else {
-        throw err;
-      }
-    }
+    const response = await createChatCompletion({
+      model: chatModel,
+      messages: [
+        { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
+        { role: "user", content: userPromptContent }
+      ],
+      temperature: 0.3
+    });
 
     const resultText = cleanJsonString(response.choices[0].message.content);
     const parsedData = JSON.parse(resultText);
@@ -400,9 +383,9 @@ export const generateImage = async (req, res) => {
 
     let imageUrl;
     
-    // Attempt DALL-E 3 synthesis first if using official OpenAI client
+    // Attempt DALL-E 3 synthesis only when the active client is official OpenAI
     try {
-      if (!isOpenRouter && process.env.OPENAI_API_KEY && !process.env.OPENAI_API_KEY.startsWith("placeholder")) {
+      if (isOpenAIProvider) {
         console.log("🎨 Synthesizing image with official OpenAI DALL-E 3...");
         const response = await openai.images.generate({
           model: "dall-e-3",
@@ -523,33 +506,15 @@ The JSON schema MUST match:
   "improvedResume": "# Professional Resume\\n\\nDetailed professional markdown content..."
 }`;
 
-    let response;
-    try {
-      response = await openai.chat.completions.create({
-        model: chatModel,
-        messages: [
-          { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
-          { role: "user", content: `${systemPrompt}\n\nResume Text:\n${resumeText}` }
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.4
-      });
-    } catch (err) {
-      if (isOpenRouter) {
-        console.warn("OpenRouter resume review failed; trying fallback model:", err?.code || err?.name || "UNKNOWN_ERROR");
-        response = await openai.chat.completions.create({
-          model: fallbackChatModel,
-          messages: [
-            { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
-            { role: "user", content: `${systemPrompt}\n\nResume Text:\n${resumeText}` }
-          ],
-          response_format: { type: "json_object" },
-          temperature: 0.4
-        });
-      } else {
-        throw err;
-      }
-    }
+    const response = await createChatCompletion({
+      model: chatModel,
+      messages: [
+        { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
+        { role: "user", content: `${systemPrompt}\n\nResume Text:\n${resumeText}` }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.4
+    });
 
     const resultText = cleanJsonString(response.choices[0].message.content);
     const parsedData = JSON.parse(resultText);
@@ -594,31 +559,14 @@ Ensure you:
 
 Your entire response should be in pure, standard Markdown only. Do not wrap in markdown code blocks (e.g., do not start with \`\`\`markdown) and do not output conversational filler or introductions. Just output the clean, modified Markdown resume content directly.`;
 
-    let response;
-    try {
-      response = await openai.chat.completions.create({
-        model: chatModel,
-        messages: [
-          { role: "system", content: "You update resumes in Markdown based on user instructions. You only return the raw updated Markdown content with no conversation, code blocks, or comments." },
-          { role: "user", content: `${systemPrompt}\n\nCurrent Resume Text:\n${resumeText}` }
-        ],
-        temperature: 0.5
-      });
-    } catch (err) {
-      if (isOpenRouter) {
-        console.warn("OpenRouter resume modification failed; trying fallback model:", err?.code || err?.name || "UNKNOWN_ERROR");
-        response = await openai.chat.completions.create({
-          model: fallbackChatModel,
-          messages: [
-            { role: "system", content: "You update resumes in Markdown based on user instructions. You only return the raw updated Markdown content with no conversation, code blocks, or comments." },
-            { role: "user", content: `${systemPrompt}\n\nCurrent Resume Text:\n${resumeText}` }
-          ],
-          temperature: 0.5
-        });
-      } else {
-        throw err;
-      }
-    }
+    const response = await createChatCompletion({
+      model: chatModel,
+      messages: [
+        { role: "system", content: "You update resumes in Markdown based on user instructions. You only return the raw updated Markdown content with no conversation, code blocks, or comments." },
+        { role: "user", content: `${systemPrompt}\n\nCurrent Resume Text:\n${resumeText}` }
+      ],
+      temperature: 0.5
+    });
 
     const updatedResume = response.choices[0].message.content;
 
@@ -659,7 +607,7 @@ Details to include:
 Output format:
 Your response should be in pure, standard Markdown. Use clear headings (# for Name, ## for Sections) and bullet points for lists. Do not include conversational filler or extra metadata.`;
 
-    const response = await openai.chat.completions.create({
+    const response = await createChatCompletion({
       model: chatModel,
       messages: [
         { role: "system", content: "You generate professional resumes in Markdown. Do not output conversational text or introductions." },
@@ -757,25 +705,11 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
       { role: "user", content: message }
     ];
 
-    let response;
-    try {
-      response = await openai.chat.completions.create({
-        model: chatModel,
-        messages: messages,
-        temperature: 0.5
-      });
-    } catch (err) {
-      if (isOpenRouter) {
-        console.warn("OpenRouter chat failed; trying fallback model:", err?.code || err?.name || "UNKNOWN_ERROR");
-        response = await openai.chat.completions.create({
-          model: fallbackChatModel,
-          messages: messages,
-          temperature: 0.5
-        });
-      } else {
-        throw err;
-      }
-    }
+    const response = await createChatCompletion({
+      model: chatModel,
+      messages: messages,
+      temperature: 0.5
+    });
 
     const responseText = response.choices[0].message.content;
 

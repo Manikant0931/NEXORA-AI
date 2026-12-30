@@ -1,12 +1,12 @@
 import { clerkClient, getAuth } from "@clerk/express";
 import { dbHelper } from "../services/dbHelper.js";
-import { openai, chatModel } from "../configs/openai.js";
+import { chatModel, createChatCompletion } from "../configs/openai.js";
 import { consumeAiUsage } from "../middlewares/aiUsage.js";
 
 const respondWithError = (res, error, action) => {
   const isAiConfigurationError = error?.code === 'AI_NOT_CONFIGURED';
   const isDatabaseUnavailable = error?.code === 'DATABASE_UNAVAILABLE';
-  console.error(`${action} failed:`, error?.code || error?.name || 'UNKNOWN_ERROR');
+  console.error(`${action} failed:`, error?.status ? `HTTP ${error.status}` : '', error?.code || error?.name || 'UNKNOWN_ERROR');
   return res.status(isAiConfigurationError || isDatabaseUnavailable ? 503 : 500).json({
     success: false,
     message: isAiConfigurationError
@@ -464,7 +464,7 @@ Do NOT return any other text, markdown blocks, or headers like \`\`\`json. Retur
         base64Data = parts[1];
       }
 
-      completion = await openai.chat.completions.create({
+      completion = await createChatCompletion({
         model: chatModel,
         max_tokens: 3000,
         messages: [
@@ -488,7 +488,7 @@ Do NOT return any other text, markdown blocks, or headers like \`\`\`json. Retur
     } else {
       // Generate from text topic only
       console.log("Generating blog from text prompt with AI...");
-      completion = await openai.chat.completions.create({
+      completion = await createChatCompletion({
         model: chatModel,
         max_tokens: 3000,
         messages: [
