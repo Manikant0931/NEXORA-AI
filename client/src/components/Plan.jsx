@@ -33,7 +33,7 @@ const Plan = () => {
     {
       name: 'Professional',
       id: 'professional',
-      price: 600,
+      price: 1699,
       description: 'For power developers needing robust automation.',
       features: [
         '500 system generations / mo',
@@ -49,7 +49,7 @@ const Plan = () => {
     {
       name: 'Executive Premium',
       id: 'executive',
-      price: 900,
+      price: 2999,
       description: 'Unlimited neural power for elite builders.',
       features: [
         'Unlimited system generations',

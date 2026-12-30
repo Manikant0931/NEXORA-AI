@@ -15,11 +15,11 @@ import {
 const PLAN_CATALOG = {
   professional: {
     name: 'Professional',
-    amountPaise: 60000
+    amountPaise: 169900
   },
   executive: {
     name: 'Executive Premium',
-    amountPaise: 90000
+    amountPaise: 299900
   }
 };
 
