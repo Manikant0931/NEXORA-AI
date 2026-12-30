@@ -1,6 +1,7 @@
 # ***Nexora AI***
 > **Turn ideas into clear plans and practical next steps with AI.**
-**Live:** [Open Nexora AI](https://nexora-ai-alpha-lake.vercel.app/)
+
+ [Open Nexora AI](https://nexora-ai-alpha-lake.vercel.app/)
 >
 > 
 Nexora AI is an AI-powered workspace for developers, students, creators, and teams. It brings project planning, writing tools, resume assistance, image generation, and community blogging together in one place.
