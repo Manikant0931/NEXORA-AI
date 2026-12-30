@@ -780,14 +780,21 @@ const dbHelperOperations = {
   subscribers: {
     subscribe: async (email) => {
       if (usePostgres) {
-        try {
-          const res = await sql`INSERT INTO blog_subscribers (email) VALUES (${email}) RETURNING *`;
-          return res[0];
-        } catch (err) {
-          // If already registered, return existing
-          const existing = await sql`SELECT * FROM blog_subscribers WHERE email = ${email}`;
-          return existing[0];
+        const inserted = await sql`
+          INSERT INTO blog_subscribers (email)
+          VALUES (${email})
+          ON CONFLICT (email) DO NOTHING
+          RETURNING *
+        `;
+        if (inserted[0]) return inserted[0];
+
+        const existing = await sql`
+          SELECT * FROM blog_subscribers WHERE email = ${email} LIMIT 1
+        `;
+        if (!existing[0]) {
+          throw new Error('Subscriber could not be saved.');
         }
+        return existing[0];
       } else {
         const existing = jsonDb.subscribers.find(s => s.email === email);
         if (existing) return existing;
@@ -1010,6 +1017,7 @@ const guardDbHelperOperations = (operations) => Object.fromEntries(
     typeof operation === 'function'
       ? async (...args) => {
           if (isProduction) {
+            await ensureDbReady();
             requirePersistentDatabase();
           }
           return operation(...args);

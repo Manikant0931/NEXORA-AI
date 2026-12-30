@@ -344,10 +344,12 @@ export const addRating = async (req, res) => {
 // POST /api/blogs/newsletter
 export const newsletterSubscribe = async (req, res) => {
   try {
-    const email = req.body?.email?.trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const rawEmail = req.body?.email;
+    const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ success: false, message: "A valid email is required." });
     }
+    await ensureDbReady();
     await dbHelper.subscribers.subscribe(email);
     res.json({ success: true, message: "Successfully subscribed to Nexora AI newsletter!" });
   } catch (error) {

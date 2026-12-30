@@ -54,6 +54,39 @@ test('production database outage disables JSON helpers and readiness returns 503
       message: 'Persistent storage is unavailable; please try again later.'
     });
 
+    const invalidNewsletterResponse = await fetch(`${baseUrl}/api/blogs/newsletter`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: { nested: true } })
+    });
+    assert.equal(invalidNewsletterResponse.status, 400);
+    assert.deepEqual(await invalidNewsletterResponse.json(), {
+      success: false,
+      message: 'A valid email is required.'
+    });
+
+    const oversizedNewsletterResponse = await fetch(`${baseUrl}/api/blogs/newsletter`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `${'a'.repeat(250)}@example.com` })
+    });
+    assert.equal(oversizedNewsletterResponse.status, 400);
+    assert.deepEqual(await oversizedNewsletterResponse.json(), {
+      success: false,
+      message: 'A valid email is required.'
+    });
+
+    const newsletterResponse = await fetch(`${baseUrl}/api/blogs/newsletter`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'reader@example.com' })
+    });
+    assert.equal(newsletterResponse.status, 503);
+    assert.deepEqual(await newsletterResponse.json(), {
+      success: false,
+      message: 'Persistent storage is unavailable; please try again later.'
+    });
+
     const oversizedJsonResponse = await fetch(`${baseUrl}/api/blogs`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
