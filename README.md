@@ -1,7 +1,6 @@
-# **Nexora AI
-**Live:** [Open Nexora AI](https://nexora-ai-alpha-lake.vercel.app/)
+# **Nexora AI**
 > **Turn ideas into clear plans and practical next steps with AI.**
-
+**Live:** [Open Nexora AI](https://nexora-ai-alpha-lake.vercel.app/)
 Nexora AI is an AI-powered workspace for developers, students, creators, and teams. It brings project planning, writing tools, resume assistance, image generation, and community blogging together in one place.
 
 Its central feature, **AI CodeFlow**, turns a project idea into a structured development roadmap. It covers requirements, architecture, data, APIs, implementation, testing, and deployment, helping people understand the steps between an idea and a working product.
