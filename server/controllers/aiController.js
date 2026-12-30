@@ -14,6 +14,8 @@ import { consumeAiUsage } from "../middlewares/aiUsage.js";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
+// Ensure Vercel bundles the canvas dependency that pdf-parse loads dynamically.
+require("@napi-rs/canvas");
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
 const PDFDocument = require("pdfkit");
