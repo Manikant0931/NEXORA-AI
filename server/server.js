@@ -5,6 +5,7 @@ import { clerkMiddleware } from '@clerk/express';
 import aiRouter from './routes/aiRoutes.js';
 import blogRouter from './routes/blogRoutes.js';
 import paymentRouter from './routes/paymentRoutes.js';
+import adminRouter from './routes/adminRoutes.js';
 import { handleRazorpayWebhook } from './controllers/paymentController.js';
 import {
   handleChat,
@@ -95,6 +96,7 @@ app.post('/api/generate-resume', auth, aiRateLimiter, generateResume);
 app.use('/api/ai', aiRouter);
 app.use('/api/blogs', blogRouter);
 app.use('/api/payments', paymentRouter);
+app.use('/api/admin', adminRouter);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found." });

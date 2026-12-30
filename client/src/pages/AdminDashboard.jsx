@@ -7,13 +7,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Shield, BarChart2, MessageSquare, Newspaper, Users, 
   Trash2, Plus, X, Loader2, ArrowLeft, RefreshCw, Eye,
-  Mail, Settings, Check, Sparkles, FolderKanban
+  Mail, Settings, Check, Sparkles, FolderKanban, Activity, Search, CreditCard
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 import { API_BASE_URL, logApiFailure } from '../config/api';
 
 const API_BASE = `${API_BASE_URL}/api/blogs`;
+const ADMIN_API_BASE = `${API_BASE_URL}/api/admin`;
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -33,6 +34,18 @@ const AdminDashboard = () => {
   const [comments, setComments] = useState([]);
   const [categories, setCategories] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
+  const [activitySummary, setActivitySummary] = useState({
+    totalUsers: 0,
+    activeLast7Days: 0,
+    paidUsers: 0,
+    totalCreations: 0,
+    totalPayments: 0,
+    totalRevenueInr: 0
+  });
+  const [allUsers, setAllUsers] = useState([]);
+  const [recentCreations, setRecentCreations] = useState([]);
+  const [recentPayments, setRecentPayments] = useState([]);
+  const [userSearch, setUserSearch] = useState('');
   
   // Category management input
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -42,16 +55,32 @@ const AdminDashboard = () => {
   const fetchAdminData = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await axios.get(`${API_BASE}/admin/stats`, await getAuthConfig());
-      if (response.data.success) {
-        setStats(response.data.stats || {});
-        setBlogs(response.data.blogs || []);
-        setComments(response.data.comments || []);
-        setCategories(response.data.categories || []);
-        setSubscribers(response.data.subscribers || []);
+      const authConfig = await getAuthConfig();
+      const [blogRes, activityRes] = await Promise.all([
+        axios.get(`${API_BASE}/admin/stats`, authConfig),
+        axios.get(`${ADMIN_API_BASE}/users-activity`, authConfig).catch((err) => {
+          logApiFailure('Admin users-activity request failed:', err);
+          return null;
+        })
+      ]);
+
+      if (blogRes.data.success) {
+        setStats(blogRes.data.stats || {});
+        setBlogs(blogRes.data.blogs || []);
+        setComments(blogRes.data.comments || []);
+        setCategories(blogRes.data.categories || []);
+        setSubscribers(blogRes.data.subscribers || []);
       } else {
-        toast.error(response.data.message || 'Restricted area.');
+        toast.error(blogRes.data.message || 'Restricted area.');
         navigate('/ai/blogs');
+        return;
+      }
+
+      if (activityRes?.data?.success) {
+        setActivitySummary(activityRes.data.summary || {});
+        setAllUsers(activityRes.data.users || []);
+        setRecentCreations(activityRes.data.recentCreations || []);
+        setRecentPayments(activityRes.data.recentPayments || []);
       }
     } catch (err) {
       logApiFailure('Admin dashboard request failed:', err);
@@ -169,6 +198,7 @@ const AdminDashboard = () => {
       <div className="flex overflow-x-auto gap-2 bg-neutral-900/60 p-1.5 rounded-2xl border border-white/10 mb-8 max-w-max custom-scrollbar">
         {[
           { id: 'overview', label: 'Overview', Icon: BarChart2 },
+          { id: 'users', label: 'Users & Activity', Icon: Users },
           { id: 'blogs', label: 'Blogs Mod', Icon: Newspaper },
           { id: 'comments', label: 'Comments Mod', Icon: MessageSquare },
           { id: 'categories', label: 'Categories', Icon: FolderKanban },
@@ -469,6 +499,225 @@ const AdminDashboard = () => {
               </div>
             </div>
 
+          </motion.div>
+        )}
+
+        {/* NEWSLETTER SUBSCRIBERS */}
+        {activeSubTab === 'users' && (
+          <motion.div
+            key="users-tab"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="space-y-8"
+          >
+            {/* User KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="glass-card p-5 flex items-center gap-4 bg-neutral-950/40 border-white/10">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-500 text-white flex items-center justify-center">
+                  <Users className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-gray-400 text-xs font-medium uppercase tracking-wide">Total Users</p>
+                  <h2 className="text-2xl font-bold text-white mt-0.5">{activitySummary.totalUsers || 0}</h2>
+                </div>
+              </div>
+              <div className="glass-card p-5 flex items-center gap-4 bg-neutral-950/40 border-white/10">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center">
+                  <Activity className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-gray-400 text-xs font-medium uppercase tracking-wide">Active (7 Days)</p>
+                  <h2 className="text-2xl font-bold text-white mt-0.5">{activitySummary.activeLast7Days || 0}</h2>
+                </div>
+              </div>
+              <div className="glass-card p-5 flex items-center gap-4 bg-neutral-950/40 border-white/10">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center">
+                  <CreditCard className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-gray-400 text-xs font-medium uppercase tracking-wide">Paid Users</p>
+                  <h2 className="text-2xl font-bold text-white mt-0.5">{activitySummary.paidUsers || 0}</h2>
+                </div>
+              </div>
+              <div className="glass-card p-5 flex items-center gap-4 bg-neutral-950/40 border-white/10">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 text-white flex items-center justify-center">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-gray-400 text-xs font-medium uppercase tracking-wide">AI Creations</p>
+                  <h2 className="text-2xl font-bold text-white mt-0.5">{activitySummary.totalCreations || 0}</h2>
+                </div>
+              </div>
+            </div>
+
+            {/* Signed-Up Users Table */}
+            <div className="glass-card p-6 bg-neutral-950/40 border-white/10 rounded-3xl space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-bold text-white">Signed-Up Users</h3>
+                  <p className="text-xs text-slate-400">Owner-only view of accounts, plans, usage, and last sign-in.</p>
+                </div>
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Filter by name or email..."
+                    className="w-full pl-8 pr-3 py-2 bg-black/50 border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-red-500/40"
+                  />
+                </div>
+              </div>
+
+              {allUsers.length === 0 ? (
+                <p className="text-sm text-slate-500 italic py-4">No users loaded yet.</p>
+              ) : (
+                <div className="overflow-x-auto w-full">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 text-slate-500 font-semibold uppercase tracking-wider">
+                        <th className="pb-3 pl-3">User</th>
+                        <th className="pb-3">Role</th>
+                        <th className="pb-3">Plan</th>
+                        <th className="pb-3">Free Usage</th>
+                        <th className="pb-3">Creations / Blogs</th>
+                        <th className="pb-3">Last Sign-In</th>
+                        <th className="pb-3 text-right pr-3">Joined</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {allUsers
+                        .filter((u) => {
+                          const q = userSearch.trim().toLowerCase();
+                          if (!q) return true;
+                          return (
+                            (u.name || '').toLowerCase().includes(q) ||
+                            (u.email || '').toLowerCase().includes(q)
+                          );
+                        })
+                        .map((u) => (
+                          <tr key={u.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                            <td className="py-3.5 pl-3">
+                              <div className="flex items-center gap-2.5">
+                                {u.imageUrl ? (
+                                  <img src={u.imageUrl} alt="" className="w-8 h-8 rounded-full object-cover border border-white/10" />
+                                ) : (
+                                  <div className="w-8 h-8 rounded-full bg-purple-500/20 text-purple-300 flex items-center justify-center font-bold">
+                                    {(u.name || u.email || 'U')[0].toUpperCase()}
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <p className="font-bold text-white truncate">{u.name}</p>
+                                  <p className="text-[11px] text-slate-400 truncate">{u.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                u.isOwner || u.role === 'admin'
+                                  ? 'bg-red-500/20 text-red-300 border border-red-500/30'
+                                  : 'bg-white/5 text-slate-300 border border-white/10'
+                              }`}>
+                                {u.isOwner ? 'Owner' : u.role}
+                              </span>
+                            </td>
+                            <td className="py-3.5">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                                u.plan !== 'starter'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-white/5 text-slate-400'
+                              }`}>
+                                {u.plan}
+                              </span>
+                            </td>
+                            <td className="py-3.5 text-slate-200 font-mono">{u.freeUsage} / 10</td>
+                            <td className="py-3.5 text-slate-300">{u.creationsCount} / {u.blogsCount}</td>
+                            <td className="py-3.5 text-slate-400">
+                              {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleString('en-IN') : '—'}
+                            </td>
+                            <td className="py-3.5 text-right pr-3 text-slate-400">
+                              {u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-IN') : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Recent Activity Feed */}
+            <div className="glass-card p-6 bg-neutral-950/40 border-white/10 rounded-3xl space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-emerald-400" /> Recent User Activity
+                </h3>
+                <span className="text-xs text-slate-500">Latest 50 saved creations</span>
+              </div>
+              {recentCreations.length === 0 ? (
+                <p className="text-sm text-slate-500 italic py-4">No creations logged yet.</p>
+              ) : (
+                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                  {recentCreations.map((item) => (
+                    <div key={item.id} className="p-3.5 rounded-xl bg-black/30 border border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-bold uppercase tracking-wider">
+                            {item.type}
+                          </span>
+                          <span className="font-semibold text-white">{item.userName}</span>
+                          <span className="text-slate-500">({item.userEmail})</span>
+                        </div>
+                        <p className="text-slate-300 line-clamp-2">{item.prompt}</p>
+                      </div>
+                      <span className="text-[11px] text-slate-500 shrink-0">
+                        {item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN') : '—'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Recent Payments */}
+            {recentPayments.length > 0 && (
+              <div className="glass-card p-6 bg-neutral-950/40 border-white/10 rounded-3xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-amber-400" /> Recent Payments
+                  </h3>
+                  <span className="text-xs font-semibold text-emerald-400">Total: ₹{activitySummary.totalRevenueInr || 0}</span>
+                </div>
+                <div className="overflow-x-auto w-full">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 text-slate-500 font-semibold uppercase tracking-wider">
+                        <th className="pb-3 pl-3">User</th>
+                        <th className="pb-3">Plan</th>
+                        <th className="pb-3">Amount</th>
+                        <th className="pb-3">Valid Until</th>
+                        <th className="pb-3 text-right pr-3">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentPayments.map((p) => (
+                        <tr key={p.id} className="border-b border-white/5 hover:bg-white/5">
+                          <td className="py-3 pl-3">
+                            <p className="font-semibold text-white">{p.userName}</p>
+                            <p className="text-[11px] text-slate-400">{p.userEmail}</p>
+                          </td>
+                          <td className="py-3 uppercase text-purple-300 font-semibold">{p.planId}</td>
+                          <td className="py-3 text-emerald-400 font-bold">₹{p.amountInr}</td>
+                          <td className="py-3 text-slate-400">{p.expiresAt ? new Date(p.expiresAt).toLocaleDateString('en-IN') : '—'}</td>
+                          <td className="py-3 text-right pr-3 text-slate-400">{p.createdAt ? new Date(p.createdAt).toLocaleString('en-IN') : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </motion.div>
         )}
 

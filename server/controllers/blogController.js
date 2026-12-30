@@ -29,7 +29,15 @@ const getOptionalUserId = (req) => {
 const checkIsAdmin = async (userId) => {
   try {
     const user = await clerkClient.users.getUser(userId);
-    return user.publicMetadata?.role === 'admin';
+    if (user.publicMetadata?.role !== 'admin') return false;
+    const ownerEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    if (!ownerEmail) return true;
+    const addresses = Array.isArray(user.emailAddresses) ? user.emailAddresses : [];
+    const primary = addresses.find((entry) => entry.id === user.primaryEmailAddressId) || addresses[0];
+    return (
+      primary?.verification?.status === 'verified' &&
+      primary.emailAddress?.trim().toLowerCase() === ownerEmail
+    );
   } catch (err) {
     console.warn("Could not verify admin role from Clerk:", err?.code || err?.name || 'UNKNOWN_ERROR');
   }
