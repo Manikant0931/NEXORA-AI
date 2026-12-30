@@ -27,7 +27,8 @@ export const AppRoot = () => {
   const isLight = theme === 'light';
   const appearance = {
     variables: {
-      colorPrimary: isLight ? '#334155' : '#d4d4d8',
+      colorPrimary: isLight ? '#1e293b' : '#f4f4f5',
+      colorTextOnPrimaryBackground: isLight ? '#ffffff' : '#09090b',
       colorBackground: isLight ? '#ffffff' : '#171d26',
       colorText: isLight ? '#0f172a' : '#f1f5f9',
       colorTextSecondary: isLight ? '#475569' : '#94a3b8',
