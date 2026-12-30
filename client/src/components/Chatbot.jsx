@@ -645,7 +645,8 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
                     disabled={input.trim() === '' || loading}
                     className="chatbot-send-btn"
                   >
-                    <Send className="h-4 w-4" />
+                    <span>Send</span>
+                    <Send className="h-3.5 w-3.5" strokeWidth={2.2} />
                   </button>
                 </div>
                 <p className="chatbot-composer-hint">
