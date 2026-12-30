@@ -30,7 +30,7 @@ export const consumeAiUsage = async (
   if (freeUsage >= FREE_AI_USAGE_LIMIT) {
     res.status(429).json({
       success: false,
-      message: 'Limit reached. Upgrade to continue.'
+      message: `AI limit reached (${FREE_AI_USAGE_LIMIT} free generations / day). Upgrade to continue.`
     });
     return false;
   }

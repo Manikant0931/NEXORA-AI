@@ -21,7 +21,7 @@ const Plan = () => {
       price: 0,
       description: 'Perfect for exploring neural system design.',
       features: [
-        '10 free system generations / mo',
+        '10 free system generations / day',
         'Standard response speed',
         'Basic AI template suite',
         'Community forum access'

@@ -38,7 +38,7 @@ test('free AI usage increments once and rejects requests at the shared limit', a
   const limited = createResponse();
   assert.equal(await consumeAiUsage(req, limited, updateMetadata), false);
   assert.equal(limited.statusCode, 429);
-  assert.equal(limited.body.message, 'Limit reached. Upgrade to continue.');
+  assert.equal(limited.body.message, 'AI limit reached (10 free generations / day). Upgrade to continue.');
   assert.equal(updates.length, 1);
 });
 

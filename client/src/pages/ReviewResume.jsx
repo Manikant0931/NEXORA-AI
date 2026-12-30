@@ -229,7 +229,10 @@ const ReviewResume = () => {
       }
     } catch (error) {
       logApiFailure('Resume generation request failed:', error);
-      toast.error('Something went wrong generating resume.', { id: toastId });
+      toast.error(
+        error.response?.data?.message || 'Something went wrong generating resume.',
+        { id: toastId }
+      );
     } finally {
       setBuilderLoading(false);
     }

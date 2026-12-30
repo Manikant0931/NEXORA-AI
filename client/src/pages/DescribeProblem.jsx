@@ -179,7 +179,7 @@ const DescribeProblem = () => {
       if (isNetworkError) {
         toast.error("Backend server not connected");
       } else {
-        toast.error("AI generation failed");
+        toast.error(err.response?.data?.message || "AI generation failed");
       }
     } finally {
       if (abortControllerRef.current === controller && !switchedToTextRef.current) {
