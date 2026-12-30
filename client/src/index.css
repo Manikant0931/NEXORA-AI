@@ -2228,6 +2228,71 @@ html[data-theme='light'] .chatbot-drawer {
   transition: none !important;
 }
 
+.sidebar-resizing {
+  transition: none !important;
+}
+
+.sidebar-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -6px;
+  z-index: 30;
+  display: flex;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.sidebar-resize-handle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 2px;
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+
+.sidebar-resize-handle:hover::before,
+.sidebar-resize-handle:focus-visible::before,
+.sidebar-resize-handle-active::before {
+  background: #6366f1;
+}
+
+.sidebar-resize-grip {
+  display: grid;
+  height: 44px;
+  width: 16px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--muted);
+  opacity: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: opacity 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+aside:hover .sidebar-resize-grip,
+.sidebar-resize-handle:hover .sidebar-resize-grip,
+.sidebar-resize-handle:focus-visible .sidebar-resize-grip,
+.sidebar-resize-handle-active .sidebar-resize-grip {
+  opacity: 1;
+}
+
+.sidebar-resize-handle:hover .sidebar-resize-grip,
+.sidebar-resize-handle:focus-visible .sidebar-resize-grip,
+.sidebar-resize-handle-active .sidebar-resize-grip {
+  border-color: #6366f1;
+  color: #6366f1;
+  transform: scale(1.06);
+}
+
 .chatbot-resize-handle {
   position: absolute;
   top: 0;

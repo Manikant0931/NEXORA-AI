@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Protect, useUser } from '@clerk/clerk-react';
 import {
   BookOpen,
   CreditCard,
   Eraser,
   FileText,
+  GripVertical,
   Hash,
   House,
   Image,
@@ -18,9 +19,144 @@ import { NavLink, useLocation } from 'react-router-dom';
 import Brand from './Brand';
 import Button from './ui/Button';
 
+const DEFAULT_SIDEBAR_WIDTH = 264;
+const MIN_SIDEBAR_WIDTH = 200;
+const MAX_SIDEBAR_WIDTH_CAP = 480;
+const SIDEBAR_WIDTH_STORAGE_KEY = 'nexora_sidebar_width';
+
+const getMaxSidebarWidth = () => {
+  if (typeof window === 'undefined') return MAX_SIDEBAR_WIDTH_CAP;
+  return Math.max(MIN_SIDEBAR_WIDTH, Math.min(Math.floor(window.innerWidth * 0.45), MAX_SIDEBAR_WIDTH_CAP));
+};
+
+const clampSidebarWidth = (width) => {
+  const numeric = Number(width);
+  if (!Number.isFinite(numeric)) return DEFAULT_SIDEBAR_WIDTH;
+  return Math.round(Math.min(Math.max(numeric, MIN_SIDEBAR_WIDTH), getMaxSidebarWidth()));
+};
+
+const readSavedSidebarWidth = () => {
+  if (typeof window === 'undefined') return DEFAULT_SIDEBAR_WIDTH;
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
+    if (saved) return clampSidebarWidth(saved);
+  } catch {
+    // Ignore storage read failures
+  }
+  return clampSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+};
+
+const useIsDesktopViewport = () => {
+  const [isDesktop, setIsDesktop] = useState(() => (
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  ));
+
+  useEffect(() => {
+    const handleResize = () => setIsDesktop(window.innerWidth >= 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  return isDesktop;
+};
+
 const Sidebar = ({ sidebar, setSidebar, onOpenChat }) => {
   const { user } = useUser();
   const location = useLocation();
+  const isDesktop = useIsDesktopViewport();
+  const [sidebarWidth, setSidebarWidth] = useState(readSavedSidebarWidth);
+  const [isResizing, setIsResizing] = useState(false);
+  const dragStateRef = useRef(null);
+  const sidebarWidthRef = useRef(sidebarWidth);
+
+  useEffect(() => {
+    sidebarWidthRef.current = sidebarWidth;
+  }, [sidebarWidth]);
+
+  const persistSidebarWidth = useCallback((width) => {
+    try {
+      window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(width));
+    } catch {
+      // Ignore storage write failures
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setSidebarWidth((current) => clampSidebarWidth(current));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const handleResizePointerDown = useCallback((event) => {
+    if (!isDesktop) return;
+    if (event.button !== undefined && event.button !== 0) return;
+
+    event.preventDefault();
+    dragStateRef.current = {
+      startX: event.clientX,
+      startWidth: sidebarWidthRef.current,
+    };
+    setIsResizing(true);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, [isDesktop]);
+
+  useEffect(() => {
+    if (!isResizing) return undefined;
+
+    const handlePointerMove = (event) => {
+      const drag = dragStateRef.current;
+      if (!drag) return;
+      const nextWidth = clampSidebarWidth(drag.startWidth + (event.clientX - drag.startX));
+      setSidebarWidth(nextWidth);
+    };
+
+    const stopResizing = () => {
+      if (!dragStateRef.current) return;
+      dragStateRef.current = null;
+      setIsResizing(false);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      persistSidebarWidth(sidebarWidthRef.current);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', stopResizing);
+    window.addEventListener('pointercancel', stopResizing);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopResizing);
+      window.removeEventListener('pointercancel', stopResizing);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isResizing, persistSidebarWidth]);
+
+  const resetSidebarWidth = useCallback(() => {
+    const nextWidth = clampSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+    setSidebarWidth(nextWidth);
+    persistSidebarWidth(nextWidth);
+  }, [persistSidebarWidth]);
+
+  const handleResizeKeyDown = (event) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      const next = clampSidebarWidth(sidebarWidth + 20);
+      setSidebarWidth(next);
+      persistSidebarWidth(next);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const next = clampSidebarWidth(sidebarWidth - 20);
+      setSidebarWidth(next);
+      persistSidebarWidth(next);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      resetSidebarWidth();
+    }
+  };
 
   const isAdmin = user?.publicMetadata?.role === 'admin';
 
@@ -43,10 +179,31 @@ const Sidebar = ({ sidebar, setSidebar, onOpenChat }) => {
 
   return (
     <aside
-      className={`fixed inset-y-16 left-0 z-40 flex w-[280px] -translate-x-full flex-col border-r border-white/[0.08] bg-[#0d1017] transition-transform duration-200 md:sticky md:inset-auto md:top-0 md:h-screen md:w-[264px] md:shrink-0 md:translate-x-0 ${
+      style={isDesktop ? { width: `${sidebarWidth}px` } : undefined}
+      className={`fixed inset-y-16 left-0 z-40 flex w-[280px] -translate-x-full flex-col border-r border-white/[0.08] bg-[#0d1017] transition-transform duration-200 md:sticky md:inset-auto md:top-0 md:h-screen md:shrink-0 md:translate-x-0 ${
         sidebar ? 'translate-x-0' : ''
-      }`}
+      } ${isResizing ? 'sidebar-resizing' : ''}`}
     >
+      {isDesktop && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label="Drag to resize navigation sidebar width"
+          aria-valuenow={sidebarWidth}
+          aria-valuemin={MIN_SIDEBAR_WIDTH}
+          aria-valuemax={getMaxSidebarWidth()}
+          title="Drag to resize · Double-click to reset"
+          onPointerDown={handleResizePointerDown}
+          onDoubleClick={resetSidebarWidth}
+          onKeyDown={handleResizeKeyDown}
+          className={`sidebar-resize-handle ${isResizing ? 'sidebar-resize-handle-active' : ''}`}
+        >
+          <span className="sidebar-resize-grip" aria-hidden="true">
+            <GripVertical className="h-3.5 w-3.5" />
+          </span>
+        </div>
+      )}
       <div className="flex h-[58px] shrink-0 items-center gap-3 border-b border-white/[0.08] px-5">
         <Brand compact />
       </div>
