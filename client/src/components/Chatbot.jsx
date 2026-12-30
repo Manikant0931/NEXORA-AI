@@ -1,37 +1,279 @@
 
-import Button from './ui/Button';
-import React, { useState, useEffect, useRef } from 'react';
-import { MessageSquare, X, Send, Terminal, Cpu, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  MessageSquare,
+  X,
+  Send,
+  Sparkles,
+  Copy,
+  Check,
+  RotateCcw,
+  Maximize2,
+  Minimize2,
+  GripVertical,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import ReactMarkdown from 'react-markdown';
 import { useAuth, useUser } from '@clerk/clerk-react';
+import Button from './ui/Button';
 import api, { logApiFailure } from '../config/api';
+
+const DEFAULT_PANEL_WIDTH = 460;
+const MIN_PANEL_WIDTH = 360;
+const MAX_PANEL_WIDTH_CAP = 1120;
+const PANEL_WIDTH_STORAGE_KEY = 'nexora_chat_panel_width';
+
+const STARTER_PROMPTS = [
+  'Design a MongoDB schema for a task API',
+  'Suggest a scalable Node.js folder structure',
+  'Compare Postgres vs MongoDB for my app',
+];
 
 const DEFAULT_WELCOME_MESSAGE = {
   id: 'welcome',
   role: 'assistant',
-  content: `Hi there! I'm your Nexora AI System Architect & Coding Assistant.
+  content: `Hi! I'm your **Nexora AI** coding and architecture assistant.
 
-How can I help you elevate your project today?
-*   Suggest a **modern tech stack** for your scale
-*   Map out a **database schema**
-*   Create **Express API routes**
-*   Debug a **coding issue**`
+I can help you:
+- Choose a **tech stack** for your project scale
+- Design **database schemas** and **Express API routes**
+- Debug errors, refactor code, and plan deployments`
 };
 
 const getStorageKey = (userId) => (userId ? `nexora_chat_history_${userId}` : null);
 
+const getMaxPanelWidth = () => {
+  if (typeof window === 'undefined') return MAX_PANEL_WIDTH_CAP;
+  return Math.max(MIN_PANEL_WIDTH, Math.min(window.innerWidth - 32, MAX_PANEL_WIDTH_CAP));
+};
+
+const clampPanelWidth = (width) => {
+  const numeric = Number(width);
+  if (!Number.isFinite(numeric)) return DEFAULT_PANEL_WIDTH;
+  return Math.round(Math.min(Math.max(numeric, MIN_PANEL_WIDTH), getMaxPanelWidth()));
+};
+
+const readSavedPanelWidth = () => {
+  if (typeof window === 'undefined') return DEFAULT_PANEL_WIDTH;
+  try {
+    const saved = window.localStorage.getItem(PANEL_WIDTH_STORAGE_KEY);
+    if (saved) return clampPanelWidth(saved);
+  } catch {
+    // Ignore storage read failures (e.g. private browsing)
+  }
+  return clampPanelWidth(DEFAULT_PANEL_WIDTH);
+};
+
+const useIsCompactViewport = () => {
+  const [isCompact, setIsCompact] = useState(() => (
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  ));
+
+  useEffect(() => {
+    const handleResize = () => setIsCompact(window.innerWidth < 640);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  return isCompact;
+};
+
+const CopyIconButton = ({ text, label = 'Copy', className = '' }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      toast.error('Could not copy to clipboard.');
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      aria-label={label}
+      className={`chatbot-copy-btn ${className}`.trim()}
+    >
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      <span>{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+};
+
+const CodeBlock = ({ className = '', children }) => {
+  const codeText = String(children).replace(/\n$/, '');
+  const languageMatch = /language-([\w-]+)/.exec(className);
+  const language = languageMatch ? languageMatch[1] : 'code';
+
+  return (
+    <div className="chatbot-code-block">
+      <div className="chatbot-code-header">
+        <span className="chatbot-code-lang">{language}</span>
+        <CopyIconButton text={codeText} label={`Copy ${language} code`} />
+      </div>
+      <div className="chatbot-code-scroll">
+        <pre className="chatbot-code-pre">
+          <code className={className}>{codeText}</code>
+        </pre>
+      </div>
+    </div>
+  );
+};
+
+const markdownComponents = {
+  pre: ({ children }) => <>{children}</>,
+  code: ({ className, children, ...props }) => {
+    const content = String(children);
+    const isBlock = Boolean(className) || content.includes('\n');
+    if (isBlock) {
+      return <CodeBlock className={className}>{children}</CodeBlock>;
+    }
+    return (
+      <code className="chatbot-inline-code" {...props}>
+        {children}
+      </code>
+    );
+  },
+  h1: ({ children }) => <h1 className="chatbot-md-h1">{children}</h1>,
+  h2: ({ children }) => <h2 className="chatbot-md-h2">{children}</h2>,
+  h3: ({ children }) => <h3 className="chatbot-md-h3">{children}</h3>,
+  h4: ({ children }) => <h4 className="chatbot-md-h4">{children}</h4>,
+  p: ({ children }) => <p className="chatbot-md-p">{children}</p>,
+  ul: ({ children }) => <ul className="chatbot-md-ul">{children}</ul>,
+  ol: ({ children }) => <ol className="chatbot-md-ol">{children}</ol>,
+  li: ({ children }) => <li className="chatbot-md-li">{children}</li>,
+  hr: () => <hr className="chatbot-md-hr" />,
+  blockquote: ({ children }) => <blockquote className="chatbot-md-blockquote">{children}</blockquote>,
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="noreferrer" className="chatbot-md-link">
+      {children}
+    </a>
+  ),
+  table: ({ children }) => (
+    <div className="chatbot-md-table-wrap">
+      <table className="chatbot-md-table">{children}</table>
+    </div>
+  ),
+};
+
 const Chatbot = ({ openTrigger, setOpenTrigger }) => {
   const { getToken } = useAuth();
   const { user } = useUser();
+  const isCompact = useIsCompactViewport();
+
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState([DEFAULT_WELCOME_MESSAGE]);
   const [loading, setLoading] = useState(false);
+  const [panelWidth, setPanelWidth] = useState(readSavedPanelWidth);
+  const [isResizing, setIsResizing] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const textareaRef = useRef(null);
+  const dragStateRef = useRef(null);
+  const panelWidthRef = useRef(panelWidth);
   const storageKey = getStorageKey(user?.id);
+
+  useEffect(() => {
+    panelWidthRef.current = panelWidth;
+  }, [panelWidth]);
+
+  const persistPanelWidth = useCallback((width) => {
+    try {
+      window.localStorage.setItem(PANEL_WIDTH_STORAGE_KEY, String(width));
+    } catch {
+      // Ignore storage write failures
+    }
+  }, []);
+
+  // Re-clamp width when viewport shrinks
+  useEffect(() => {
+    const handleResize = () => {
+      setPanelWidth((current) => clampPanelWidth(current));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Pointer drag resizing for left edge handle
+  const handleResizePointerDown = useCallback((event) => {
+    if (isCompact) return;
+    if (event.button !== undefined && event.button !== 0) return;
+
+    event.preventDefault();
+    dragStateRef.current = {
+      startX: event.clientX,
+      startWidth: panelWidthRef.current,
+    };
+    setIsResizing(true);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, [isCompact]);
+
+  useEffect(() => {
+    if (!isResizing) return undefined;
+
+    const handlePointerMove = (event) => {
+      const drag = dragStateRef.current;
+      if (!drag) return;
+      const nextWidth = clampPanelWidth(drag.startWidth + (drag.startX - event.clientX));
+      setPanelWidth(nextWidth);
+    };
+
+    const stopResizing = () => {
+      if (!dragStateRef.current) return;
+      dragStateRef.current = null;
+      setIsResizing(false);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      persistPanelWidth(panelWidthRef.current);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', stopResizing);
+    window.addEventListener('pointercancel', stopResizing);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopResizing);
+      window.removeEventListener('pointercancel', stopResizing);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isResizing, persistPanelWidth]);
+
+  const toggleExpandedWidth = useCallback(() => {
+    const expandedTarget = clampPanelWidth(Math.min(window.innerWidth - 64, 780));
+    const nextWidth = panelWidthRef.current >= expandedTarget - 24
+      ? clampPanelWidth(DEFAULT_PANEL_WIDTH)
+      : expandedTarget;
+    setPanelWidth(nextWidth);
+    persistPanelWidth(nextWidth);
+  }, [persistPanelWidth]);
+
+  const handleResizeKeyDown = (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const next = clampPanelWidth(panelWidth + 32);
+      setPanelWidth(next);
+      persistPanelWidth(next);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      const next = clampPanelWidth(panelWidth - 32);
+      setPanelWidth(next);
+      persistPanelWidth(next);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      const next = clampPanelWidth(DEFAULT_PANEL_WIDTH);
+      setPanelWidth(next);
+      persistPanelWidth(next);
+    }
+  };
 
   // Sync with global openTrigger (from Sidebar or AiTools)
   useEffect(() => {
@@ -44,6 +286,16 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
       if (setOpenTrigger) setOpenTrigger(false);
     }
   }, [openTrigger, setOpenTrigger, user]);
+
+  // Close on Escape
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
 
   // Close drawer cleanly on sign-out
   useEffect(() => {
@@ -72,6 +324,14 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     setMessages([DEFAULT_WELCOME_MESSAGE]);
   }, [storageKey]);
 
+  // Auto-size composer textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }, [input, isOpen]);
+
   // Persist history safely to localStorage
   const saveHistory = (updatedMessages) => {
     setMessages(updatedMessages);
@@ -90,9 +350,8 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     }
   }, [messages, loading, isOpen]);
 
-  const handleSend = async (e) => {
-    e?.preventDefault();
-    const trimmedInput = input.trim();
+  const sendMessage = async (rawText) => {
+    const trimmedInput = rawText.trim();
     if (!trimmedInput || loading) return;
 
     const userMessage = {
@@ -157,16 +416,28 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     }
   };
 
-  const clearChat = () => {
-    saveHistory([
-      {
-        id: 'welcome',
-        role: 'assistant',
-        content: `Hi there! I'm your Nexora AI System Architect & Coding Assistant. Let me know what we are building today!`
-      }
-    ]);
-    toast.success('Chat history cleared!');
+  const handleSend = (event) => {
+    event?.preventDefault();
+    sendMessage(input);
   };
+
+  const handleComposerKeyDown = (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage(input);
+    }
+  };
+
+  const clearChat = () => {
+    saveHistory([DEFAULT_WELCOME_MESSAGE]);
+    toast.success('Started a new chat.');
+  };
+
+  const isExpanded = !isCompact && panelWidth >= clampPanelWidth(Math.min(
+    typeof window !== 'undefined' ? window.innerWidth - 64 : 780,
+    780
+  )) - 24;
+  const showStarterPrompts = messages.length === 1 && messages[0]?.id === 'welcome' && !loading;
 
   return (
     <>
@@ -177,138 +448,213 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
           variant="primary"
           initial={{ scale: 0, rotate: -45 }}
           animate={{ scale: 1, rotate: 0 }}
-          whileHover={{ scale: 1.1, y: -4 }}
-          whileTap={{ scale: 0.9 }}
+          whileHover={{ scale: 1.08, y: -3 }}
+          whileTap={{ scale: 0.94 }}
           onClick={() => setIsOpen(true)}
           aria-label="Open AI coding assistant"
           title="AI Coding Assistant"
-          className="assistant-chat-trigger fixed bottom-6 right-6 z-50 flex cursor-pointer items-center justify-center rounded-2xl border p-4 transition-all duration-200 group"
+          className="assistant-chat-trigger fixed bottom-6 right-6 z-50 flex cursor-pointer items-center justify-center rounded-2xl border p-3.5 transition-all duration-200 group"
         >
           <MessageSquare className="assistant-chat-icon h-5 w-5 transition-transform group-hover:rotate-6" strokeWidth={2.25} />
-          {/* Pulsing indicator */}
-          <span className="assistant-chat-indicator absolute right-0 top-0 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-[#050508] bg-green-400"></span>
+          <span className="assistant-chat-indicator absolute right-0 top-0 h-3 w-3 rounded-full border-2 bg-emerald-400" />
         </Button>
       )}
 
-      {/* Slide-out Chat Panel drawer */}
+      {/* Slide-out Resizable Chat Drawer */}
       <AnimatePresence>
         {user && isOpen && (
-          <motion.div
-            initial={{ opacity: 0, x: 400 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 400 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-            role="dialog"
-            aria-label="AI Coding Assistant"
-            className="fixed top-0 right-0 bottom-0 w-full sm:w-[450px] bg-[#070614]/95 border-l border-white/10 backdrop-blur-2xl z-50 flex flex-col justify-between shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden"
-          >
-            {/* Header */}
-            <div className="p-4 sm:p-5 bg-neutral-950/60 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 p-[1.5px] shadow-lg shadow-purple-500/20">
-                  <div className="w-full h-full rounded-xl bg-neutral-950 flex items-center justify-center">
-                    <Cpu className="w-4 h-4 text-purple-400 animate-pulse" />
-                  </div>
-                </div>
-                <div>
-                  <h3 className="font-bold text-white text-sm flex items-center gap-1.5 leading-none">
-                    AI Coding Assistant
-                    <CheckCircle className="w-3.5 h-3.5 text-green-400" />
-                  </h3>
-                  <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">v2.0 • Online</span>
-                </div>
-              </div>
+          <>
+            {isCompact && (
+              <motion.button
+                type="button"
+                aria-label="Close AI coding assistant backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsOpen(false)}
+                className="chatbot-backdrop"
+              />
+            )}
 
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  onClick={clearChat}
-                  className="text-[10px] text-gray-500 hover:text-red-400 transition-colors font-medium border border-white/5 bg-neutral-900/60 px-2 py-1 rounded cursor-pointer"
-                  title="Clear Chat History"
-                >
-                  Clear History
-                </Button>
-                <Button
-                  type="button"
-                  aria-label="Close AI coding assistant"
-                  onClick={() => setIsOpen(false)}
-                  className="p-1.5 rounded-lg border border-white/5 bg-neutral-900/60 hover:bg-neutral-800 text-gray-400 hover:text-white cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-
-            {/* Messages Scroll Area */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar bg-black/20">
-              {messages.map((msg) => (
+            <motion.aside
+              initial={{ opacity: 0, x: isCompact ? '100%' : panelWidth }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: isCompact ? '100%' : panelWidth }}
+              transition={{ type: 'spring', damping: 30, stiffness: 280 }}
+              role="dialog"
+              aria-label="AI Coding Assistant"
+              style={isCompact ? { width: '100vw' } : { width: `${panelWidth}px` }}
+              className={`chatbot-drawer ${isResizing ? 'chatbot-drawer-resizing' : ''}`}
+            >
+              {/* Left-edge Drag Resize Handle (Desktop / Tablet) */}
+              {!isCompact && (
                 <div
-                  key={msg.id}
-                  className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+                  role="separator"
+                  tabIndex={0}
+                  aria-orientation="vertical"
+                  aria-label="Drag to resize AI assistant width"
+                  aria-valuenow={panelWidth}
+                  aria-valuemin={MIN_PANEL_WIDTH}
+                  aria-valuemax={getMaxPanelWidth()}
+                  title="Drag to resize · Double-click to expand"
+                  onPointerDown={handleResizePointerDown}
+                  onDoubleClick={toggleExpandedWidth}
+                  onKeyDown={handleResizeKeyDown}
+                  className={`chatbot-resize-handle ${isResizing ? 'chatbot-resize-handle-active' : ''}`}
                 >
-                  {/* Speaker Label */}
-                  <span className="text-[9px] font-mono text-slate-600 mb-1 uppercase tracking-wider px-1">
-                    {msg.role === 'user' ? 'You' : 'Assistant'}
+                  <span className="chatbot-resize-grip" aria-hidden="true">
+                    <GripVertical className="h-3.5 w-3.5" />
                   </span>
-
-                  {/* Bubble Container */}
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed border ${
-                      msg.role === 'user'
-                        ? 'bg-purple-950/20 border-purple-500/20 text-purple-200'
-                        : 'bg-neutral-900/60 border-white/5 text-gray-300'
-                    }`}
-                  >
-                    {msg.role === 'user' ? (
-                      <p className="whitespace-pre-wrap">{msg.content}</p>
-                    ) : (
-                      <div className="prose prose-invert prose-xs text-left">
-                        <ReactMarkdown>{msg.content}</ReactMarkdown>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-
-              {/* Typing indicator bubble */}
-              {loading && (
-                <div className="flex flex-col items-start animate-pulse">
-                  <span className="text-[9px] font-mono text-slate-600 mb-1 uppercase tracking-wider">Assistant</span>
-                  <div className="bg-neutral-900/60 border border-white/5 rounded-2xl px-4 py-3 text-sm text-gray-500 flex items-center gap-1.5">
-                    <Terminal className="w-3.5 h-3.5 text-purple-400 animate-spin" />
-                    <span>Analyzing system configurations...</span>
-                  </div>
                 </div>
               )}
 
-              <div ref={messagesEndRef} />
-            </div>
+              {/* Header */}
+              <header className="chatbot-header">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="chatbot-avatar-badge">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="chatbot-title truncate">AI Assistant</h3>
+                    <div className="chatbot-subtitle">
+                      <span className="chatbot-status-dot" aria-hidden="true" />
+                      <span>Ready to help</span>
+                    </div>
+                  </div>
+                </div>
 
-            {/* Input Form Footer */}
-            <form onSubmit={handleSend} className="p-4 bg-neutral-950/60 border-t border-white/10 flex items-center gap-2">
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about tech stacks, Express APIs, Docker, schemas..."
-                aria-label="Message AI coding assistant"
-                className="flex-1 px-4 py-3 outline-none text-xs rounded-xl border border-white/10 bg-black/40 text-white focus:bg-black focus:border-purple-500/50 transition-all shadow-inner"
-                disabled={loading}
-              />
-              <Button
-                type="submit"
-                aria-label="Send message"
-                disabled={input.trim() === '' || loading}
-                className={`p-3 rounded-xl flex items-center justify-center transition-all ${
-                  input.trim() !== '' && !loading
-                    ? 'bg-purple-600 hover:bg-purple-700 text-white shadow-lg cursor-pointer'
-                    : 'bg-neutral-900 text-gray-600 border border-white/5 cursor-not-allowed'
-                }`}
-              >
-                <Send className="w-4.5 h-4.5" />
-              </Button>
-            </form>
-          </motion.div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {!isCompact && (
+                    <button
+                      type="button"
+                      onClick={toggleExpandedWidth}
+                      aria-label={isExpanded ? 'Restore default width' : 'Expand assistant width'}
+                      title={isExpanded ? 'Restore width' : 'Expand width'}
+                      className="chatbot-icon-btn"
+                    >
+                      {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={clearChat}
+                    aria-label="New chat"
+                    title="New chat"
+                    className="chatbot-icon-btn"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    aria-label="Close AI coding assistant"
+                    title="Close (Esc)"
+                    className="chatbot-icon-btn"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </header>
+
+              {/* Messages Scroll Area */}
+              <div className="chatbot-messages custom-scrollbar">
+                {messages.map((msg) => {
+                  const isUser = msg.role === 'user';
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`chatbot-message-row ${isUser ? 'chatbot-message-row-user' : 'chatbot-message-row-assistant'}`}
+                    >
+                      {isUser ? (
+                        <div className="chatbot-user-bubble">
+                          <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                        </div>
+                      ) : (
+                        <div className={`chatbot-assistant-block ${msg.isError ? 'chatbot-assistant-block-error' : ''}`}>
+                          <div className="chatbot-assistant-meta">
+                            <span className="chatbot-meta-label">Nexora AI</span>
+                            {msg.id !== 'welcome' && !msg.isError && (
+                              <CopyIconButton text={msg.content} label="Copy response" className="chatbot-msg-copy" />
+                            )}
+                          </div>
+                          <div className="chatbot-markdown">
+                            <ReactMarkdown components={markdownComponents}>
+                              {msg.content}
+                            </ReactMarkdown>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {showStarterPrompts && (
+                  <div className="chatbot-starters">
+                    <span className="chatbot-starters-label">Try asking</span>
+                    <div className="flex flex-wrap gap-2">
+                      {STARTER_PROMPTS.map((promptText) => (
+                        <button
+                          key={promptText}
+                          type="button"
+                          onClick={() => sendMessage(promptText)}
+                          className="chatbot-starter-chip"
+                        >
+                          {promptText}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {loading && (
+                  <div className="chatbot-message-row chatbot-message-row-assistant">
+                    <div className="chatbot-assistant-block">
+                      <div className="chatbot-assistant-meta">
+                        <span className="chatbot-meta-label">Nexora AI</span>
+                      </div>
+                      <div className="chatbot-thinking">
+                        <span className="chatbot-thinking-dot" />
+                        <span className="chatbot-thinking-dot" />
+                        <span className="chatbot-thinking-dot" />
+                        <span className="ml-1.5 text-xs">Thinking…</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* Composer Footer */}
+              <form onSubmit={handleSend} className="chatbot-composer-wrap">
+                <div className="chatbot-composer">
+                  <textarea
+                    ref={textareaRef}
+                    rows={1}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleComposerKeyDown}
+                    placeholder="Ask about code, APIs, schemas, or architecture…"
+                    aria-label="Message AI coding assistant"
+                    disabled={loading}
+                    className="chatbot-textarea"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Send message"
+                    disabled={input.trim() === '' || loading}
+                    className="chatbot-send-btn"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </div>
+                <p className="chatbot-composer-hint">
+                  Enter to send · Shift+Enter for new line
+                  {!isCompact && ' · Drag left edge to resize'}
+                </p>
+              </form>
+            </motion.aside>
+          </>
         )}
       </AnimatePresence>
     </>
