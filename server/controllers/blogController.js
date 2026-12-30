@@ -1,5 +1,5 @@
 import { clerkClient, getAuth } from "@clerk/express";
-import { dbHelper } from "../services/dbHelper.js";
+import { dbHelper, ensureDbReady } from "../services/dbHelper.js";
 import { chatModel, createChatCompletion } from "../configs/openai.js";
 import { consumeAiUsage } from "../middlewares/aiUsage.js";
 
@@ -361,6 +361,7 @@ export const getAdminStats = async (req, res) => {
       return res.status(403).json({ success: false, message: "Unauthorized. Admin panel is restricted." });
     }
 
+    await ensureDbReady();
     const stats = await dbHelper.stats.getAdminStats();
     const comments = await dbHelper.stats.getAllCommentsGlobal();
     const categories = await dbHelper.categories.getAll();

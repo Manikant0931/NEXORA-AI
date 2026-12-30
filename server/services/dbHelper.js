@@ -252,11 +252,24 @@ export const initDb = async () => {
   }
 };
 
-// Start initialization immediately
+// Start initialization immediately and allow retries after transient failures
 if (!isProduction) {
   loadJsonDb();
 }
-export const dbInitPromise = initDb();
+let activeInitPromise = initDb();
+export const dbInitPromise = activeInitPromise;
+
+export const ensureDbReady = async () => {
+  if (usePostgres) return;
+  if (!activeInitPromise) {
+    activeInitPromise = initDb();
+  }
+  await activeInitPromise;
+  if (!usePostgres) {
+    // Allow a future request to retry connecting after a cold-start failure
+    activeInitPromise = null;
+  }
+};
 
 export const requirePersistentDatabase = () => {
   if (!usePostgres) {

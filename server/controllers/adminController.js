@@ -1,6 +1,6 @@
 import { clerkClient, getAuth } from '@clerk/express';
 import sql from '../configs/db.js';
-import { dbInitPromise, requirePersistentDatabase } from '../services/dbHelper.js';
+import { ensureDbReady, requirePersistentDatabase } from '../services/dbHelper.js';
 
 const getPrimaryVerifiedEmail = (user) => {
   const addresses = Array.isArray(user?.emailAddresses) ? user.emailAddresses : [];
@@ -62,7 +62,7 @@ export const getUsersAndActivity = async (req, res) => {
       });
     });
 
-    await dbInitPromise;
+    await ensureDbReady();
     requirePersistentDatabase();
 
     const [

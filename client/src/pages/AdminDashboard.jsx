@@ -84,8 +84,15 @@ const AdminDashboard = () => {
       }
     } catch (err) {
       logApiFailure('Admin dashboard request failed:', err);
-      toast.error('Unauthorized access. Admin role required.');
-      navigate('/ai/blogs');
+      const status = err.response?.status;
+      if (status === 401 || status === 403) {
+        toast.error('Unauthorized access. Admin role required.');
+        navigate('/ai/blogs');
+      } else {
+        toast.error(
+          err.response?.data?.message || 'Admin dashboard is temporarily unavailable. Please retry.'
+        );
+      }
     } finally {
       setLoading(false);
     }
