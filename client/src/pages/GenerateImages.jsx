@@ -1,6 +1,7 @@
 
 import Button from '../components/ui/Button';
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Image, Sparkles, Download, History, RefreshCw, Trash2, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -10,6 +11,7 @@ import { useAuth } from '@clerk/clerk-react';
 
 const GenerateImages = () => {
   const { getToken } = useAuth();
+  const location = useLocation();
   
   const styles = [
     { name: 'Realistic', value: 'Photorealistic, cinematic lighting' },
@@ -20,7 +22,7 @@ const GenerateImages = () => {
   ];
 
   const [selectedStyle, setSelectedStyle] = useState(styles[0]);
-  const [imagePrompt, setImagePrompt] = useState('');
+  const [imagePrompt, setImagePrompt] = useState(location.state?.prompt || '');
   const [loading, setLoading] = useState(false);
   const [generatedImage, setGeneratedImage] = useState(null);
   const [history, setHistory] = useState([]);

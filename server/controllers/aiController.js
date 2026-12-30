@@ -1,4 +1,4 @@
-import { clerkClient } from "@clerk/express";
+import { clerkClient, getAuth } from "@clerk/express";
 import { 
   openai, 
   chatModel, 
@@ -416,6 +416,156 @@ export const generateImage = async (req, res) => {
     });
   } catch (error) {
     return respondWithAiError(res, error, "generateImage");
+  }
+};
+
+// ==========================================
+// COMMUNITY CREATIONS GALLERY CONTROLLERS
+// ==========================================
+export const getCommunityCreations = async (req, res) => {
+  try {
+    let viewerId = null;
+    try {
+      viewerId = getAuth(req)?.userId || null;
+    } catch {
+      viewerId = null;
+    }
+
+    const scope = req.query.scope === 'mine' ? 'mine' : 'all';
+    const sort = req.query.sort === 'popular' ? 'popular' : 'newest';
+    const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const searchPattern = rawQuery ? `%${rawQuery}%` : null;
+
+    if (scope === 'mine' && !viewerId) {
+      return res.json({ success: true, creations: [] });
+    }
+
+    await dbInitPromise;
+    requirePersistentDatabase();
+
+    const rows = scope === 'mine'
+      ? await sql`
+          SELECT
+            c.id,
+            c.prompt,
+            c.content,
+            c.type,
+            c.created_at,
+            (c.user_id = ${viewerId}) AS is_mine,
+            COUNT(cl.user_id)::int AS likes_count,
+            BOOL_OR(cl.user_id = ${viewerId}) AS liked_by_me
+          FROM creations c
+          LEFT JOIN creation_likes cl ON cl.creation_id = c.id
+          WHERE c.type = 'image'
+            AND c.user_id = ${viewerId}
+            AND (${searchPattern}::text IS NULL OR c.prompt ILIKE ${searchPattern})
+          GROUP BY c.id
+          ORDER BY
+            CASE WHEN ${sort}::text = 'popular' THEN COUNT(cl.user_id)::int ELSE 0 END DESC,
+            c.created_at DESC
+          LIMIT 60
+        `
+      : await sql`
+          SELECT
+            c.id,
+            c.prompt,
+            c.content,
+            c.type,
+            c.created_at,
+            COALESCE(c.user_id = ${viewerId}::text, FALSE) AS is_mine,
+            COUNT(cl.user_id)::int AS likes_count,
+            COALESCE(BOOL_OR(cl.user_id = ${viewerId}::text), FALSE) AS liked_by_me
+          FROM creations c
+          LEFT JOIN creation_likes cl ON cl.creation_id = c.id
+          WHERE c.type = 'image'
+            AND (${searchPattern}::text IS NULL OR c.prompt ILIKE ${searchPattern})
+          GROUP BY c.id
+          ORDER BY
+            CASE WHEN ${sort}::text = 'popular' THEN COUNT(cl.user_id)::int ELSE 0 END DESC,
+            c.created_at DESC
+          LIMIT 60
+        `;
+
+    return res.json({
+      success: true,
+      creations: rows.map((row) => ({
+        id: row.id,
+        prompt: row.prompt,
+        content: row.content,
+        type: row.type,
+        created_at: row.created_at,
+        likesCount: Number(row.likes_count || 0),
+        likedByMe: Boolean(row.liked_by_me),
+        isMine: Boolean(row.is_mine)
+      }))
+    });
+  } catch (error) {
+    console.error("getCommunityCreations failed:", error?.status ? `HTTP ${error.status}` : '', error?.code || error?.name || "UNKNOWN_ERROR");
+    return res.status(503).json({
+      success: false,
+      message: "Community creations are temporarily unavailable."
+    });
+  }
+};
+
+export const toggleCreationLike = async (req, res) => {
+  try {
+    const { userId } = req;
+    const creationId = Number(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Please sign in to like creations." });
+    }
+    if (!Number.isInteger(creationId) || creationId <= 0) {
+      return res.status(400).json({ success: false, message: "Invalid creation ID." });
+    }
+
+    await dbInitPromise;
+    requirePersistentDatabase();
+
+    const [exists] = await sql`SELECT id FROM creations WHERE id = ${creationId} AND type = 'image'`;
+    if (!exists) {
+      return res.status(404).json({ success: false, message: "Creation not found." });
+    }
+
+    const [existingLike] = await sql`
+      SELECT 1 FROM creation_likes
+      WHERE creation_id = ${creationId} AND user_id = ${userId}
+    `;
+
+    let liked;
+    if (existingLike) {
+      await sql`
+        DELETE FROM creation_likes
+        WHERE creation_id = ${creationId} AND user_id = ${userId}
+      `;
+      liked = false;
+    } else {
+      await sql`
+        INSERT INTO creation_likes (creation_id, user_id)
+        VALUES (${creationId}, ${userId})
+        ON CONFLICT (creation_id, user_id) DO NOTHING
+      `;
+      liked = true;
+    }
+
+    const [summary] = await sql`
+      SELECT COUNT(*)::int AS likes_count
+      FROM creation_likes
+      WHERE creation_id = ${creationId}
+    `;
+
+    return res.json({
+      success: true,
+      liked,
+      likesCount: Number(summary?.likes_count || 0)
+    });
+  } catch (error) {
+    console.error("toggleCreationLike failed:", error?.status ? `HTTP ${error.status}` : '', error?.code || error?.name || "UNKNOWN_ERROR");
+    return res.status(503).json({
+      success: false,
+      message: "Could not update like right now."
+    });
   }
 };
 

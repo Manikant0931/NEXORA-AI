@@ -7,6 +7,8 @@ import {
   generatePlan, 
   generateWorkflow,
   generateImage,
+  getCommunityCreations,
+  toggleCreationLike,
   getDashboardOverview,
   removeBackground,
   reviewResume,
@@ -18,6 +20,8 @@ import {
 const aiRouter = express.Router();
 
 aiRouter.get('/dashboard', auth, getDashboardOverview);
+aiRouter.get('/community', getCommunityCreations);
+aiRouter.post('/community/:id/like', auth, toggleCreationLike);
 aiRouter.post('/generate-article', auth, aiRateLimiter, generateArticle);
 aiRouter.post('/generate-plan', auth, aiRateLimiter, generatePlan);
 aiRouter.post('/generate-workflow', auth, aiRateLimiter, generateWorkflow);

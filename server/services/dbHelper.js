@@ -105,6 +105,15 @@ export const initDb = async () => {
     `;
 
     await sql`
+      CREATE TABLE IF NOT EXISTS creation_likes (
+        creation_id INT NOT NULL REFERENCES creations(id) ON DELETE CASCADE,
+        user_id VARCHAR(255) NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (creation_id, user_id)
+      );
+    `;
+
+    await sql`
       CREATE TABLE IF NOT EXISTS blog_categories (
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) UNIQUE NOT NULL
