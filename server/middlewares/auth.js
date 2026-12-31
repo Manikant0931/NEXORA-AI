@@ -19,6 +19,16 @@ export const auth = async (req, res, next) => {
       : false;
     const user = await clerkClient.users.getUser(userId);
     const privateMetadata = user.privateMetadata || {};
+    if (privateMetadata.banned === true) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been suspended. Contact support."
+      });
+    }
+
+    const emailList = Array.isArray(user.emailAddresses) ? user.emailAddresses : [];
+    const primaryEmail = emailList.find((e) => e.id === user.primaryEmailAddressId) || emailList[0];
+
     const paidUntil = new Date(privateMetadata.nexoraPaidUntil || 0);
     const hasActiveNexoraPlan = (
       ["professional", "executive"].includes(privateMetadata.nexoraPaidPlan) &&
@@ -42,6 +52,12 @@ export const auth = async (req, res, next) => {
     }
 
     req.userId = userId;
+    req.userEmail = primaryEmail?.emailAddress || "";
+    req.userName =
+      [user.firstName, user.lastName].filter(Boolean).join(" ").trim() ||
+      user.username ||
+      primaryEmail?.emailAddress ||
+      "User";
     req.free_usage = hasPremiumPlan ? 0 : freeUsage;
     req.plan = hasPremiumPlan ? "premium" : "free";
     req.paid_plan = hasActiveNexoraPlan ? privateMetadata.nexoraPaidPlan : null;

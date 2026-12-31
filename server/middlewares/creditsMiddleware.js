@@ -1,5 +1,6 @@
 import sql from "../configs/db.js";
 import { ensureDbReady, requirePersistentDatabase } from "../services/dbHelper.js";
+import { logUserActivity, resolveModuleFromPath } from "../services/activityLogger.js";
 
 export const DEFAULT_STARTER_CREDITS = 10;
 
@@ -65,6 +66,15 @@ export const createRequireCredits = (
 
       if (!rows[0]) {
         res.set("X-Credits-Remaining", "0");
+        logUserActivity({
+          userId,
+          userEmail: req.userEmail,
+          userName: req.userName,
+          module: resolveModuleFromPath(req.originalUrl || req.path),
+          action: "Blocked due to insufficient credits",
+          metadata: { requiredCredits: cost },
+          status: "failed"
+        });
         return res.status(402).json({
           success: false,
           error: "Insufficient credits",

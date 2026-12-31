@@ -2,6 +2,8 @@ import { clerkClient, getAuth } from "@clerk/express";
 import { dbHelper, ensureDbReady } from "../services/dbHelper.js";
 import { chatModel, createChatCompletion } from "../configs/openai.js";
 import { consumeAiUsage } from "../middlewares/aiUsage.js";
+import { isClerkUserAdmin } from "../middlewares/requireAdmin.js";
+import { logUserActivity } from "../services/activityLogger.js";
 
 const respondWithError = (res, error, action) => {
   const isAiConfigurationError = error?.code === 'AI_NOT_CONFIGURED';
@@ -29,15 +31,7 @@ const getOptionalUserId = (req) => {
 const checkIsAdmin = async (userId) => {
   try {
     const user = await clerkClient.users.getUser(userId);
-    if (user.publicMetadata?.role !== 'admin') return false;
-    const ownerEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    if (!ownerEmail) return true;
-    const addresses = Array.isArray(user.emailAddresses) ? user.emailAddresses : [];
-    const primary = addresses.find((entry) => entry.id === user.primaryEmailAddressId) || addresses[0];
-    return (
-      primary?.verification?.status === 'verified' &&
-      primary.emailAddress?.trim().toLowerCase() === ownerEmail
-    );
+    return isClerkUserAdmin(user);
   } catch (err) {
     console.warn("Could not verify admin role from Clerk:", err?.code || err?.name || 'UNKNOWN_ERROR');
   }
@@ -146,6 +140,15 @@ export const createBlog = async (req, res) => {
       author_id: userId,
       author_name: author.name,
       author_image: author.image
+    });
+
+    logUserActivity({
+      userId,
+      userName: author.name,
+      module: "blog",
+      action: `Published blog: ${String(title).slice(0, 80)}`,
+      metadata: { category, resourceId: newBlog?.id || null },
+      status: "success"
     });
 
     res.json({ success: true, blog: newBlog, message: "Blog posted successfully!" });
@@ -279,6 +282,15 @@ export const addComment = async (req, res) => {
       author_name: author.name,
       author_image: author.image,
       content
+    });
+
+    logUserActivity({
+      userId,
+      userName: author.name,
+      module: "comment",
+      action: `Commented on blog #${id}`,
+      metadata: { blogId: id, commentPreview: content.trim().slice(0, 140), resourceId: newComment?.id || null },
+      status: "success"
     });
 
     res.json({ success: true, comment: newComment });

@@ -169,6 +169,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
   const location = useLocation();
   const isCompact = useIsCompactViewport();
   const isFlowchartRoute = location.pathname === '/ai/flowchart';
+  const isAdminRoute = location.pathname === '/ai/admin-dashboard';
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -599,8 +600,8 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
 
   return (
     <>
-      {/* Global Floating Button - Show only if logged in and panel closed */}
-      {user && !isOpen && (
+      {/* Global Floating Button - Show only if logged in, panel closed, and not on Admin Panel */}
+      {user && !isOpen && !isAdminRoute && (
         <Button
           as={motion.button}
           variant="primary"

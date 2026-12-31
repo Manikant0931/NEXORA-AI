@@ -1,4 +1,5 @@
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { logUserActivity, resolveModuleFromPath } from "../services/activityLogger.js";
 
 const RATE_LIMIT_MESSAGE = "Rate limit exceeded. Please try again shortly.";
 
@@ -19,6 +20,17 @@ export const createUserRateLimiter = ({
         : Math.ceil(windowMs / 1000);
 
       res.setHeader("Retry-After", String(retryAfterSeconds));
+      if (req.userId) {
+        logUserActivity({
+          userId: req.userId,
+          userEmail: req.userEmail,
+          userName: req.userName,
+          module: resolveModuleFromPath(req.originalUrl || req.path),
+          action: `Rate limit exceeded on ${req.path || req.originalUrl}`,
+          metadata: { limit, retryAfterSeconds, method: req.method },
+          status: "rate_limited"
+        });
+      }
       return res.status(429).json({
         success: false,
         error: RATE_LIMIT_MESSAGE,

@@ -13,6 +13,8 @@ import {
 import { consumeAiUsage } from "../middlewares/aiUsage.js";
 import { generateValidatedWorkflow, streamChatCompletion } from "../services/aiService.js";
 import { deriveWorkflowTitle, saveWorkflowRecord } from "./workflowController.js";
+import { logUserActivity, saveChatMessage } from "../services/activityLogger.js";
+import { CREDIT_COSTS } from "../middlewares/creditsMiddleware.js";
 import { createRequire } from "module";
 
 const initSseResponse = (res) => {
@@ -482,6 +484,22 @@ export const createWorkflow = async (req, res) => {
       }
 
       if (!result.success) {
+        logUserActivity({
+          userId,
+          userEmail: req.userEmail,
+          userName: req.userName,
+          module: "codeflow",
+          action: `CodeFlow failed: ${cleanPrompt.slice(0, 80)}`,
+          metadata: {
+            prompt: cleanPrompt.slice(0, 200),
+            provider: result.meta?.provider || "none",
+            retries: result.meta?.retries ?? 0,
+            latencyMs: result.meta?.durationMs ?? 0,
+            creditsUsed: CREDIT_COSTS.workflow,
+            error: result.error
+          },
+          status: "failed"
+        });
         sendSseEvent(res, {
           type: "error",
           statusCode: result.statusCode,
@@ -506,6 +524,23 @@ export const createWorkflow = async (req, res) => {
         version: 1
       });
 
+      logUserActivity({
+        userId,
+        userEmail: req.userEmail,
+        userName: req.userName,
+        module: "codeflow",
+        action: `Generated CodeFlow: ${saved?.title || cleanPrompt.slice(0, 80)}`,
+        metadata: {
+          prompt: cleanPrompt.slice(0, 200),
+          provider: result.meta?.provider || "none",
+          retries: result.meta?.retries ?? 0,
+          latencyMs: result.meta?.durationMs ?? 0,
+          creditsUsed: CREDIT_COSTS.workflow,
+          resourceId: saved?.id || null
+        },
+        status: "success"
+      });
+
       sendSseEvent(res, {
         type: "done",
         id: saved?.id,
@@ -528,6 +563,22 @@ export const createWorkflow = async (req, res) => {
     res.set('X-AI-Retries', String(result.meta?.retries ?? 0));
 
     if (!result.success) {
+      logUserActivity({
+        userId,
+        userEmail: req.userEmail,
+        userName: req.userName,
+        module: "codeflow",
+        action: `CodeFlow failed: ${cleanPrompt.slice(0, 80)}`,
+        metadata: {
+          prompt: cleanPrompt.slice(0, 200),
+          provider: result.meta?.provider || "none",
+          retries: result.meta?.retries ?? 0,
+          latencyMs: result.meta?.durationMs ?? 0,
+          creditsUsed: CREDIT_COSTS.workflow,
+          error: result.error
+        },
+        status: "failed"
+      });
       return res.status(result.statusCode).json({
         success: false,
         error: result.error,
@@ -542,6 +593,23 @@ export const createWorkflow = async (req, res) => {
       prompt: cleanPrompt,
       workflowData: result.data,
       version: 1
+    });
+
+    logUserActivity({
+      userId,
+      userEmail: req.userEmail,
+      userName: req.userName,
+      module: "codeflow",
+      action: `Generated CodeFlow: ${saved?.title || cleanPrompt.slice(0, 80)}`,
+      metadata: {
+        prompt: cleanPrompt.slice(0, 200),
+        provider: result.meta?.provider || "none",
+        retries: result.meta?.retries ?? 0,
+        latencyMs: result.meta?.durationMs ?? 0,
+        creditsUsed: CREDIT_COSTS.workflow,
+        resourceId: saved?.id || null
+      },
+      status: "success"
     });
 
     return res.status(200).json({
@@ -772,6 +840,20 @@ export const generateImage = async (req, res) => {
 
     await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${imageUrl}, 'image')`;
 
+    logUserActivity({
+      userId,
+      userEmail: req.userEmail,
+      userName: req.userName,
+      module: "image_gen",
+      action: `Generated image: ${prompt.trim().slice(0, 80)}`,
+      metadata: {
+        prompt: prompt.trim().slice(0, 200),
+        style: style || "None",
+        creditsUsed: CREDIT_COSTS.image
+      },
+      status: "success"
+    });
+
     return res.json({
       success: true,
       imageUrl: imageUrl
@@ -950,6 +1032,19 @@ export const removeBackground = async (req, res) => {
     if (!await consumeAiUsage(req, res)) return;
 
     // Mirror image data back to be rendered interactively on high fidelity client canvas chroma mask
+    logUserActivity({
+      userId: req.userId,
+      userEmail: req.userEmail,
+      userName: req.userName,
+      module: "bg_remove",
+      action: "Processed background removal",
+      metadata: {
+        creditsUsed: CREDIT_COSTS.removeBackground,
+        hasFileUpload: Boolean(req.file)
+      },
+      status: "success"
+    });
+
     res.json({
       success: true,
       processedImage: base64Image
@@ -1052,6 +1147,19 @@ Produce a single valid JSON object (no markdown code fences, no text outside JSO
         parsedData.atsScore = Math.min(100, Math.max(0, numericScore));
       }
     }
+
+    logUserActivity({
+      userId: req.userId,
+      userEmail: req.userEmail,
+      userName: req.userName,
+      module: "resume_review",
+      action: `Reviewed resume${typeof jobDescription === "string" && jobDescription.trim() ? `: ${jobDescription.trim().slice(0, 60)}` : ""}`,
+      metadata: {
+        atsScore: parsedData.atsScore ?? null,
+        creditsUsed: CREDIT_COSTS.resume
+      },
+      status: "success"
+    });
 
     return res.json({
       success: true,
@@ -1385,6 +1493,19 @@ Formatting rules:
       }
     });
 
+    logUserActivity({
+      userId: req.userId,
+      userEmail: req.userEmail,
+      userName: req.userName,
+      module: "resume_builder",
+      action: `Built resume PDF for ${name.trim().slice(0, 60)}`,
+      metadata: {
+        targetRole: targetTitle,
+        creditsUsed: CREDIT_COSTS.resume
+      },
+      status: "success"
+    });
+
     return res.json({
       success: true,
       markdownResume,
@@ -1436,6 +1557,7 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
 
     // Allow explicit non-streaming fallback when caller requests stream: false
     if (stream === false || req.query?.stream === 'false') {
+      const chatStart = Date.now();
       const response = await createChatCompletion({
         model: chatModel,
         messages: messages,
@@ -1447,6 +1569,31 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
         throw new Error('AI provider returned an empty response.');
       }
 
+      const savedChat = await saveChatMessage({
+        userId: req.userId,
+        userEmail: req.userEmail,
+        userName: req.userName,
+        prompt: message.trim(),
+        response: responseText,
+        provider: chatModel
+      });
+
+      logUserActivity({
+        userId: req.userId,
+        userEmail: req.userEmail,
+        userName: req.userName,
+        module: "chat",
+        action: `Sent AI Chat prompt: ${message.trim().slice(0, 80)}`,
+        metadata: {
+          prompt: message.trim().slice(0, 200),
+          provider: chatModel,
+          latencyMs: Date.now() - chatStart,
+          creditsUsed: CREDIT_COSTS.chat,
+          resourceId: savedChat?.id || null
+        },
+        status: "success"
+      });
+
       return res.json({
         success: true,
         response: responseText
@@ -1457,8 +1604,9 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
     const disconnect = attachDisconnectAbort(req, res);
     abortController = disconnect.abortController;
     disconnectCleanup = disconnect.cleanup;
+    const chatStreamStart = Date.now();
 
-    const { provider } = await streamChatCompletion(messages, {
+    const { provider, fullText } = await streamChatCompletion(messages, {
       temperature: 0.5,
       signal: abortController.signal,
       onChunk: (content) => {
@@ -1467,10 +1615,47 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
     });
 
     if (!abortController.signal.aborted) {
+      const savedChat = await saveChatMessage({
+        userId: req.userId,
+        userEmail: req.userEmail,
+        userName: req.userName,
+        prompt: message.trim(),
+        response: fullText,
+        provider
+      });
+
+      logUserActivity({
+        userId: req.userId,
+        userEmail: req.userEmail,
+        userName: req.userName,
+        module: "chat",
+        action: `Sent AI Chat prompt: ${message.trim().slice(0, 80)}`,
+        metadata: {
+          prompt: message.trim().slice(0, 200),
+          provider,
+          latencyMs: Date.now() - chatStreamStart,
+          creditsUsed: CREDIT_COSTS.chat,
+          resourceId: savedChat?.id || null
+        },
+        status: "success"
+      });
+
       sendSseEvent(res, { type: "done", provider });
     }
     return res.end();
   } catch (error) {
+    logUserActivity({
+      userId: req.userId,
+      userEmail: req.userEmail,
+      userName: req.userName,
+      module: "chat",
+      action: "AI Chat request failed",
+      metadata: {
+        error: error?.code || error?.name || "UNKNOWN_ERROR",
+        creditsUsed: CREDIT_COSTS.chat
+      },
+      status: "failed"
+    });
     if (res.headersSent) {
       if (!abortController?.signal?.aborted && error?.name !== "AbortError") {
         const isConfigError = error?.code === 'AI_NOT_CONFIGURED';

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import sql from '../configs/db.js';
 import { initWorkflowsTable } from '../db/initWorkflowsTable.js';
 import { initCreditsTables } from '../db/initCreditsTables.js';
+import { initAdminTables } from '../db/initAdminTables.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -241,6 +242,7 @@ export const initDb = async () => {
 
     await initWorkflowsTable();
     await initCreditsTables();
+    await initAdminTables();
 
     // Seed default categories
     const countCats = await sql`SELECT count(*) FROM blog_categories`;

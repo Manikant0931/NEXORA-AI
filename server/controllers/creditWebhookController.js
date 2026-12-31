@@ -2,6 +2,7 @@ import sql from "../configs/db.js";
 import { ensureDbReady, requirePersistentDatabase } from "../services/dbHelper.js";
 import { verifyWebhookSignature } from "../services/paymentUtils.js";
 import { DEFAULT_STARTER_CREDITS } from "../middlewares/creditsMiddleware.js";
+import { logUserActivity } from "../services/activityLogger.js";
 
 const executeQuery = (text, params, queryFn) => {
   if (queryFn) return queryFn(text, params);
@@ -124,6 +125,19 @@ export const createRazorpayCreditWebhookHandler = ({
         status: "already_processed"
       });
     }
+
+    logUserActivity({
+      userId: cleanUserId,
+      module: "payment",
+      action: `Razorpay payment captured (+${creditsToAdd} credits)`,
+      metadata: {
+        paymentId: cleanPaymentId,
+        creditsAdded: creditsToAdd,
+        newBalance: Number(row.new_balance),
+        amountPaise: Number(paymentEntity?.amount || 0)
+      },
+      status: "success"
+    });
 
     return res.status(200).json({
       success: true,
