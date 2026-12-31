@@ -6,7 +6,9 @@ import aiRouter from './routes/aiRoutes.js';
 import blogRouter from './routes/blogRoutes.js';
 import paymentRouter from './routes/paymentRoutes.js';
 import adminRouter from './routes/adminRoutes.js';
+import workflowRouter from './routes/workflowRoutes.js';
 import { handleRazorpayWebhook } from './controllers/paymentController.js';
+import { handleRazorpayCreditWebhook } from './controllers/creditWebhookController.js';
 import {
   handleChat,
   generateImage,
@@ -18,6 +20,8 @@ import {
 } from './controllers/aiController.js';
 import { auth } from './middlewares/auth.js';
 import { aiRateLimiter } from './middlewares/aiRateLimit.js';
+import { heavyAiRateLimiter, chatResumeRateLimiter } from './middlewares/rateLimiter.js';
+import { CREDIT_COSTS, getCredits, requireCredits } from './middlewares/creditsMiddleware.js';
 import { upload } from './middlewares/upload.js';
 import sql from './configs/db.js';
 import { ensureDbReady, requirePersistentDatabase } from './services/dbHelper.js';
@@ -50,8 +54,9 @@ app.use(cors({
   credentials: true
 }));
 
-// Razorpay webhook MUST stay before express.json() to preserve the raw body
+// Razorpay webhooks MUST stay before express.json() to preserve the raw body
 app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), handleRazorpayWebhook);
+app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json' }), handleRazorpayCreditWebhook);
 
 app.use(express.json({ limit: "4mb" }));
 app.use(express.urlencoded({ limit: "4mb", extended: true }));
@@ -81,22 +86,26 @@ app.get("/", (req, res) => {
   });
 });
 
-// Workflow generation alias kept for clients that use the top-level API path.
-app.post('/api/generate/workflow', auth, aiRateLimiter, createWorkflow);
+// Credits balance endpoint
+app.get('/api/credits', auth, getCredits);
 
-// Direct routes as aliases for production compatibility
-app.post('/api/chat', auth, aiRateLimiter, handleChat);
-app.post('/api/generate-image', auth, aiRateLimiter, generateImage);
-app.post('/api/remove-background', auth, aiRateLimiter, upload.single('image'), removeBackground);
-app.post('/api/review-resume', auth, aiRateLimiter, upload.single('file'), reviewResume);
+// Heavy AI routes (5 req/min per user, 2 credits each)
+app.post('/api/generate/workflow', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.workflow), createWorkflow);
+app.post('/api/generate-image', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.image), generateImage);
+app.post('/api/remove-background', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.removeBackground), upload.single('image'), removeBackground);
+
+// Chat & Resume routes (15 req/min per user, 1 credit each)
+app.post('/api/chat', auth, chatResumeRateLimiter, requireCredits(CREDIT_COSTS.chat), handleChat);
+app.post('/api/review-resume', auth, chatResumeRateLimiter, requireCredits(CREDIT_COSTS.resume), upload.single('file'), reviewResume);
 app.post('/api/modify-resume', auth, aiRateLimiter, modifyResume);
-app.post('/api/generate-resume', auth, aiRateLimiter, generateResume);
+app.post('/api/generate-resume', auth, chatResumeRateLimiter, requireCredits(CREDIT_COSTS.resume), generateResume);
 
 // Modular routers
 app.use('/api/ai', aiRouter);
 app.use('/api/blogs', blogRouter);
 app.use('/api/payments', paymentRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/workflows', workflowRouter);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found." });
@@ -139,7 +148,7 @@ app.use(serverErrorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
   const server = app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });

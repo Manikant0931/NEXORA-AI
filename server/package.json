@@ -6,7 +6,8 @@
   "scripts": {
     "server": "nodemon server.js",
     "start": "node server.js",
-    "test": "node --test"
+    "test": "vitest run",
+    "test:unit": "node --test tests/aiLimits.test.js tests/aiService.test.js tests/authMiddleware.test.js tests/blogTitles.test.js tests/databaseReadiness.test.js tests/guardrails.test.js tests/paymentUtils.test.js tests/workflowCrud.test.js tests/workflowValidation.test.js"
   },
   "keywords": [],
   "author": "",
@@ -28,9 +29,12 @@
     "openai": "^6.15.0",
     "pdf-parse": "^2.4.5",
     "pdfkit": "^0.18.0",
-    "razorpay": "^2.9.9"
+    "razorpay": "^2.9.9",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.11"
+    "nodemon": "^3.1.11",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }
