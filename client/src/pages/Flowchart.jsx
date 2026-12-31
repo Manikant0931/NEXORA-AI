@@ -38,12 +38,19 @@ import {
   ChevronRight,
   Maximize2,
   Lightbulb,
-  FileText
+  FileText,
+  History,
+  Loader2,
+  FileDown
 } from 'lucide-react';
+import { useAuth } from '@clerk/clerk-react';
 import toast from 'react-hot-toast';
 import TaskNode from "../components/TaskNode";
+import SavedWorkflowsPanel from "../components/SavedWorkflowsPanel";
+import api, { logApiFailure } from "../config/api";
 import { buildFlowElements } from "../utils/buildFlowElements";
 import { formatTextFlow } from "../utils/formatTextFlow";
+import { downloadWorkflowMarkdown } from "../utils/exportWorkflowMarkdown";
 
 // 1. Custom Node Component
 const CustomNode = ({ data }) => {
@@ -344,9 +351,25 @@ const DEFAULT_MOCK_PLAN = {
   "bashCommand": "mkdir my-chat-app && cd my-chat-app && npm init -y && npm i express cors dotenv mongodb && echo 'Init Complete'"
 };
 
+const readStoredWorkflowMeta = () => {
+  try {
+    const raw = localStorage.getItem('quickai_flowchart_meta');
+    if (!raw) return { id: null, version: null };
+    const parsed = JSON.parse(raw);
+    return {
+      id: typeof parsed?.id === 'string' && parsed.id ? parsed.id : null,
+      version: Number.isInteger(parsed?.version) && parsed.version > 0 ? parsed.version : null
+    };
+  } catch {
+    return { id: null, version: null };
+  }
+};
+
 const Flowchart = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { getToken, isSignedIn } = useAuth();
+  const storedMeta = useMemo(() => readStoredWorkflowMeta(), []);
 
   // Retrieve flow config
   const initialData = useMemo(() => {
@@ -362,12 +385,19 @@ const Flowchart = () => {
     return DEFAULT_MOCK_PLAN;
   }, [location.state]);
 
-  const userPrompt = useMemo(() => {
+  const [userPrompt, setUserPrompt] = useState(() => {
     if (location.state?.userPrompt) return location.state.userPrompt;
     return localStorage.getItem('quickai_flowchart_prompt') || "AI Workflow Generator";
-  }, [location.state]);
+  });
 
   const [flowchartData, setFlowchartData] = useState(initialData);
+  const [activeWorkflowId, setActiveWorkflowId] = useState(
+    location.state?.workflowId || storedMeta.id || null
+  );
+  const [workflowVersion, setWorkflowVersion] = useState(
+    location.state?.workflowVersion || storedMeta.version || (location.state?.workflowId || storedMeta.id ? 1 : null)
+  );
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [direction, setDirection] = useState('vertical');
   const [activeTab, setActiveTab] = useState(location.state?.initialTab || 'flowchart'); // 'flowchart' | 'textflow' | 'techstack' | 'scripts'
   const [textDetailed, setTextDetailed] = useState(true);
@@ -378,12 +408,56 @@ const Flowchart = () => {
   const [newNodeDetails, setNewNodeDetails] = useState('');
   const [selectedPhaseId, setSelectedPhaseId] = useState('');
 
-  // Floating Detail Overlay State
+  // Floating Detail / Edit Node Modal State
   const [selectedNode, setSelectedNode] = useState(null);
   const [isDetailViewOpen, setIsDetailViewOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editSummary, setEditSummary] = useState('');
+  const [editDetails, setEditDetails] = useState([]);
+  const [newDetailItem, setNewDetailItem] = useState('');
+  const [isSavingNode, setIsSavingNode] = useState(false);
+  const [nodeSaveError, setNodeSaveError] = useState('');
 
   // Copy state
   const [copied, setCopied] = useState(false);
+
+  // Sync persisted version and workflow_data from NeonDB after page refresh
+  useEffect(() => {
+    let cancelled = false;
+    const syncLatestWorkflow = async () => {
+      if (!isSignedIn || !activeWorkflowId) return;
+      try {
+        const token = await getToken();
+        const response = await api.get(`/api/workflows/${activeWorkflowId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const saved = response.data?.workflow;
+        if (!cancelled && response.data?.success && saved?.workflow_data) {
+          setFlowchartData(saved.workflow_data);
+          setWorkflowVersion(saved.version ?? 1);
+          localStorage.setItem('quickai_flowchart_data', JSON.stringify(saved.workflow_data));
+          localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+            id: saved.id,
+            version: saved.version ?? 1
+          }));
+          if (saved.prompt) {
+            setUserPrompt(saved.prompt);
+            localStorage.setItem('quickai_flowchart_prompt', saved.prompt);
+          }
+        }
+      } catch (err) {
+        if (err?.response?.status === 404 && !cancelled) {
+          setActiveWorkflowId(null);
+          setWorkflowVersion(null);
+          localStorage.removeItem('quickai_flowchart_meta');
+        }
+      }
+    };
+    syncLatestWorkflow();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeWorkflowId, getToken, isSignedIn]);
 
   // Sync default selected phase
   useEffect(() => {
@@ -410,12 +484,150 @@ const Flowchart = () => {
     setEdges(initialEdges);
   }, [initialNodes, initialEdges, setNodes, setEdges]);
 
-  // Handle node click to launch overlay modal
+  // Handle node click to launch editable node drawer/modal
   const onNodeClick = useCallback((event, node) => {
-    if (node.id === 'workflow' || node.data.isPhase) return;
+    if (node.id === 'root' || node.type === 'workflowNode' || node.type === 'phaseNode' || node.data?.isPhase) {
+      return;
+    }
     setSelectedNode(node.data);
+    setEditTitle(node.data.label || '');
+    setEditSummary(node.data.details || '');
+    setEditDetails(Array.isArray(node.data.features) ? [...node.data.features] : []);
+    setNewDetailItem('');
+    setNodeSaveError('');
     setIsDetailViewOpen(true);
   }, []);
+
+  const handleCloseNodeModal = () => {
+    if (isSavingNode) return;
+    setIsDetailViewOpen(false);
+    setSelectedNode(null);
+    setNodeSaveError('');
+  };
+
+  const handleAddDetailItem = () => {
+    const trimmed = newDetailItem.trim();
+    if (!trimmed) return;
+    setEditDetails((prev) => [...prev, trimmed]);
+    setNewDetailItem('');
+  };
+
+  const handleUpdateDetailItem = (index, value) => {
+    setEditDetails((prev) => prev.map((item, idx) => (idx === index ? value : item)));
+  };
+
+  const handleRemoveDetailItem = (index) => {
+    setEditDetails((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleSaveNodeChanges = async (e) => {
+    e?.preventDefault();
+    if (!selectedNode) return;
+
+    const cleanTitle = editTitle.trim();
+    const cleanSummary = editSummary.trim();
+    const cleanDetails = editDetails.map((item) => item.trim()).filter(Boolean);
+
+    if (!cleanTitle) {
+      setNodeSaveError('Title cannot be empty.');
+      return;
+    }
+    if (!cleanSummary) {
+      setNodeSaveError('Summary cannot be empty.');
+      return;
+    }
+
+    const updatedData = {
+      ...flowchartData,
+      root: {
+        ...flowchartData.root,
+        children: (flowchartData.root?.children || []).map((phase) => {
+          const matchesPhase = selectedNode.phaseId
+            ? phase.id === selectedNode.phaseId
+            : phase.label === selectedNode.phaseName;
+          if (!matchesPhase) return phase;
+
+          return {
+            ...phase,
+            children: (phase.children || []).map((task) => {
+              const matchesTask = selectedNode.taskId
+                ? task.id === selectedNode.taskId
+                : task.label === selectedNode.label;
+              if (!matchesTask) return task;
+
+              return {
+                ...task,
+                label: cleanTitle,
+                details: cleanSummary,
+                features: cleanDetails
+              };
+            })
+          };
+        })
+      }
+    };
+
+    setNodeSaveError('');
+    setIsSavingNode(true);
+
+    const previousData = flowchartData;
+    const previousNode = selectedNode;
+
+    // Update React Flow canvas immediately for responsive editing
+    setFlowchartData(updatedData);
+    setSelectedNode((prev) =>
+      prev ? { ...prev, label: cleanTitle, details: cleanSummary, features: cleanDetails } : prev
+    );
+
+    if (activeWorkflowId && isSignedIn) {
+      try {
+        const token = await getToken();
+        const response = await api.put(
+          `/api/workflows/${activeWorkflowId}`,
+          {
+            workflow_data: updatedData,
+            title: updatedData.root?.label
+          },
+          {
+            headers: { Authorization: `Bearer ${token}` }
+          }
+        );
+
+        if (!response.data?.success || !response.data?.workflow) {
+          throw new Error(response.data?.message || 'Could not save workflow changes.');
+        }
+
+        const saved = response.data.workflow;
+        setFlowchartData(saved.workflow_data);
+        setWorkflowVersion(saved.version);
+        localStorage.setItem('quickai_flowchart_data', JSON.stringify(saved.workflow_data));
+        localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+          id: saved.id,
+          version: saved.version
+        }));
+        toast.success(`Saved changes (v${saved.version})`);
+        setIsDetailViewOpen(false);
+        setSelectedNode(null);
+      } catch (err) {
+        // Roll back canvas snapshot while keeping modal open with user's edits intact
+        setFlowchartData(previousData);
+        setSelectedNode(previousNode);
+        const message = err.response?.data?.message || err.message || 'Failed to save changes.';
+        setNodeSaveError(message);
+        logApiFailure('Failed to update workflow node:', err);
+        toast.error(message);
+      } finally {
+        setIsSavingNode(false);
+      }
+      return;
+    }
+
+    localStorage.setItem('quickai_flowchart_data', JSON.stringify(updatedData));
+    setIsSavingNode(false);
+    setIsDetailViewOpen(false);
+    setSelectedNode(null);
+    toast.success('Node updated locally.');
+  };
 
   // Add custom node
   const handleAddNode = (e) => {
@@ -501,6 +713,38 @@ const Flowchart = () => {
     toast.success("Workflow successfully saved to workspace!");
   };
 
+  const handleSelectSavedWorkflow = (savedWorkflow) => {
+    if (!savedWorkflow?.workflow_data) {
+      toast.error("Saved workflow has no flowchart data.");
+      return;
+    }
+
+    const nextPrompt = savedWorkflow.prompt || savedWorkflow.title || "Saved Workflow";
+    setFlowchartData(savedWorkflow.workflow_data);
+    setUserPrompt(nextPrompt);
+    setActiveWorkflowId(savedWorkflow.id);
+    setWorkflowVersion(savedWorkflow.version ?? 1);
+    setIsDetailViewOpen(false);
+    setSelectedNode(null);
+    setNodeSaveError('');
+    localStorage.setItem('quickai_flowchart_data', JSON.stringify(savedWorkflow.workflow_data));
+    localStorage.setItem('quickai_flowchart_prompt', nextPrompt);
+    localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+      id: savedWorkflow.id,
+      version: savedWorkflow.version ?? 1
+    }));
+    setIsHistoryOpen(false);
+    toast.success(`Loaded "${savedWorkflow.title || 'Saved Workflow'}"`);
+  };
+
+  const handleWorkflowDeleted = (deletedId) => {
+    if (activeWorkflowId === deletedId) {
+      setActiveWorkflowId(null);
+      setWorkflowVersion(null);
+      localStorage.removeItem('quickai_flowchart_meta');
+    }
+  };
+
   // Copy Terminal Script
   const handleCopyScript = () => {
     if (!flowchartData.bashCommand) return;
@@ -508,6 +752,20 @@ const Flowchart = () => {
     setCopied(true);
     toast.success("Bash command copied to clipboard!");
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  // Export GitHub-ready Markdown technical specification
+  const handleExportMarkdown = () => {
+    try {
+      const filename = downloadWorkflowMarkdown(flowchartData, {
+        projectTitle: userPrompt,
+        version: workflowVersion
+      });
+      toast.success(`Exported ${filename}`);
+    } catch (err) {
+      console.error('Markdown export failed:', err);
+      toast.error('Failed to export Markdown spec.');
+    }
   };
 
   // Mock download image
@@ -528,7 +786,17 @@ const Flowchart = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="font-extrabold text-sm tracking-widest uppercase text-purple-400">Interactive Architect</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="font-extrabold text-sm tracking-widest uppercase text-purple-400">Interactive Architect</h1>
+              {workflowVersion && (
+                <span
+                  title={activeWorkflowId ? "Saved version in Neon PostgreSQL" : "Local version"}
+                  className="rounded-full border border-purple-500/30 bg-purple-950/40 px-2 py-0.5 text-[10px] font-bold text-purple-200"
+                >
+                  v{workflowVersion}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-gray-500 font-light truncate max-w-[200px] sm:max-w-md">
               Configuring: {userPrompt}
             </p>
@@ -577,6 +845,14 @@ const Flowchart = () => {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2">
+          <Button
+            onClick={() => setIsHistoryOpen(true)}
+            title="Open saved workflows"
+            className="p-2.5 bg-neutral-900 hover:bg-neutral-800 text-slate-300 hover:text-white rounded-xl border border-white/5 transition flex items-center gap-2 text-xs font-bold cursor-pointer"
+          >
+            <History className="w-4 h-4 text-purple-400" />
+            <span className="hidden sm:inline">Saved</span>
+          </Button>
           <Button
             onClick={handleDownload}
             title="Export JSON Configurations"
@@ -649,6 +925,13 @@ const Flowchart = () => {
                   className="w-full py-2 bg-neutral-900 border border-white/5 hover:border-cyan-500/50 hover:bg-neutral-800 text-[10px] font-bold text-white rounded-lg transition-colors cursor-pointer"
                 >
                   Download PNG Snapshot
+                </Button>
+                <Button
+                  onClick={handleExportMarkdown}
+                  className="w-full py-2 bg-neutral-900 border border-white/5 hover:border-emerald-500/50 hover:bg-neutral-800 text-[10px] font-bold text-emerald-300 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <FileDown className="w-3 h-3" />
+                  Export Spec (.md)
                 </Button>
                 <Button
                   onClick={() => setActiveTab('textflow')}
@@ -900,56 +1183,153 @@ const Flowchart = () => {
 
       </div>
 
-      {/* ================= FLOATING GLASS MODAL: EXPANDABLE NODES ================= */}
+      {/* ================= EDITABLE NODE DRAWER / MODAL ================= */}
       {isDetailViewOpen && selectedNode && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-          <div className="w-full max-w-2xl bg-neutral-950/95 border border-purple-500/30 rounded-3xl shadow-[0_0_50px_rgba(168,85,247,0.3)] text-white backdrop-blur-xl relative overflow-hidden transition-all duration-300">
+          <form
+            onSubmit={handleSaveNodeChanges}
+            className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-neutral-950/95 border border-purple-500/30 rounded-3xl shadow-[0_0_50px_rgba(168,85,247,0.3)] text-white backdrop-blur-xl relative overflow-hidden"
+          >
             {/* Phase glow top indicator */}
-            <div className="h-1.5 w-full bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-400"></div>
+            <div className="h-1.5 w-full shrink-0 bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-400"></div>
 
             {/* Close Button */}
             <Button
-              onClick={() => {
-                setIsDetailViewOpen(false);
-                setSelectedNode(null);
-              }}
-              className="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition cursor-pointer"
+              type="button"
+              onClick={handleCloseNodeModal}
+              disabled={isSavingNode}
+              className="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition cursor-pointer disabled:opacity-50"
             >
               <X className="w-5 h-5" />
             </Button>
 
-            <div className="p-8 space-y-6">
-              
+            <div className="p-6 sm:p-8 space-y-5 overflow-y-auto flex-1">
               {/* Header */}
-              <div className="flex items-start gap-4">
-                <div 
-                  className="p-3.5 rounded-2xl bg-neutral-900 text-white shadow-md border"
+              <div className="flex items-start gap-4 pr-8">
+                <div
+                  className="p-3 rounded-2xl bg-neutral-900 text-white shadow-md border shrink-0"
                   style={{ borderColor: selectedNode.color || '#a855f7' }}
                 >
-                  <Sparkles className="w-6 h-6" style={{ color: selectedNode.color || '#a855f7' }} />
+                  <Sparkles className="w-5 h-5" style={{ color: selectedNode.color || '#a855f7' }} />
                 </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500">
-                    {selectedNode.phaseName || 'Task Blueprint'} Node
-                  </span>
-                  <h2 className="text-2xl font-black text-white mt-0.5">{selectedNode.label}</h2>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500">
+                      {selectedNode.phaseName || 'Task Blueprint'} Node
+                    </span>
+                    {workflowVersion && (
+                      <span className="text-[10px] font-semibold text-purple-300 bg-purple-950/40 border border-purple-500/20 px-1.5 py-0.5 rounded-full">
+                        v{workflowVersion}
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="text-lg font-bold text-white mt-0.5">Edit Stage Node</h2>
                 </div>
               </div>
 
-              {/* Details Paragraph */}
+              {nodeSaveError && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+                  {nodeSaveError}
+                </div>
+              )}
+
+              {/* Title Input */}
+              <div className="space-y-1.5">
+                <label htmlFor="edit-node-title" className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block">
+                  Title
+                </label>
+                <input
+                  id="edit-node-title"
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  disabled={isSavingNode}
+                  placeholder="Stage title"
+                  className="w-full px-3.5 py-2.5 bg-black/60 border border-white/10 rounded-xl outline-none text-sm font-semibold text-white placeholder-slate-600 focus:border-purple-500/60 transition-colors disabled:opacity-60"
+                />
+              </div>
+
+              {/* Summary Textarea */}
+              <div className="space-y-1.5">
+                <label htmlFor="edit-node-summary" className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block">
+                  Summary
+                </label>
+                <textarea
+                  id="edit-node-summary"
+                  rows={3}
+                  value={editSummary}
+                  onChange={(e) => setEditSummary(e.target.value)}
+                  disabled={isSavingNode}
+                  placeholder="Describe the scope and goals for this stage..."
+                  className="w-full px-3.5 py-2.5 bg-black/60 border border-white/10 rounded-xl outline-none text-sm text-slate-200 placeholder-slate-600 focus:border-purple-500/60 transition-colors resize-none leading-relaxed disabled:opacity-60"
+                />
+              </div>
+
+              {/* Editable Details List */}
               <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 block">Scope Description</span>
-                <p className="text-sm text-slate-300 leading-relaxed font-light">
-                  {selectedNode.details || "No scope description generated for this task."}
-                </p>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">
+                    Details List ({editDetails.length})
+                  </span>
+                </div>
+
+                {editDetails.length > 0 && (
+                  <div className="space-y-2">
+                    {editDetails.map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={item}
+                          onChange={(e) => handleUpdateDetailItem(idx, e.target.value)}
+                          disabled={isSavingNode}
+                          className="flex-1 px-3 py-2 bg-black/50 border border-white/10 rounded-lg outline-none text-xs text-slate-200 focus:border-purple-500/60 transition-colors disabled:opacity-60"
+                        />
+                        <Button
+                          type="button"
+                          onClick={() => handleRemoveDetailItem(idx)}
+                          disabled={isSavingNode}
+                          title="Remove detail item"
+                          className="p-2 rounded-lg border border-white/5 bg-white/[0.03] text-slate-400 hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-300 transition cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={newDetailItem}
+                    onChange={(e) => setNewDetailItem(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddDetailItem();
+                      }
+                    }}
+                    disabled={isSavingNode}
+                    placeholder="Add a detail item and press Enter or +"
+                    className="flex-1 px-3 py-2 bg-black/40 border border-dashed border-white/15 rounded-lg outline-none text-xs text-slate-200 placeholder-slate-600 focus:border-purple-500/60 transition-colors disabled:opacity-60"
+                  />
+                  <Button
+                    type="button"
+                    onClick={handleAddDetailItem}
+                    disabled={isSavingNode || !newDetailItem.trim()}
+                    title="Add detail item"
+                    className="px-3 py-2 rounded-lg border border-purple-500/30 bg-purple-950/30 text-purple-200 hover:bg-purple-900/40 transition flex items-center gap-1 text-xs font-semibold cursor-pointer disabled:opacity-40"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add
+                  </Button>
+                </div>
               </div>
 
-              {/* Metadata lists grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                
-                {/* Tools */}
+              {/* Read-only Metadata Tags */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-white/5 pt-4">
                 {selectedNode.tools && selectedNode.tools.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 block">Recommended Tools</span>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedNode.tools.map((t, idx) => (
@@ -961,23 +1341,8 @@ const Flowchart = () => {
                   </div>
                 )}
 
-                {/* Features */}
-                {selectedNode.features && selectedNode.features.length > 0 && (
-                  <div className="space-y-2">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 block">Features Mapped</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {selectedNode.features.map((f, idx) => (
-                        <span key={idx} className="text-xs px-2.5 py-1 rounded-lg bg-purple-950/20 border border-purple-500/20 text-purple-300 font-medium">
-                          {f}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Database tables */}
                 {selectedNode.databaseTables && selectedNode.databaseTables.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 block">Database Entities</span>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedNode.databaseTables.map((db, idx) => (
@@ -989,37 +1354,34 @@ const Flowchart = () => {
                   </div>
                 )}
 
-                {/* API endpoints */}
                 {selectedNode.apiEndpoints && selectedNode.apiEndpoints.length > 0 && (
-                  <div className="space-y-2">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 block">REST APIs Routes</span>
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 block">REST API Routes</span>
                     <div className="flex flex-wrap gap-1.5">
-                      {selectedNode.apiEndpoints.map((api, idx) => (
+                      {selectedNode.apiEndpoints.map((apiRoute, idx) => (
                         <span key={idx} className="text-xs px-2.5 py-1 rounded-lg bg-neutral-900 border border-white/5 text-emerald-400 font-mono">
-                          {api}
+                          {apiRoute}
                         </span>
                       ))}
                     </div>
                   </div>
                 )}
 
-                {/* Testing tools */}
                 {selectedNode.testingTools && selectedNode.testingTools.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 block">Testing Libraries</span>
                     <div className="flex flex-wrap gap-1.5">
-                      {selectedNode.testingTools.map((test, idx) => (
+                      {selectedNode.testingTools.map((testItem, idx) => (
                         <span key={idx} className="text-xs px-2.5 py-1 rounded-lg bg-yellow-950/20 border border-yellow-500/20 text-yellow-300 font-medium">
-                          {test}
+                          {testItem}
                         </span>
                       ))}
                     </div>
                   </div>
                 )}
 
-                {/* Deployment tools */}
                 {selectedNode.deploymentTools && selectedNode.deploymentTools.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 block">CI/CD & DevOps</span>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedNode.deploymentTools.map((dep, idx) => (
@@ -1030,12 +1392,56 @@ const Flowchart = () => {
                     </div>
                   </div>
                 )}
-
               </div>
             </div>
-          </div>
+
+            {/* Footer Actions */}
+            <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-black/40 px-6 sm:px-8 py-4 shrink-0">
+              <span className="text-[11px] text-slate-500">
+                {activeWorkflowId
+                  ? 'Saving updates Neon PostgreSQL and bumps version.'
+                  : 'Local preview mode — changes save to this browser.'}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  onClick={handleCloseNodeModal}
+                  disabled={isSavingNode}
+                  className="px-4 py-2 rounded-xl border border-white/10 bg-neutral-900 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSavingNode}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-500 text-xs font-bold text-white shadow-lg shadow-purple-500/20 hover:opacity-95 transition flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {isSavingNode ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-3.5 h-3.5" />
+                      Save Changes
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
+
+      <SavedWorkflowsPanel
+        variant="drawer"
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        activeWorkflowId={activeWorkflowId}
+        onSelectWorkflow={handleSelectSavedWorkflow}
+        onWorkflowDeleted={handleWorkflowDeleted}
+      />
 
     </div>
   );

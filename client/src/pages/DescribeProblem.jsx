@@ -152,6 +152,14 @@ const DescribeProblem = () => {
         // Save in localStorage for reload safety
         localStorage.setItem('quickai_flowchart_data', JSON.stringify(parsedData));
         localStorage.setItem('quickai_flowchart_prompt', prompt);
+        if (response.data.id) {
+          localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+            id: response.data.id,
+            version: response.data.version ?? 1
+          }));
+        } else {
+          localStorage.removeItem('quickai_flowchart_meta');
+        }
 
         toast.success(modeToUse === 'text'
           ? "Fast Text Flow generated!"
@@ -162,7 +170,9 @@ const DescribeProblem = () => {
           state: {
             flowchartData: parsedData,
             userPrompt: prompt,
-            initialTab: modeToUse === 'text' ? 'textflow' : 'flowchart'
+            initialTab: modeToUse === 'text' ? 'textflow' : 'flowchart',
+            workflowId: response.data.id || null,
+            workflowVersion: response.data.version ?? 1
           }
         });
       } else {

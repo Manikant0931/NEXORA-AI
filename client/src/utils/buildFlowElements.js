@@ -79,6 +79,8 @@ export const buildFlowElements = (workflowData, direction = 'vertical') => {
           y: taskY
         },
         data: {
+          phaseId: phase.id,
+          taskId: task.id,
           label: task.label,
           details: task.details || "No details available",
           tools: task.tools || [],

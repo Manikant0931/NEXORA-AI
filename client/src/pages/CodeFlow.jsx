@@ -1,5 +1,6 @@
 
 import Button from '../components/ui/Button';
+import SavedWorkflowsPanel from '../components/SavedWorkflowsPanel';
 import React, { useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
@@ -767,6 +768,7 @@ const CodeFlowWorkspace = () => {
   const loadSample = () => {
     localStorage.setItem('quickai_flowchart_data', JSON.stringify(SAMPLE_FLOWCHART_DATA));
     localStorage.setItem('quickai_flowchart_prompt', 'AI Microservices Blogging Sample');
+    localStorage.removeItem('quickai_flowchart_meta');
     toast.success('Sample workflow loaded.');
     navigate('/ai/flowchart');
   };
@@ -775,6 +777,29 @@ const CodeFlowWorkspace = () => {
     setPrompt('');
     textareaRef.current?.focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenSavedWorkflow = (savedWorkflow) => {
+    const data = savedWorkflow?.workflow_data;
+    if (!data) {
+      toast.error('Saved workflow has no flowchart data.');
+      return;
+    }
+
+    localStorage.setItem('quickai_flowchart_data', JSON.stringify(data));
+    localStorage.setItem('quickai_flowchart_prompt', savedWorkflow.prompt || savedWorkflow.title || 'Saved Workflow');
+    localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+      id: savedWorkflow.id,
+      version: savedWorkflow.version ?? 1
+    }));
+    navigate('/ai/flowchart', {
+      state: {
+        flowchartData: data,
+        userPrompt: savedWorkflow.prompt || savedWorkflow.title || 'Saved Workflow',
+        workflowId: savedWorkflow.id,
+        workflowVersion: savedWorkflow.version
+      }
+    });
   };
 
   return (
@@ -861,25 +886,10 @@ const CodeFlowWorkspace = () => {
         </div>
       </section>
 
-      <section aria-labelledby="recent-flowcharts-heading" className="rounded-2xl border border-white/[0.08] bg-[var(--surface)] p-4 sm:p-5">
-        <div className="mb-3 flex items-center gap-2">
-          <FolderOpen className="h-4 w-4 text-slate-400" />
-          <h3 id="recent-flowcharts-heading" className="text-sm font-semibold text-slate-200">Your recent flowcharts</h3>
-        </div>
-        {recentFlow ? (
-          <Button type="button" onClick={() => navigate('/ai/flowchart')} className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-left transition hover:bg-white/[0.05]">
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-slate-200">{recentFlow.prompt}</span>
-              <span className="mt-1 block text-xs text-slate-500">Saved in this browser</span>
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-500" />
-          </Button>
-        ) : (
-          <div className="rounded-xl border border-dashed border-white/[0.09] px-4 py-6 text-center">
-            <p className="text-sm text-slate-400">Your generated flowcharts will appear here.</p>
-          </div>
-        )}
-      </section>
+      <SavedWorkflowsPanel
+        variant="inline"
+        onSelectWorkflow={handleOpenSavedWorkflow}
+      />
     </div>
   );
 };
