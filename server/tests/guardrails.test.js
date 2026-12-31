@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
 import express from 'express';
 import { test } from 'node:test';
+
+// Prevent unit tests from writing telemetry rows into live Neon PostgreSQL
+process.env.NODE_ENV = 'test';
 import { createUserRateLimiter } from '../middlewares/rateLimiter.js';
 import {
   createGetCreditsHandler,

@@ -23,7 +23,13 @@ export const logUserActivity = async ({
   status = "success"
 }) => {
   try {
-    if (!userId || !module || !action || typeof sql?.query !== "function") {
+    if (
+      process.env.NODE_ENV === "test" ||
+      !userId ||
+      !module ||
+      !action ||
+      typeof sql?.query !== "function"
+    ) {
       return;
     }
     const safeStatus = VALID_STATUSES.has(status) ? status : "success";
@@ -63,7 +69,13 @@ export const saveChatMessage = async ({
   provider = null
 }) => {
   try {
-    if (!userId || !prompt || !response || typeof sql?.query !== "function") {
+    if (
+      process.env.NODE_ENV === "test" ||
+      !userId ||
+      !prompt ||
+      !response ||
+      typeof sql?.query !== "function"
+    ) {
       return null;
     }
 
