@@ -6,36 +6,45 @@ function TaskNode({ data }) {
   const { theme } = useContext(ThemeContext);
   const isLight = theme === "light";
   const isVertical = data.direction !== "horizontal";
-  const accentColor = data.color || "#52525b";
+  const accentColor = data.color || (isLight ? "#52525b" : "#a1a1aa");
 
   return (
     <div
-      className="cf-node cf-task-node rounded-xl px-4 py-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+      className="cf-node cf-task-node font-sans antialiased rounded-xl px-4 py-3 min-w-[210px] max-w-[260px] transition-all duration-150 hover:-translate-y-0.5 cursor-pointer"
       style={{
-        width: 220,
-        borderColor: isLight ? "#e4e4e7" : "#27272a",
+        width: 230,
         borderTop: `2.5px solid ${accentColor}`
       }}
     >
-      <h3 className="cf-node-title text-center text-[12px] font-semibold leading-snug tracking-tight">
-        {data.label}
-      </h3>
       {data.phaseName && (
-        <p className="cf-node-meta mt-1 text-center text-[10px] font-medium uppercase tracking-wider">
+        <p className="cf-node-meta text-center text-[10.5px] font-semibold uppercase tracking-wider leading-none mb-1.5">
           {data.phaseName}
         </p>
       )}
+      <h3 className="cf-node-title text-center text-[14px] font-semibold leading-snug tracking-tight">
+        {data.label}
+      </h3>
 
       <Handle
         type="target"
         position={isVertical ? Position.Top : Position.Left}
-        style={{ background: accentColor, width: 7, height: 7, border: isLight ? "1.5px solid #ffffff" : "1.5px solid #09090b" }}
+        style={{
+          background: accentColor,
+          width: 8,
+          height: 8,
+          border: isLight ? "1.5px solid #ffffff" : "1.5px solid #18181b"
+        }}
       />
 
       <Handle
         type="source"
         position={isVertical ? Position.Bottom : Position.Right}
-        style={{ background: accentColor, width: 7, height: 7, border: isLight ? "1.5px solid #ffffff" : "1.5px solid #09090b" }}
+        style={{
+          background: accentColor,
+          width: 8,
+          height: 8,
+          border: isLight ? "1.5px solid #ffffff" : "1.5px solid #18181b"
+        }}
       />
     </div>
   );

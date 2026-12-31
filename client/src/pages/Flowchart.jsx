@@ -46,6 +46,7 @@ import {
   Scan
 } from 'lucide-react';
 import { useAuth } from '@clerk/clerk-react';
+import { toPng } from 'html-to-image';
 import toast from 'react-hot-toast';
 import TaskNode from "../components/TaskNode";
 import SavedWorkflowsPanel from "../components/SavedWorkflowsPanel";
@@ -53,7 +54,7 @@ import ThemeContext from "../config/ThemeContext";
 import api, { logApiFailure } from "../config/api";
 import { buildFlowElements } from "../utils/buildFlowElements";
 import { formatTextFlow } from "../utils/formatTextFlow";
-import { downloadWorkflowMarkdown } from "../utils/exportWorkflowMarkdown";
+import { downloadWorkflowMarkdown, slugifyProjectName } from "../utils/exportWorkflowMarkdown";
 
 // 1. Custom Node Component
 const CustomNode = ({ data }) => {
@@ -154,28 +155,27 @@ const WorkflowNode = ({ data }) => {
   const isLight = theme === 'light';
   const isVertical = data.direction !== 'horizontal';
   return (
-    <div
-      className="cf-node rounded-2xl px-5 py-3.5 transition-all duration-200 min-w-[210px] max-w-[250px] text-center"
-      style={{
-        borderColor: isLight ? '#18181b' : '#52525b',
-        borderWidth: '1.5px'
-      }}
-    >
+    <div className="cf-hub-node font-sans antialiased rounded-2xl px-5 py-3.5 transition-all duration-150 min-w-[220px] max-w-[280px] text-center">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-center gap-1.5">
-          <Workflow className="w-3.5 h-3.5 cf-muted shrink-0" />
-          <span className="cf-node-meta text-[10px] uppercase font-semibold tracking-wider">
+          <Workflow className="w-3.5 h-3.5 shrink-0" />
+          <span className="cf-hub-node-eyebrow text-[10.5px] uppercase font-semibold tracking-wider leading-none">
             Architecture Hub
           </span>
         </div>
-        <h4 className="cf-node-title font-semibold text-[13px] tracking-tight leading-snug">
+        <h4 className="cf-hub-node-title font-semibold text-[14px] tracking-tight leading-snug">
           {data.label}
         </h4>
       </div>
       <Handle
         type="source"
         position={isVertical ? Position.Bottom : Position.Right}
-        style={{ background: isLight ? '#18181b' : '#a1a1aa', width: 7, height: 7, border: isLight ? '1.5px solid #ffffff' : '1.5px solid #09090b' }}
+        style={{
+          background: isLight ? '#3f3f46' : '#a1a1aa',
+          width: 8,
+          height: 8,
+          border: '1.5px solid #18181b'
+        }}
       />
     </div>
   );
@@ -184,33 +184,43 @@ const WorkflowNode = ({ data }) => {
 const PhaseNode = ({ data }) => {
   const { theme } = useContext(ThemeContext);
   const isLight = theme === 'light';
-  const accentColor = data.color || '#52525b';
+  const accentColor = data.color || (isLight ? '#52525b' : '#a1a1aa');
   const isVertical = data.direction !== 'horizontal';
   return (
     <div
-      className="cf-node rounded-xl px-4 py-3 transition-all duration-200 min-w-[200px] max-w-[235px] text-center"
+      className="cf-node font-sans antialiased rounded-xl px-4 py-3 transition-all duration-150 min-w-[210px] max-w-[260px] text-center"
       style={{
-        borderColor: isLight ? '#e4e4e7' : '#27272a',
-        borderLeft: `3px solid ${accentColor}`
+        width: 230,
+        borderLeft: `3.5px solid ${accentColor}`
       }}
     >
       <Handle
         type="target"
         position={isVertical ? Position.Top : Position.Left}
-        style={{ background: accentColor, width: 7, height: 7, border: isLight ? '1.5px solid #ffffff' : '1.5px solid #09090b' }}
+        style={{
+          background: accentColor,
+          width: 8,
+          height: 8,
+          border: isLight ? '1.5px solid #ffffff' : '1.5px solid #18181b'
+        }}
       />
-      <div className="flex flex-col gap-0.5">
-        <span className="cf-node-meta text-[9px] uppercase font-semibold tracking-wider">
+      <div className="flex flex-col gap-1">
+        <span className="cf-node-meta text-[10.5px] uppercase font-semibold tracking-wider leading-none">
           Phase
         </span>
-        <h4 className="cf-node-title font-semibold text-[12px] tracking-tight leading-snug">
+        <h4 className="cf-node-title font-semibold text-[14px] tracking-tight leading-snug">
           {data.label}
         </h4>
       </div>
       <Handle
         type="source"
         position={isVertical ? Position.Bottom : Position.Right}
-        style={{ background: accentColor, width: 7, height: 7, border: isLight ? '1.5px solid #ffffff' : '1.5px solid #09090b' }}
+        style={{
+          background: accentColor,
+          width: 8,
+          height: 8,
+          border: isLight ? '1.5px solid #ffffff' : '1.5px solid #18181b'
+        }}
       />
     </div>
   );
@@ -246,7 +256,7 @@ const CanvasFloatingToolbar = ({ direction, setDirection }) => {
         <span className="mx-1 h-4 w-px bg-zinc-300/70 dark:bg-zinc-700" aria-hidden="true" />
         <button
           type="button"
-          onClick={() => fitView({ padding: 0.2, duration: 250 })}
+          onClick={() => fitView({ padding: 0.14, minZoom: 0.75, maxZoom: 1.25, duration: 250 })}
           title="Fit view"
           aria-label="Fit view"
           className="h-7 w-7 rounded-lg flex items-center justify-center cf-tab-inactive transition cursor-pointer"
@@ -419,6 +429,7 @@ const Flowchart = () => {
   const isLight = theme === 'light';
   const storedMeta = useMemo(() => readStoredWorkflowMeta(), []);
   const exportMenuRef = useRef(null);
+  const flowWrapperRef = useRef(null);
 
   // Retrieve flow config
   const initialData = useMemo(() => {
@@ -541,11 +552,9 @@ const Flowchart = () => {
   // Generate nodes and edges
   const { initialNodes, initialEdges } = useMemo(() => {
     if (!flowchartData || !flowchartData.root) return { initialNodes: [], initialEdges: [] };
-    const { nodes, edges } = buildFlowElements(flowchartData, direction);
-    console.log("Generated flowchart nodes:", nodes);
-    console.log("Generated flowchart edges:", edges);
+    const { nodes, edges } = buildFlowElements(flowchartData, direction, { isLight });
     return { initialNodes: nodes, initialEdges: edges };
-  }, [flowchartData, direction]);
+  }, [flowchartData, direction, isLight]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -840,9 +849,42 @@ const Flowchart = () => {
     }
   };
 
-  // Mock download image
-  const handleDownloadImage = () => {
-    toast.success("Canvas screenshot compiled and downloaded!");
+  // High-DPI PNG snapshot export
+  const handleDownloadImage = async () => {
+    const target = flowWrapperRef.current?.querySelector('.react-flow');
+    if (!target) {
+      toast.error('Switch to the Flowchart tab to export a PNG snapshot.');
+      return;
+    }
+
+    const toastId = toast.loading('Rendering high-DPI snapshot...');
+    try {
+      const dataUrl = await toPng(target, {
+        pixelRatio: 2.5,
+        backgroundColor: isLight ? '#F4F4F5' : '#09090B',
+        cacheBust: true,
+        filter: (node) => {
+          const className = typeof node?.className === 'string' ? node.className : '';
+          return (
+            !className.includes('react-flow__controls') &&
+            !className.includes('react-flow__minimap') &&
+            !className.includes('react-flow__panel') &&
+            !className.includes('react-flow__attribution')
+          );
+        }
+      });
+
+      const link = document.createElement('a');
+      link.download = `${slugifyProjectName(flowchartData?.root?.label || userPrompt)}-diagram.png`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success('High-DPI PNG snapshot downloaded!', { id: toastId });
+    } catch (err) {
+      console.error('PNG snapshot export failed:', err);
+      toast.error('Could not export PNG snapshot.', { id: toastId });
+    }
   };
 
   const tabs = useMemo(() => {
@@ -1023,7 +1065,7 @@ const Flowchart = () => {
 
         {/* ================= FLOWCHART VIEW ================= */}
         {activeTab === 'flowchart' && (
-          <div className="cf-canvas-bg flex-1 min-w-0 h-full relative overflow-hidden">
+          <div ref={flowWrapperRef} className="cf-canvas-bg flex-1 min-w-0 h-full relative overflow-hidden">
             <ReactFlow
               nodes={nodes}
               edges={edges}
@@ -1032,12 +1074,12 @@ const Flowchart = () => {
               nodeTypes={nodeTypes}
               onNodeClick={onNodeClick}
               fitView
-              fitViewOptions={{ padding: 0.2 }}
-              minZoom={0.2}
+              fitViewOptions={{ padding: 0.14, minZoom: 0.75, maxZoom: 1.25 }}
+              minZoom={0.25}
               maxZoom={2}
               defaultEdgeOptions={{
                 type: 'smoothstep',
-                style: { stroke: isLight ? '#a1a1aa' : '#52525b', strokeWidth: 1.5 }
+                style: { stroke: isLight ? '#52525b' : '#a1a1aa', strokeWidth: 2 }
               }}
             >
               <Background
@@ -1198,32 +1240,38 @@ const Flowchart = () => {
 
         {/* ================= SETUP SCRIPTS VIEW ================= */}
         {activeTab === 'scripts' && flowchartData?.bashCommand && (
-          <div className="flex-1 min-w-0 overflow-y-auto p-6 sm:p-8">
-            <div className="max-w-4xl mx-auto space-y-6">
+          <div className="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden">
+            <div className="w-full max-w-4xl mx-auto px-6 sm:px-8 py-8 min-w-0 text-left space-y-5">
               <div>
-                <h2 className="cf-title text-xl font-semibold tracking-tight">Scaffolding Setup Scripts</h2>
-                <p className="cf-muted text-sm mt-1">
+                <h2 className="cf-title font-sans antialiased text-xl font-semibold tracking-tight">
+                  Scaffolding Setup Scripts
+                </h2>
+                <p className="cf-muted font-sans text-sm mt-1">
                   Run the terminal script below to initialize directories and install dependencies.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-950 overflow-hidden shadow-sm">
-                <div className="h-10 bg-zinc-900 border-b border-zinc-800 px-4 flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-zinc-400">sh — terminal console</span>
+              <div className="cf-terminal-card rounded-xl shadow-lg overflow-hidden w-full min-w-0">
+                <div className="cf-terminal-header px-4 py-2.5 flex items-center justify-between gap-3">
+                  <span className="cf-terminal-label text-xs font-mono truncate">
+                    sh — terminal console
+                  </span>
                   <button
                     type="button"
                     onClick={handleCopyScript}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200 hover:bg-zinc-700 transition cursor-pointer"
+                    className="cf-terminal-copy-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copied ? 'Copied' : 'Copy'}
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copied ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
 
-                <div className="p-6 font-mono text-xs text-zinc-200 leading-relaxed overflow-x-auto">
-                  <div className="flex items-start gap-3">
-                    <span className="text-zinc-500 select-none">$</span>
-                    <pre className="whitespace-pre-wrap text-emerald-400">{flowchartData.bashCommand}</pre>
+                <div className="font-mono text-[13.5px] leading-relaxed overflow-x-auto p-5">
+                  <div className="flex items-start min-w-0">
+                    <span className="cf-terminal-prompt select-none mr-2 shrink-0">$</span>
+                    <pre className="cf-terminal-code whitespace-pre-wrap break-words m-0 flex-1 min-w-0 font-mono">
+                      {flowchartData.bashCommand}
+                    </pre>
                   </div>
                 </div>
               </div>
