@@ -4,6 +4,7 @@ import { aiRateLimiter } from "../middlewares/aiRateLimit.js";
 import { upload } from "../middlewares/upload.js";
 import { 
   generateArticle, 
+  generateBlogTitles,
   generatePlan, 
   generateWorkflow,
   generateImage,
@@ -23,6 +24,7 @@ aiRouter.get('/dashboard', auth, getDashboardOverview);
 aiRouter.get('/community', getCommunityCreations);
 aiRouter.post('/community/:id/like', auth, toggleCreationLike);
 aiRouter.post('/generate-article', auth, aiRateLimiter, generateArticle);
+aiRouter.post('/generate-blog-titles', auth, aiRateLimiter, generateBlogTitles);
 aiRouter.post('/generate-plan', auth, aiRateLimiter, generatePlan);
 aiRouter.post('/generate-workflow', auth, aiRateLimiter, generateWorkflow);
 

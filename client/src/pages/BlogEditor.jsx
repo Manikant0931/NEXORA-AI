@@ -79,7 +79,7 @@ const BlogEditor = () => {
     return () => clearInterval(interval);
   }, [aiGenerating]);
 
-  // Load state if editing a post
+  // Load state if editing a post or pre-filling from Blog Title Generator
   useEffect(() => {
     if (location.state?.editBlog) {
       const blog = location.state.editBlog;
@@ -92,6 +92,17 @@ const BlogEditor = () => {
       setActiveTab('manual'); // force to manual editor for review
       
       // Clear navigation history state to prevent re-populating on refresh
+      window.history.replaceState({}, document.title);
+    } else if (location.state?.prefillTitle) {
+      setTitle(location.state.prefillTitle);
+      if (
+        location.state.prefillCategory &&
+        CategoriesList.includes(location.state.prefillCategory)
+      ) {
+        setCategory(location.state.prefillCategory);
+      }
+      setActiveTab('manual');
+      toast.success('Title loaded into blog editor!');
       window.history.replaceState({}, document.title);
     }
   }, [location]);

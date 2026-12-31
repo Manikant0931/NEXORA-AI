@@ -8,9 +8,11 @@ import axios from 'axios';
 import { API_BASE_URL, logApiFailure } from '../config/api';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '@clerk/clerk-react';
+import { useLocation } from 'react-router-dom';
 
 const WriteArticle = () => {
   const { getToken } = useAuth();
+  const location = useLocation();
   const articleLength = [
     { length: 800, text: 'Short (500–800 words)' },
     { length: 1200, text: 'Medium (800–1200 words)' },
@@ -18,7 +20,7 @@ const WriteArticle = () => {
   ];
 
   const [selectedLength, setSelectedLength] = useState(articleLength[0]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => location.state?.topic || '');
   const [loading, setLoading] = useState(false);
   const [generatedArticle, setGeneratedArticle] = useState('');
 

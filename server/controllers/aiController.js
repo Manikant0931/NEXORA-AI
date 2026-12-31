@@ -165,6 +165,173 @@ export const generateArticle = async (req, res) => {
 };
 
 // ==========================================
+// SECTION 1b: AI BLOG TITLE GENERATOR CONTROLLER
+// ==========================================
+const ALLOWED_TITLE_TONES = new Set([
+  'SEO-Focused',
+  'Catchy',
+  'Professional',
+  'Conversational',
+  'How-To',
+  'Listicle'
+]);
+
+export const parseBlogTitlesResponse = (rawContent, fallbackStyle = 'SEO-Focused') => {
+  const cleaned = cleanJsonString(rawContent);
+  let candidates = [];
+
+  if (cleaned) {
+    try {
+      const parsed = JSON.parse(cleaned);
+      const list = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.titles)
+          ? parsed.titles
+          : [];
+
+      candidates = list.map((entry) => {
+        if (typeof entry === 'string') {
+          return { title: entry, style: fallbackStyle, hook: '' };
+        }
+        if (entry && typeof entry === 'object') {
+          return {
+            title: typeof entry.title === 'string' ? entry.title : '',
+            style: typeof entry.style === 'string' && entry.style.trim() ? entry.style.trim() : fallbackStyle,
+            hook: typeof entry.hook === 'string' ? entry.hook.trim() : ''
+          };
+        }
+        return null;
+      }).filter(Boolean);
+    } catch {
+      // Fallback: extract numbered/bulleted lines if a model returns plain text
+      candidates = cleaned
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
+        .map((line) => line.replace(/^\*\*(.+?)\*\*$/, '$1').trim())
+        .filter((line) => line.length >= 6 && line.length <= 160 && !/^[{}\[\]]+$/.test(line))
+        .map((line) => ({ title: line, style: fallbackStyle, hook: '' }));
+    }
+  }
+
+  const seen = new Set();
+  const normalized = [];
+  for (const item of candidates) {
+    const cleanTitle = item.title
+      .trim()
+      .replace(/^["'“”]+|["'“”]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleanTitle) continue;
+    const dedupeKey = cleanTitle.toLowerCase();
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    normalized.push({
+      title: cleanTitle,
+      style: item.style.slice(0, 40),
+      hook: item.hook.slice(0, 180)
+    });
+  }
+
+  return normalized;
+};
+
+export const generateBlogTitles = async (req, res) => {
+  try {
+    const { userId } = req;
+    const { keyword, category, tone, count } = req.body || {};
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+    if (typeof keyword !== 'string' || !keyword.trim()) {
+      return res.status(400).json({ success: false, message: "Please enter a keyword or topic." });
+    }
+
+    const cleanKeyword = keyword.trim().slice(0, 200);
+    const safeCategory = typeof category === 'string' && category.trim()
+      ? category.trim().slice(0, 80)
+      : 'General';
+    const safeTone = typeof tone === 'string' && ALLOWED_TITLE_TONES.has(tone.trim())
+      ? tone.trim()
+      : 'SEO-Focused';
+    const parsedCount = Number(count);
+    const requestedCount = Number.isInteger(parsedCount)
+      ? Math.min(Math.max(parsedCount, 3), 12)
+      : 6;
+
+    await ensureDbReady();
+    requirePersistentDatabase();
+    if (!await consumeAiUsage(req, res)) return;
+
+    const systemPrompt = `You are a senior editorial strategist and SEO headline writer for Nexora AI.
+Generate exactly ${requestedCount} original, compelling, non-clickbait blog post titles tailored to the user's keyword, category, and tone.
+Rules:
+- Every title must be distinct, natural-sounding, and directly incorporate or clearly reflect the topic.
+- Aim for crisp headlines (roughly 40–75 characters when natural) suitable for strong click-through rate and search intent.
+- Avoid generic filler words and clichés ("Unlock", "Unleash", "Revolutionize", "Game-Changer").
+- Return strictly one valid JSON object matching this exact schema (no markdown fences or commentary):
+{
+  "titles": [
+    {
+      "title": "Blog headline text",
+      "style": "Short angle label (e.g., How-To, Guide, Insight, Case Study, Listicle, Opinion)",
+      "hook": "One crisp sentence explaining why this headline works for readers or SEO"
+    }
+  ]
+}`;
+
+    const userPrompt = `Keyword / Topic: "${cleanKeyword}"
+Category: ${safeCategory}
+Tone / Style: ${safeTone}
+Number of titles: ${requestedCount}`;
+
+    const response = await createChatCompletion({
+      model: chatModel,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.75,
+      max_tokens: 1200
+    });
+
+    const rawContent = response?.choices?.[0]?.message?.content || "";
+    const titles = parseBlogTitlesResponse(rawContent, safeTone).slice(0, requestedCount);
+
+    if (titles.length === 0) {
+      throw new Error("AI provider returned no valid blog titles.");
+    }
+
+    const promptSummary = `Generate ${titles.length} ${safeTone} blog titles for "${cleanKeyword}" in ${safeCategory}`;
+    const markdownContent = titles
+      .map((item, index) => `${index + 1}. **${item.title}**${item.hook ? ` — ${item.hook}` : ''}`)
+      .join('\n');
+
+    const [saved] = await sql`
+      INSERT INTO creations (user_id, prompt, content, type)
+      VALUES (${userId}, ${promptSummary}, ${markdownContent}, 'blog-title')
+      RETURNING id, prompt, content, type, created_at
+    `;
+
+    return res.json({
+      success: true,
+      titles,
+      content: markdownContent,
+      creation: saved || null,
+      meta: {
+        keyword: cleanKeyword,
+        category: safeCategory,
+        tone: safeTone,
+        count: titles.length
+      }
+    });
+  } catch (error) {
+    return respondWithAiError(res, error, "generateBlogTitles");
+  }
+};
+
+// ==========================================
 // SECTION 2: AI PLAN GENERATOR CONTROLLER
 // ==========================================
 export const generatePlan = async (req, res) => {
