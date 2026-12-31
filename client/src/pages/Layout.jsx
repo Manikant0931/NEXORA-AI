@@ -163,9 +163,15 @@ const Layout = ({ onOpenChat }) => {
 
       <div className="relative flex min-h-0 flex-1">
         <Sidebar sidebar={sidebar} setSidebar={setSidebar} onOpenChat={onOpenChat} />
-        <main ref={workspaceMainRef} className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto min-h-full w-full max-w-[1480px] px-4 pb-8 sm:px-7 lg:px-10">
-            <header className="sticky top-0 z-20 -mx-4 mb-6 flex min-h-[58px] items-center justify-end border-b border-white/[0.08] bg-[var(--background)]/90 px-4 backdrop-blur-xl sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10">
+        <main
+          ref={workspaceMainRef}
+          className={`min-w-0 flex-1 ${location.pathname === '/ai/flowchart' ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'}`}
+        >
+          <div className={location.pathname === '/ai/flowchart' ? 'flex h-full w-full flex-col' : 'mx-auto min-h-full w-full max-w-[1480px] px-4 pb-8 sm:px-7 lg:px-10'}>
+            <header className={location.pathname === '/ai/flowchart'
+              ? 'sticky top-0 z-20 flex h-[56px] shrink-0 items-center justify-end border-b border-white/[0.08] bg-[var(--background)]/95 px-4 backdrop-blur-xl'
+              : 'sticky top-0 z-20 -mx-4 mb-6 flex min-h-[58px] items-center justify-end border-b border-white/[0.08] bg-[var(--background)]/90 px-4 backdrop-blur-xl sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10'
+            }>
               <div className="flex shrink-0 items-center gap-2">
                 <ThemeToggle placement="inline" className="mr-1" />
                 <ProfileMenu showSignOut={false} showPlan={false} showIdentity={false} />
@@ -187,7 +193,7 @@ const Layout = ({ onOpenChat }) => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18 }}
-                className="workspace-page min-h-full"
+                className={location.pathname === '/ai/flowchart' ? 'workspace-page min-h-0 flex-1 overflow-hidden' : 'workspace-page min-h-full'}
               >
                 <Outlet />
               </motion.div>

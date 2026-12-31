@@ -2913,3 +2913,332 @@ html[data-theme='dark'] .app-frame .chatbot-code-header .chatbot-copy-btn:hover 
   font-size: 0.6875rem;
   color: var(--muted);
 }
+
+/* ============================================================
+   Interactive Architect (AI CodeFlow) — Charcoal Premium System
+   ============================================================ */
+.cf-shell {
+  background: #09090b;
+  color: #f4f4f5;
+}
+html[data-theme='light'] .cf-shell {
+  background: #fafafa;
+  color: #18181b;
+}
+
+.cf-toolbar {
+  background: #0d0d11;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='light'] .cf-toolbar {
+  background: #ffffff;
+  border-color: rgba(228, 228, 231, 0.9);
+}
+
+.cf-divider-border {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='light'] .cf-divider-border {
+  border-color: rgba(228, 228, 231, 0.9);
+}
+
+.cf-title {
+  color: #f4f4f5;
+}
+html[data-theme='light'] .cf-title {
+  color: #09090b;
+}
+
+.cf-muted {
+  color: #a1a1aa;
+}
+html[data-theme='light'] .cf-muted {
+  color: #71717a;
+}
+
+.cf-version-badge {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+html[data-theme='light'] .cf-version-badge {
+  background: #f4f4f5;
+  color: #52525b;
+  border: 1px solid #e4e4e7;
+}
+
+/* Unified Charcoal Gradient CTA & Active Pill */
+.cf-charcoal-btn,
+.cf-charcoal-pill {
+  background: linear-gradient(to bottom, #27272a, #09090b) !important;
+  color: #ffffff !important;
+  border: 1px solid #18181b !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.18) !important;
+}
+.cf-charcoal-btn:hover:not(:disabled),
+.cf-charcoal-pill:hover:not(:disabled) {
+  background: linear-gradient(to bottom, #3f3f46, #18181b) !important;
+}
+.cf-charcoal-btn svg,
+.cf-charcoal-pill svg,
+html[data-theme='light'] .app-frame .cf-charcoal-btn svg,
+html[data-theme='light'] .app-frame .cf-charcoal-pill svg,
+html[data-theme='dark'] .app-frame .cf-charcoal-btn svg,
+html[data-theme='dark'] .app-frame .cf-charcoal-pill svg {
+  color: #ffffff !important;
+  stroke: currentColor !important;
+}
+html[data-theme='light'] .app-frame .cf-charcoal-btn,
+html[data-theme='light'] .app-frame .cf-charcoal-pill {
+  color: #ffffff !important;
+}
+
+/* Flat Segmented Control */
+.cf-segmented {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+html[data-theme='light'] .cf-segmented {
+  background: rgba(244, 244, 245, 0.9);
+  border: 1px solid rgba(228, 228, 231, 0.75);
+}
+
+.cf-tab-inactive {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #a1a1aa;
+}
+.cf-tab-inactive:hover {
+  color: #f4f4f5;
+}
+html[data-theme='light'] .cf-tab-inactive {
+  color: #52525b;
+}
+html[data-theme='light'] .cf-tab-inactive:hover {
+  color: #09090b;
+}
+
+/* Secondary White/Dark Outline Control Buttons */
+.cf-control-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e4e4e7;
+}
+.cf-control-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+html[data-theme='light'] .cf-control-btn {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  color: #27272a;
+}
+html[data-theme='light'] .cf-control-btn:hover {
+  background: #f4f4f5;
+  border-color: #d4d4d8;
+  color: #09090b;
+}
+html[data-theme='light'] .app-frame .cf-control-btn svg {
+  color: #52525b !important;
+  stroke: currentColor !important;
+}
+html[data-theme='light'] .app-frame .cf-control-btn:hover svg {
+  color: #09090b !important;
+}
+
+/* Unified Export Dropdown */
+.cf-dropdown {
+  background: #111115;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+html[data-theme='light'] .cf-dropdown {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+}
+
+.cf-dropdown-item {
+  color: #e4e4e7;
+}
+.cf-dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+html[data-theme='light'] .cf-dropdown-item {
+  color: #18181b;
+}
+html[data-theme='light'] .cf-dropdown-item:hover {
+  background: #f4f4f5;
+}
+
+/* Floating Glassmorphic Orientation Pill */
+.cf-floating-pill {
+  background: rgba(17, 17, 21, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+html[data-theme='light'] .cf-floating-pill {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(228, 228, 231, 0.85);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+/* Canvas Area */
+.cf-canvas-bg {
+  background: #09090b;
+}
+html[data-theme='light'] .cf-canvas-bg {
+  background: #fafafa;
+}
+
+/* React Flow Controls & MiniMap polish */
+.cf-flow-controls.react-flow__controls {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+  background: #111115 !important;
+  margin: 0 !important;
+}
+.cf-flow-controls .react-flow__controls-button {
+  background: #111115 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  fill: #d4d4d8 !important;
+  color: #d4d4d8 !important;
+  width: 30px !important;
+  height: 30px !important;
+}
+.cf-flow-controls .react-flow__controls-button:hover {
+  background: #27272a !important;
+}
+html[data-theme='light'] .cf-flow-controls.react-flow__controls {
+  border: 1px solid #e4e4e7 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  background: #ffffff !important;
+}
+html[data-theme='light'] .cf-flow-controls .react-flow__controls-button {
+  background: #ffffff !important;
+  border-bottom: 1px solid #f4f4f5 !important;
+  fill: #3f3f46 !important;
+  color: #3f3f46 !important;
+}
+html[data-theme='light'] .cf-flow-controls .react-flow__controls-button:hover {
+  background: #f4f4f5 !important;
+}
+.cf-flow-controls .react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+
+.cf-flow-minimap.react-flow__minimap {
+  margin: 0 !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(17, 17, 21, 0.92) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+}
+html[data-theme='light'] .cf-flow-minimap.react-flow__minimap {
+  border: 1px solid #e4e4e7 !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Flow Nodes (Light + Dark) */
+.cf-node {
+  background: #111115;
+  border: 1px solid #27272a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+html[data-theme='light'] .cf-node {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+.cf-node-title {
+  color: #f4f4f5;
+}
+html[data-theme='light'] .cf-node-title {
+  color: #18181b;
+}
+.cf-node-meta {
+  color: #71717a;
+}
+
+/* Right Inspector Panel */
+.cf-inspector {
+  background: #0d0d11;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme='light'] .cf-inspector {
+  background: #ffffff;
+  border-color: rgba(228, 228, 231, 0.9);
+}
+
+.cf-input {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f4f4f5;
+}
+.cf-input:focus {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: #a1a1aa;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+}
+html[data-theme='light'] .cf-input {
+  background: rgba(250, 250, 250, 0.85);
+  border: 1px solid #e4e4e7;
+  color: #18181b;
+}
+html[data-theme='light'] .cf-input::placeholder {
+  color: #a1a1aa;
+}
+html[data-theme='light'] .cf-input:focus {
+  background: #ffffff;
+  border-color: #18181b;
+  box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.1);
+}
+
+.cf-add-node-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f4f4f5;
+}
+.cf-add-node-btn:hover {
+  background: linear-gradient(to bottom, #27272a, #09090b);
+  border-color: #3f3f46;
+  color: #ffffff;
+}
+html[data-theme='light'] .cf-add-node-btn {
+  background: #ffffff;
+  border: 1px solid #27272a;
+  color: #18181b;
+}
+html[data-theme='light'] .cf-add-node-btn:hover {
+  background: linear-gradient(to bottom, #27272a, #09090b);
+  border-color: #09090b;
+  color: #ffffff !important;
+}
+
+/* Modal Surface */
+.cf-modal {
+  background: #0d0d11;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f4f4f5;
+}
+html[data-theme='light'] .cf-modal {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  color: #18181b;
+}
+
+/* Secondary tabs (Tech Stack cards / Text Flow shell) */
+.cf-card {
+  background: #0d0d11;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+html[data-theme='light'] .cf-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}

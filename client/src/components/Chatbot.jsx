@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   MessageSquare,
   X,
@@ -165,7 +166,9 @@ const markdownComponents = {
 const Chatbot = ({ openTrigger, setOpenTrigger }) => {
   const { getToken } = useAuth();
   const { user } = useUser();
+  const location = useLocation();
   const isCompact = useIsCompactViewport();
+  const isFlowchartRoute = location.pathname === '/ai/flowchart';
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -608,7 +611,9 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
           onClick={() => setIsOpen(true)}
           aria-label="Open AI coding assistant"
           title="AI Coding Assistant"
-          className="assistant-chat-trigger fixed bottom-6 right-6 z-50 flex cursor-pointer items-center justify-center rounded-2xl border p-3.5 transition-all duration-200 group"
+          className={`assistant-chat-trigger fixed z-40 flex cursor-pointer items-center justify-center rounded-2xl border transition-all duration-200 group ${
+            isFlowchartRoute ? 'bottom-[124px] right-4 h-11 w-11 p-0' : 'bottom-6 right-6 p-3.5'
+          }`}
         >
           <MessageSquare className="assistant-chat-icon h-5 w-5 transition-transform group-hover:rotate-6" strokeWidth={2.25} />
           <span className="assistant-chat-indicator absolute right-0 top-0 h-3 w-3 rounded-full border-2 bg-emerald-400" />
