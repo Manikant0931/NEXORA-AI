@@ -11,7 +11,40 @@ import {
   requirePersistentDatabase
 } from "../services/dbHelper.js";
 import { consumeAiUsage } from "../middlewares/aiUsage.js";
+import { generateValidatedWorkflow, streamChatCompletion } from "../services/aiService.js";
+import { deriveWorkflowTitle, saveWorkflowRecord } from "./workflowController.js";
 import { createRequire } from "module";
+
+const initSseResponse = (res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  if (typeof res.flushHeaders === "function") {
+    res.flushHeaders();
+  }
+};
+
+const sendSseEvent = (res, payload) => {
+  if (res.writableEnded || res.destroyed) return;
+  res.write(`data: ${JSON.stringify(payload)}\n\n`);
+};
+
+const attachDisconnectAbort = (req, res) => {
+  const abortController = new AbortController();
+  const handleDisconnect = () => {
+    if (!res.writableEnded && !abortController.signal.aborted) {
+      abortController.abort();
+    }
+  };
+  res.on("close", handleDisconnect);
+  req.on("aborted", handleDisconnect);
+  const cleanup = () => {
+    res.off("close", handleDisconnect);
+    req.off("aborted", handleDisconnect);
+  };
+  return { abortController, cleanup };
+};
 
 const require = createRequire(import.meta.url);
 // Ensure Vercel bundles the canvas dependency that pdf-parse loads dynamically.
@@ -399,134 +432,140 @@ You must output a single JSON object. Do not include any markdown styling, code 
 };
 
 export const createWorkflow = async (req, res) => {
+  const wantsStream = req.query?.stream === 'true' || req.body?.stream === true;
+  let disconnectCleanup = null;
+
   try {
+    const { userId } = req;
     const { userPrompt, prompt, configs, outputMode = 'both' } = req.body || {};
     const finalPrompt = userPrompt || prompt;
-    const isFastTextMode = outputMode === 'text';
 
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
     if (typeof finalPrompt !== 'string' || !finalPrompt.trim()) {
       return res.status(400).json({ success: false, message: "Prompt is required" });
     }
+
+    await ensureDbReady();
+    requirePersistentDatabase();
     if (!await consumeAiUsage(req, res)) return;
 
-    const systemPrompt = `You are a professional software architect. Your task is to analyze the user's project idea and generate a complete structured development roadmap and workflow.
-You must output a single JSON object. Do not include any markdown styling, code blocks, or extra text. Output strictly valid JSON.
+    const cleanPrompt = finalPrompt.trim();
 
-The JSON schema must be exactly:
-{
-  "root": {
-    "id": "workflow",
-    "label": "workflow",
-    "children": [
-      {
-        "id": "planning",
-        "label": "Planning",
-        "color": "#ec4899",
-        "children": [
-          {
-            "id": "p1",
-            "label": "Project Scope Definition",
-            "details": "Details here...",
-            "tools": ["Miro"],
-            "features": ["Scope setup"],
-            "databaseTables": [],
-            "apiEndpoints": [],
-            "testingTools": [],
-            "deploymentTools": []
-          }
-        ]
-      },
-      {
-        "id": "design",
-        "label": "Design",
-        "color": "#3b82f6",
-        "children": []
-      },
-      {
-        "id": "implementation",
-        "label": "Implementation",
-        "color": "#10b981",
-        "children": []
-      },
-      {
-        "id": "testing",
-        "label": "Testing",
-        "color": "#f59e0b",
-        "children": []
-      },
-      {
-        "id": "deployment",
-        "label": "Deployment",
-        "color": "#f97316",
-        "children": []
-      },
-      {
-        "id": "maintenance",
-        "label": "Maintenance",
-        "color": "#a855f7",
-        "children": []
+    if (wantsStream) {
+      initSseResponse(res);
+      const { abortController, cleanup } = attachDisconnectAbort(req, res);
+      disconnectCleanup = cleanup;
+
+      sendSseEvent(res, {
+        type: "status",
+        step: "starting",
+        message: "Starting CodeFlow architect..."
+      });
+
+      const result = await generateValidatedWorkflow(cleanPrompt, {
+        configs,
+        outputMode,
+        signal: abortController.signal,
+        onProgress: (progress) => {
+          sendSseEvent(res, {
+            type: "status",
+            step: progress.step,
+            message: progress.message
+          });
+        }
+      });
+
+      if (abortController.signal.aborted) {
+        return res.end();
       }
-    ]
-  },
-  "techStack": {
-    "frontend": "Frontend details",
-    "backend": "Backend details",
-    "database": "Database details",
-    "hosting": "Hosting details",
-    "aiTools": "AI details",
-    "devTools": "Dev details"
-  },
-  "techStackDetails": [
-    {
-      "name": "React",
-      "category": "Frontend",
-      "whyToUse": "Easy to build complex UI.",
-      "alternatives": ["Vue"],
-      "rating": 5
+
+      if (!result.success) {
+        sendSseEvent(res, {
+          type: "error",
+          statusCode: result.statusCode,
+          error: result.error,
+          message: result.error,
+          ...(result.details ? { details: result.details } : {})
+        });
+        return res.end();
+      }
+
+      sendSseEvent(res, {
+        type: "status",
+        step: "saving",
+        message: "Saving to database..."
+      });
+
+      const saved = await saveWorkflowRecord({
+        userId,
+        title: deriveWorkflowTitle(result.data, cleanPrompt),
+        prompt: cleanPrompt,
+        workflowData: result.data,
+        version: 1
+      });
+
+      sendSseEvent(res, {
+        type: "done",
+        id: saved?.id,
+        version: saved?.version ?? 1,
+        created_at: saved?.created_at,
+        provider: result.meta?.provider || "none",
+        retries: result.meta?.retries ?? 0,
+        workflow: result.data,
+        plan: result.data
+      });
+      return res.end();
     }
-  ],
-  "bashCommand": "mkdir custom-project && cd custom-project"
-}`;
 
-    const sectionLabels = {
-      flowchart: "Visual flowchart",
-      techStack: "Technology stack",
-      bashCommands: "Setup commands",
-      databaseDesign: "Database design",
-      apiStructure: "REST API structure",
-      folderStructure: "Folder structure",
-      deploymentPlan: "Deployment plan"
-    };
-    const preferenceDetails = configs && typeof configs === 'object'
-      ? Object.entries(sectionLabels)
-        .map(([key, label]) => `${label}: ${configs[key] === true ? 'include' : 'omit or leave empty'}`)
-        .join('\n')
-      : 'No section preferences were provided; include all sections.';
-    const modeInstruction = isFastTextMode
-      ? '\n\nFast Text Flow mode: keep the JSON compact to save tokens and time. Provide 1 concise task per phase, 1 short sentence per details field, and at most 3 items in techStackDetails.'
-      : '';
-    const userPromptContent = `${systemPrompt}${modeInstruction}\n\nOutput preferences:\n${preferenceDetails}\n\nProject: ${finalPrompt.trim()}`;
-
-    const response = await createChatCompletion({
-      model: chatModel,
-      messages: [
-        { role: "system", content: "You output strictly valid JSON conforming to the requested schema. No conversational filler or markdown formatting." },
-        { role: "user", content: userPromptContent }
-      ],
-      temperature: 0.3,
-      ...(isFastTextMode ? { max_tokens: 1800 } : {})
+    const result = await generateValidatedWorkflow(cleanPrompt, {
+      configs,
+      outputMode
     });
 
-    const resultText = cleanJsonString(response.choices[0].message.content);
-    const parsedData = JSON.parse(resultText);
+    res.set('X-AI-Provider', result.meta?.provider || 'none');
+    res.set('X-AI-Retries', String(result.meta?.retries ?? 0));
 
-    return res.json({
+    if (!result.success) {
+      return res.status(result.statusCode).json({
+        success: false,
+        error: result.error,
+        message: result.error,
+        ...(result.details ? { details: result.details } : {})
+      });
+    }
+
+    const saved = await saveWorkflowRecord({
+      userId,
+      title: deriveWorkflowTitle(result.data, cleanPrompt),
+      prompt: cleanPrompt,
+      workflowData: result.data,
+      version: 1
+    });
+
+    return res.status(200).json({
       success: true,
-      workflow: parsedData,
-      plan: parsedData
+      id: saved?.id,
+      version: saved?.version ?? 1,
+      created_at: saved?.created_at,
+      workflow: result.data,
+      plan: result.data
     });
   } catch (error) {
+    if (res.headersSent) {
+      if (error?.name !== "AbortError") {
+        console.error("createWorkflow stream failed:", error?.code || error?.name || "UNKNOWN_ERROR");
+        sendSseEvent(res, {
+          type: "error",
+          message: "The AI workflow stream could not be completed."
+        });
+      }
+      return res.end();
+    }
     return respondWithAiError(res, error, "createWorkflow");
+  } finally {
+    disconnectCleanup?.();
   }
 };
 
@@ -1361,8 +1400,11 @@ Formatting rules:
 // SECTION 7: AI CHATBOT CONTROLLER
 // ==========================================
 export const handleChat = async (req, res) => {
+  let disconnectCleanup = null;
+  let abortController = null;
+
   try {
-    const { message, history } = req.body || {};
+    const { message, history, stream } = req.body || {};
 
     if (typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ success: false, message: "Message is required" });
@@ -1392,22 +1434,62 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
       { role: "user", content: message }
     ];
 
-    const response = await createChatCompletion({
-      model: chatModel,
-      messages: messages,
-      temperature: 0.5
-    });
+    // Allow explicit non-streaming fallback when caller requests stream: false
+    if (stream === false || req.query?.stream === 'false') {
+      const response = await createChatCompletion({
+        model: chatModel,
+        messages: messages,
+        temperature: 0.5
+      });
 
-    const responseText = response?.choices?.[0]?.message?.content?.trim();
-    if (!responseText) {
-      throw new Error('AI provider returned an empty response.');
+      const responseText = response?.choices?.[0]?.message?.content?.trim();
+      if (!responseText) {
+        throw new Error('AI provider returned an empty response.');
+      }
+
+      return res.json({
+        success: true,
+        response: responseText
+      });
     }
 
-    return res.json({
-      success: true,
-      response: responseText
+    initSseResponse(res);
+    const disconnect = attachDisconnectAbort(req, res);
+    abortController = disconnect.abortController;
+    disconnectCleanup = disconnect.cleanup;
+
+    const { provider } = await streamChatCompletion(messages, {
+      temperature: 0.5,
+      signal: abortController.signal,
+      onChunk: (content) => {
+        sendSseEvent(res, { type: "chunk", content });
+      }
     });
+
+    if (!abortController.signal.aborted) {
+      sendSseEvent(res, { type: "done", provider });
+    }
+    return res.end();
   } catch (error) {
+    if (res.headersSent) {
+      if (!abortController?.signal?.aborted && error?.name !== "AbortError") {
+        const isConfigError = error?.code === 'AI_NOT_CONFIGURED';
+        console.error(
+          "handleChat stream failed:",
+          error?.status ? `HTTP ${error.status}` : '',
+          error?.code || error?.name || 'UNKNOWN_ERROR'
+        );
+        sendSseEvent(res, {
+          type: "error",
+          message: isConfigError
+            ? "AI generation is not configured on the server."
+            : "The AI response stream was interrupted. Please try again."
+        });
+      }
+      return res.end();
+    }
     return respondWithAiError(res, error, "handleChat");
+  } finally {
+    disconnectCleanup?.();
   }
 };

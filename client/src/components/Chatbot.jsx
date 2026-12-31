@@ -4,6 +4,7 @@ import {
   MessageSquare,
   X,
   Send,
+  Square,
   Sparkles,
   Copy,
   Check,
@@ -17,7 +18,7 @@ import toast from 'react-hot-toast';
 import ReactMarkdown from 'react-markdown';
 import { useAuth, useUser } from '@clerk/clerk-react';
 import Button from './ui/Button';
-import api, { logApiFailure } from '../config/api';
+import { API_BASE_URL, logApiFailure } from '../config/api';
 
 const DEFAULT_PANEL_WIDTH = 460;
 const MIN_PANEL_WIDTH = 360;
@@ -170,14 +171,21 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState([DEFAULT_WELCOME_MESSAGE]);
   const [loading, setLoading] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
   const [panelWidth, setPanelWidth] = useState(readSavedPanelWidth);
   const [isResizing, setIsResizing] = useState(false);
 
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
   const dragStateRef = useRef(null);
+  const abortControllerRef = useRef(null);
   const panelWidthRef = useRef(panelWidth);
   const storageKey = getStorageKey(user?.id);
+
+  // Abort any in-flight SSE stream on unmount
+  useEffect(() => () => {
+    abortControllerRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     panelWidthRef.current = panelWidth;
@@ -350,15 +358,20 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     }
   }, [messages, loading, isOpen]);
 
+  const stopStreaming = useCallback(() => {
+    abortControllerRef.current?.abort();
+  }, []);
+
   const sendMessage = async (rawText) => {
     const trimmedInput = rawText.trim();
-    if (!trimmedInput || loading) return;
+    if (!trimmedInput || loading || isStreaming) return;
 
     const userMessage = {
       id: Date.now().toString(),
       role: 'user',
       content: trimmedInput
     };
+    const assistantMessageId = (Date.now() + 1).toString();
 
     const historyForApi = messages
       .filter((m) => !m.isError && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
@@ -368,6 +381,30 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     saveHistory(updatedMessages);
     setInput('');
     setLoading(true);
+    setIsStreaming(true);
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    let streamedText = '';
+    let hasAssistantBubble = false;
+    let streamErrorMessage = '';
+
+    const upsertAssistantMessage = (content, extra = {}) => {
+      hasAssistantBubble = true;
+      setMessages((current) => {
+        const exists = current.some((m) => m.id === assistantMessageId);
+        if (exists) {
+          return current.map((m) =>
+            m.id === assistantMessageId ? { ...m, content, ...extra } : m
+          );
+        }
+        return [
+          ...current,
+          { id: assistantMessageId, role: 'assistant', content, ...extra }
+        ];
+      });
+    };
 
     try {
       const token = await getToken();
@@ -375,35 +412,148 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
         throw new Error('Your session has expired. Please sign in again.');
       }
 
-      const { data } = await api.post(
-        '/api/ai/chat',
-        {
+      const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
           message: userMessage.content,
           history: historyForApi
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+        }),
+        signal: controller.signal
+      });
 
-      if (data?.success && data.response) {
-        const assistantMessage = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: data.response
-        };
-        saveHistory([...updatedMessages, assistantMessage]);
+      if (!response.ok) {
+        let serverMessage = '';
+        try {
+          const errorJson = await response.json();
+          serverMessage = errorJson?.message || errorJson?.error || '';
+        } catch {
+          serverMessage = '';
+        }
+        const err = new Error(serverMessage || `Request failed (HTTP ${response.status})`);
+        err.status = response.status;
+        err.serverMessage = serverMessage;
+        throw err;
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('text/event-stream') || !response.body) {
+        const data = await response.json();
+        if (data?.success && data.response) {
+          streamedText = data.response;
+          upsertAssistantMessage(streamedText);
+          saveHistory([
+            ...updatedMessages,
+            { id: assistantMessageId, role: 'assistant', content: streamedText }
+          ]);
+        } else {
+          toast.error(data?.message || 'Failed to fetch response.');
+        }
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let streamCompleted = false;
+
+      const processEventBlock = (rawBlock) => {
+        const dataLines = rawBlock
+          .split('\n')
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trimStart());
+
+        if (dataLines.length === 0) return;
+
+        const payloadText = dataLines.join('\n').trim();
+        if (!payloadText) return;
+
+        let event;
+        try {
+          event = JSON.parse(payloadText);
+        } catch {
+          return;
+        }
+
+        if (event.type === 'chunk' && typeof event.content === 'string') {
+          if (!hasAssistantBubble) {
+            setLoading(false);
+          }
+          streamedText += event.content;
+          upsertAssistantMessage(streamedText);
+        } else if (event.type === 'done') {
+          streamCompleted = true;
+        } else if (event.type === 'error') {
+          streamErrorMessage = event.message || 'The AI response stream was interrupted.';
+          streamCompleted = true;
+        }
+      };
+
+      while (!streamCompleted) {
+        const { done, value } = await reader.read();
+        if (done) {
+          buffer += decoder.decode();
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+        const blocks = buffer.split('\n\n');
+        buffer = blocks.pop() ?? '';
+
+        for (const block of blocks) {
+          if (block.trim()) {
+            processEventBlock(block);
+          }
+        }
+      }
+
+      if (buffer.trim() && !streamCompleted) {
+        processEventBlock(buffer);
+      }
+
+      if (streamErrorMessage) {
+        const finalContent = streamedText
+          ? `${streamedText}\n\n> **Stream Interrupted:** ${streamErrorMessage}`
+          : `**Request Error:** ${streamErrorMessage}`;
+        saveHistory([
+          ...updatedMessages,
+          { id: assistantMessageId, role: 'assistant', isError: !streamedText, content: finalContent }
+        ]);
+        toast.error(streamErrorMessage);
+      } else if (streamedText) {
+        saveHistory([
+          ...updatedMessages,
+          { id: assistantMessageId, role: 'assistant', content: streamedText }
+        ]);
       } else {
-        toast.error(data?.message || 'Failed to fetch response.');
+        toast.error('No response received from AI.');
       }
     } catch (error) {
+      if (controller.signal.aborted || error?.name === 'AbortError') {
+        if (streamedText) {
+          saveHistory([
+            ...updatedMessages,
+            { id: assistantMessageId, role: 'assistant', content: streamedText }
+          ]);
+        }
+        toast('Response stopped.');
+        return;
+      }
+
       logApiFailure('Chat request failed:', error);
-      const status = error.response?.status;
-      const serverMessage = error.response?.data?.message;
+      const status = error.status ?? error.response?.status;
+      const serverMessage = error.serverMessage ?? error.response?.data?.message;
       const statusText = status ? ` (HTTP ${status})` : '';
       const errorDetail = serverMessage ? `${serverMessage}${statusText}` : `${error.message}${statusText}`;
       const showSetupHint = !status || status >= 500;
 
       const errorMessage = {
-        id: (Date.now() + 1).toString(),
+        id: assistantMessageId,
         role: 'assistant',
         isError: true,
         content: showSetupHint
@@ -412,7 +562,11 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
       };
       saveHistory([...updatedMessages, errorMessage]);
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setLoading(false);
+      setIsStreaming(false);
     }
   };
 
@@ -429,6 +583,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
   };
 
   const clearChat = () => {
+    abortControllerRef.current?.abort();
     saveHistory([DEFAULT_WELCOME_MESSAGE]);
     toast.success('Started a new chat.');
   };
@@ -636,18 +791,31 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
                     onKeyDown={handleComposerKeyDown}
                     placeholder="Ask about code, APIs, schemas, or architecture…"
                     aria-label="Message AI coding assistant"
-                    disabled={loading}
+                    disabled={loading || isStreaming}
                     className="chatbot-textarea"
                   />
-                  <button
-                    type="submit"
-                    aria-label="Send message"
-                    disabled={input.trim() === '' || loading}
-                    className="chatbot-send-btn"
-                  >
-                    <span>Send</span>
-                    <Send className="h-3.5 w-3.5" strokeWidth={2.2} />
-                  </button>
+                  {isStreaming ? (
+                    <button
+                      type="button"
+                      onClick={stopStreaming}
+                      aria-label="Stop generating response"
+                      title="Stop generating"
+                      className="chatbot-send-btn !bg-rose-600 hover:!bg-rose-500"
+                    >
+                      <Square className="h-3 w-3 fill-current" />
+                      <span>Stop</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      aria-label="Send message"
+                      disabled={input.trim() === '' || loading}
+                      className="chatbot-send-btn"
+                    >
+                      <span>Send</span>
+                      <Send className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    </button>
+                  )}
                 </div>
                 <p className="chatbot-composer-hint">
                   Enter to send · Shift+Enter for new line
