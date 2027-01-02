@@ -2990,14 +2990,25 @@ html[data-theme='light'] .cf-version-badge {
 .cf-charcoal-pill:hover:not(:disabled) {
   background: linear-gradient(to bottom, #3f3f46, #18181b) !important;
 }
-.cf-charcoal-btn svg,
-.cf-charcoal-pill svg,
-html[data-theme='light'] .app-frame .cf-charcoal-btn svg,
-html[data-theme='light'] .app-frame .cf-charcoal-pill svg,
-html[data-theme='dark'] .app-frame .cf-charcoal-btn svg,
-html[data-theme='dark'] .app-frame .cf-charcoal-pill svg {
+.cf-charcoal-btn svg:not([data-brand-icon]),
+.cf-charcoal-pill svg:not([data-brand-icon]),
+html[data-theme='light'] .app-frame .cf-charcoal-btn svg:not([data-brand-icon]),
+html[data-theme='light'] .app-frame .cf-charcoal-pill svg:not([data-brand-icon]),
+html[data-theme='dark'] .app-frame .cf-charcoal-btn svg:not([data-brand-icon]),
+html[data-theme='dark'] .app-frame .cf-charcoal-pill svg:not([data-brand-icon]) {
   color: #e4e4e7 !important;
   stroke: currentColor !important;
+}
+.cf-charcoal-btn svg[data-brand-icon],
+html[data-theme='light'] .app-frame .cf-charcoal-btn svg[data-brand-icon],
+html[data-theme='dark'] .app-frame .cf-charcoal-btn svg[data-brand-icon] {
+  color: #ffffff !important;
+  fill: currentColor !important;
+  stroke: none !important;
+}
+svg[data-brand-icon] {
+  fill: currentColor !important;
+  stroke: none !important;
 }
 html[data-theme='light'] .app-frame .cf-charcoal-btn,
 html[data-theme='light'] .app-frame .cf-charcoal-pill {
@@ -3050,11 +3061,16 @@ html[data-theme='light'] .cf-control-btn:hover {
   border-color: #d4d4d8;
   color: #09090b;
 }
-html[data-theme='light'] .app-frame .cf-control-btn svg {
+html[data-theme='light'] .app-frame .cf-control-btn svg:not([data-brand-icon]) {
   color: #52525b !important;
   stroke: currentColor !important;
 }
-html[data-theme='light'] .app-frame .cf-control-btn:hover svg {
+html[data-theme='light'] .app-frame .cf-control-btn svg[data-brand-icon] {
+  color: #27272a !important;
+  fill: currentColor !important;
+  stroke: none !important;
+}
+html[data-theme='light'] .app-frame .cf-control-btn:hover svg:not([data-brand-icon]) {
   color: #09090b !important;
 }
 
