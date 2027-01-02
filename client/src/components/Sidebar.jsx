@@ -253,11 +253,11 @@ const Sidebar = ({ onOpenChat, planStatus = null, planLoading = false, sharedLiv
       </div>
 
       {/* User Card */}
-      <div className="mx-2 my-3 flex shrink-0 items-center justify-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.025] p-1.5 min-[600px]:mx-3 min-[600px]:justify-start min-[600px]:p-2.5 md:mx-3.5 md:my-3.5">
+      <div className="mx-2 my-2 flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.025] p-1.5 min-[600px]:mx-3 min-[600px]:justify-start min-[600px]:px-2.5 min-[600px]:py-2 md:mx-3.5 md:my-2.5">
         {user?.imageUrl ? (
-          <img src={user.imageUrl} alt={user?.fullName || 'Account'} className="h-8 w-8 shrink-0 rounded-lg object-cover ring-1 ring-white/10 min-[600px]:h-9 min-[600px]:w-9" />
+          <img src={user.imageUrl} alt={user?.fullName || 'Account'} className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-white/10" />
         ) : (
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.05] text-xs font-bold text-slate-200 min-[600px]:h-9 min-[600px]:w-9">
+          <div className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/10 bg-white/[0.05] text-[10px] font-bold text-slate-200">
             {(user?.fullName || user?.primaryEmailAddress?.emailAddress || 'N')
               .split(/\s+/)
               .map((part) => part[0])
@@ -267,8 +267,8 @@ const Sidebar = ({ onOpenChat, planStatus = null, planLoading = false, sharedLiv
           </div>
         )}
         <div className="hidden min-w-0 flex-1 min-[600px]:block">
-          <p className="truncate text-sm font-semibold text-slate-100">{user?.fullName || user?.firstName || 'Your account'}</p>
-          <p className="truncate text-[11px] text-slate-500">{user?.primaryEmailAddress?.emailAddress}</p>
+          <p className="truncate text-xs font-semibold leading-tight text-slate-100">{user?.fullName || user?.firstName || 'Your account'}</p>
+          <p className="mt-0.5 truncate text-[10px] leading-tight text-slate-500">{user?.primaryEmailAddress?.emailAddress}</p>
         </div>
       </div>
 
