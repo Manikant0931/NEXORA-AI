@@ -8,36 +8,32 @@ import {
 } from "../controllers/workflowController.js";
 
 const CURSOR_COLORS = [
-  "#60a5fa", // sky blue
-  "#34d399", // emerald
-  "#f59e0b", // amber
-  "#a78bfa", // violet
-  "#f472b6", // pink
-  "#22d3ee", // cyan
-  "#fb923c", // orange
-  "#94a3b8"  // slate
+  "#60a5fa",
+  "#34d399",
+  "#f59e0b",
+  "#a78bfa",
+  "#f472b6",
+  "#22d3ee",
+  "#fb923c",
+  "#94a3b8"
 ];
 
 const PROFILE_CACHE_TTL_MS = 60 * 1000;
 const profileCache = new Map();
 
-// In-memory presence: Map<roomKey, Map<socketId, { socketId, userId, name, avatarUrl, color, role }>>
+
 const roomPresence = new Map();
 
 let activeIo = null;
 
-/**
- * Single canonical room key helper used across join, edits, sync, and revocation.
- */
+
 export const getRoomKey = (workflowId) =>
   `workflow:${String(workflowId || "").trim().toLowerCase()}`;
 
 export const normalizeWorkflowId = (workflowId) =>
   String(workflowId || "").trim().toLowerCase();
 
-/**
- * Normalizes DB/socket role values: 'edit' -> 'editor', 'view' -> 'viewer'.
- */
+
 export const normalizeCollabRole = (role) => {
   const clean = String(role || "").trim().toLowerCase();
   if (clean === "owner") return "owner";
@@ -135,10 +131,7 @@ const sanitizeNodeUpdateData = (data) => {
   return Object.keys(safe).length > 0 ? safe : null;
 };
 
-/**
- * Validates room membership and edit permission without silent drops.
- * Logs exact drop reason and emits 'collab-error' + 'permission-denied' when blocked.
- */
+
 const checkCanEditInRoom = (socket, roomKey, action) => {
   if (!socket.rooms.has(roomKey)) {
     console.warn(`[Collab DROP] reason=not_in_room action=${action} socketId=${socket.id} roomKey=${roomKey} role=none`);
@@ -178,10 +171,7 @@ const checkCanEditInRoom = (socket, roomKey, action) => {
   return { allowed: true, role: normalizedRole };
 };
 
-/**
- * Immediately disconnects all non-owner sockets from a workflow room when access
- * is set to private or the invite token is rotated.
- */
+
 export const revokeRoomGuests = (workflowId, { ownerId, reason = "revoked" } = {}) => {
   if (!activeIo || !isValidUuid(workflowId)) return 0;
 
@@ -235,10 +225,7 @@ export const getRoomLiveCount = (workflowId) => {
   return members ? members.size : 0;
 };
 
-/**
- * Broadcasts authoritative REST saves to all other sockets in the room, including
- * the saved workflowData so peers never need a manual refresh.
- */
+
 export const emitWorkflowSavedToRoom = (
   workflowId,
   { version, savedBy, workflowData = null, excludeSocketId = null } = {}
@@ -298,7 +285,7 @@ export const attachCollabSocket = (
 
   activeIo = io;
 
-  // Clerk JWT authentication middleware for every Socket.io connection
+
   io.use(async (socket, next) => {
     const token = socket.handshake.auth?.token;
     if (typeof token !== "string" || !token.trim()) {
@@ -313,7 +300,7 @@ export const attachCollabSocket = (
       }
 
       const profile = await loadUserProfile(userId);
-      // Strictly expose only public display info — never email, tokens, or private metadata
+
       socket.user = {
         userId: profile.userId || userId,
         name: profile.name || "Collaborator",
@@ -367,7 +354,7 @@ export const attachCollabSocket = (
           return;
         }
 
-        // Leave any prior workflow room this socket had joined
+
         for (const existingRoom of [...socket.rooms]) {
           if (existingRoom.startsWith("workflow:") && existingRoom !== roomKey) {
             removeSocketFromRoom(io, socket, existingRoom);
@@ -392,7 +379,7 @@ export const attachCollabSocket = (
         const participants = getParticipantsList(roomKey);
         console.log(`[Collab] Joined room=${roomKey} role=${normalizedRole} members=${participants.length}`);
 
-        // Record non-owner room membership with the verified invite token so Shared Rooms stays accurate
+
         if (normalizedRole !== "owner" && typeof inviteToken === "string" && inviteToken.trim()) {
           sql.query(
             `INSERT INTO workflow_room_members (workflow_id, user_id, invite_token, last_joined_at)
@@ -402,9 +389,7 @@ export const attachCollabSocket = (
                invite_token = EXCLUDED.invite_token,
                last_joined_at = NOW()`,
             [cleanWorkflowId, socket.user.userId, inviteToken.trim()]
-          ).catch(() => {
-            // Non-blocking: never fail live room join if history write is unavailable
-          });
+          ).catch(() => { void 0; });
         }
 
         socket.emit("room-joined", {

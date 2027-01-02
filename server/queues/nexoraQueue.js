@@ -59,9 +59,7 @@ export const closeNexoraQueue = async () => {
   if (queueInstance) {
     try {
       await queueInstance.close();
-    } catch {
-      // Ignore shutdown close errors
-    }
+    } catch { void 0; }
     queueInstance = null;
   }
   if (queueConnection) {

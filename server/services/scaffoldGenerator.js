@@ -3,9 +3,7 @@ import posixPath from "node:path/posix";
 const FALLBACK_SLUG = "nexora-starter-app";
 const HTTP_METHODS = new Set(["get", "post", "put", "delete", "patch"]);
 
-/**
- * Strictly sanitizes a project or repository slug to lowercase alphanumeric + hyphens.
- */
+
 export const sanitizeProjectSlug = (raw, fallback = FALLBACK_SLUG) => {
   const cleaned = String(raw || "")
     .toLowerCase()
@@ -15,9 +13,7 @@ export const sanitizeProjectSlug = (raw, fallback = FALLBACK_SLUG) => {
   return cleaned || fallback;
 };
 
-/**
- * Guards against directory traversal, leading slashes, or Windows drive separators.
- */
+
 export const assertSafeRelativePath = (rawPath) => {
   const normalized = posixPath.normalize(String(rawPath || "").replace(/\\/g, "/"));
   if (
@@ -106,7 +102,7 @@ const extractMetadataFromWorkflow = (workflow) => {
     }
   }
 
-  // Also absorb Feature #1 GitHub Repo AST routes when present
+
   if (Array.isArray(workflow?.repoAnalysis?.routes)) {
     for (const route of workflow.repoAnalysis.routes) {
       const parsed = parseEndpointSpec(route);
@@ -391,10 +387,7 @@ export default function App() {
 `;
 };
 
-/**
- * Deterministically synthesizes a complete runnable starter workspace from any
- * validated CodeFlow blueprint (supports both Idea CodeFlow & Repo AST objects).
- */
+
 export const generateProjectFiles = (workflow) => {
   const meta = extractMetadataFromWorkflow(workflow);
 

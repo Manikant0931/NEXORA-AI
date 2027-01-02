@@ -12,7 +12,7 @@ import { useAuth } from '@clerk/clerk-react';
 const GenerateImages = () => {
   const { getToken } = useAuth();
   const location = useLocation();
-  
+
   const styles = [
     { name: 'Realistic', value: 'Photorealistic, cinematic lighting' },
     { name: 'Ghibli Style', value: 'Studio Ghibli style, hand-drawn anime aesthetic' },
@@ -27,7 +27,7 @@ const GenerateImages = () => {
   const [generatedImage, setGeneratedImage] = useState(null);
   const [history, setHistory] = useState([]);
 
-  // Load history from localStorage on mount
+
   useEffect(() => {
     const savedHistory = localStorage.getItem('quickai_image_history');
     if (savedHistory) {
@@ -54,20 +54,20 @@ const GenerateImages = () => {
       const token = await getToken();
       const response = await axios.post(
         `${API_BASE_URL}/api/ai/generate-image`,
-        { 
-          prompt: imagePrompt, 
-          style: selectedStyle.value 
+        {
+          prompt: imagePrompt,
+          style: selectedStyle.value
         },
-        { 
-          headers: { Authorization: `Bearer ${token}` } 
+        {
+          headers: { Authorization: `Bearer ${token}` }
         }
       );
 
       if (response.data.success) {
         const newImgUrl = response.data.imageUrl;
         setGeneratedImage(newImgUrl);
-        
-        // Add to history
+
+
         const newHistoryItem = {
           id: Date.now(),
           prompt: imagePrompt,
@@ -75,7 +75,7 @@ const GenerateImages = () => {
           url: newImgUrl,
           createdAt: new Date().toISOString()
         };
-        const updatedHistory = [newHistoryItem, ...history.slice(0, 19)]; // Keep max 20 items
+        const updatedHistory = [newHistoryItem, ...history.slice(0, 19)];
         setHistory(updatedHistory);
         localStorage.setItem('quickai_image_history', JSON.stringify(updatedHistory));
 
@@ -111,7 +111,7 @@ const GenerateImages = () => {
       toast.success("Download started!");
     } catch (error) {
       logApiFailure("Image download failed:", error);
-      // Fallback: Open in new tab
+
       window.open(url, '_blank');
       toast.dismiss();
       toast.success("Opened image in new tab!");
@@ -126,8 +126,8 @@ const GenerateImages = () => {
 
   return (
     <div className='w-full'>
-      {/* Page Header */}
-      <motion.div 
+
+      <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-8"
@@ -140,8 +140,8 @@ const GenerateImages = () => {
       </motion.div>
 
       <div className='flex flex-col lg:flex-row items-start gap-8'>
-        {/* Left Control Card */}
-        <motion.div 
+
+        <motion.div
           initial={{ opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5 }}
@@ -153,7 +153,7 @@ const GenerateImages = () => {
               <SlidersHorizontal className='w-5 h-5 text-purple-400' />
             </div>
 
-            {/* Prompt Input */}
+
             <div className="mb-6">
               <label className='block text-sm font-medium text-gray-300 mb-2'>Prompt Description</label>
               <textarea
@@ -165,7 +165,7 @@ const GenerateImages = () => {
               />
             </div>
 
-            {/* Styles */}
+
             <div className="mb-8">
               <label className='block text-sm font-medium text-gray-300 mb-3'>Artistic Render Style</label>
               <div className='grid grid-cols-2 gap-2'>
@@ -185,13 +185,13 @@ const GenerateImages = () => {
               </div>
             </div>
 
-            {/* Synthesize Button */}
+
             <Button
               type='submit'
               disabled={loading}
               className={`flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-bold transition-all duration-300 shadow-md ${
-                 loading 
-                   ? 'bg-purple-600/70 text-white cursor-not-allowed cursor-wait' 
+                 loading
+                   ? 'bg-purple-600/70 text-white cursor-not-allowed cursor-wait'
                    : 'bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 text-white hover:shadow-lg hover:shadow-purple-500/20 cursor-pointer'
               }`}
             >
@@ -210,8 +210,8 @@ const GenerateImages = () => {
           </form>
         </motion.div>
 
-        {/* Right Output Showcase */}
-        <motion.div 
+
+        <motion.div
            initial={{ opacity: 0, x: 30 }}
            animate={{ opacity: 1, x: 0 }}
            transition={{ duration: 0.5, delay: 0.2 }}
@@ -226,7 +226,7 @@ const GenerateImages = () => {
             </div>
             {generatedImage && (
               <Button
-                onClick={() => handleDownload(generatedImage, imagePrompt)} 
+                onClick={() => handleDownload(generatedImage, imagePrompt)}
                 className="inline-flex items-center gap-2 text-sm font-semibold bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl transition-all shadow-md shadow-purple-500/10 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
@@ -238,7 +238,7 @@ const GenerateImages = () => {
           <div className='flex-1 overflow-y-auto p-6 flex flex-col justify-center items-center bg-black/20'>
              <AnimatePresence mode="wait">
                 {loading ? (
-                  <motion.div 
+                  <motion.div
                      key="loading"
                      initial={{ opacity: 0 }}
                      animate={{ opacity: 1 }}
@@ -249,16 +249,16 @@ const GenerateImages = () => {
                      <p className="text-sm font-semibold tracking-wider text-slate-400 uppercase animate-pulse">Running Neural Diffusion Engines...</p>
                   </motion.div>
                 ) : generatedImage ? (
-                  <motion.div 
+                  <motion.div
                      key="content"
                      initial={{ opacity: 0, scale: 0.95 }}
                      animate={{ opacity: 1, scale: 1 }}
                      transition={{ duration: 0.5 }}
                      className="relative max-w-lg rounded-2xl overflow-hidden border border-white/10 shadow-2xl group"
                   >
-                     <img 
-                       src={generatedImage} 
-                       alt="Generated AI" 
+                     <img
+                       src={generatedImage}
+                       alt="Generated AI"
                        className="w-full h-auto object-cover max-h-[450px]"
                      />
                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-4 pointer-events-none">
@@ -281,7 +281,7 @@ const GenerateImages = () => {
                      </div>
                   </motion.div>
                 ) : (
-                  <motion.div 
+                  <motion.div
                      key="empty"
                      initial={{ opacity: 0 }}
                      animate={{ opacity: 1 }}
@@ -301,9 +301,9 @@ const GenerateImages = () => {
         </motion.div>
       </div>
 
-      {/* History section */}
+
       {history.length > 0 && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.3 }}
@@ -325,8 +325,8 @@ const GenerateImages = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {history.map((item) => (
-              <div 
-                key={item.id} 
+              <div
+                key={item.id}
                 className="group relative rounded-xl overflow-hidden border border-white/5 bg-black/40 hover:border-purple-500/30 transition-all hover:scale-[1.03] shadow-md cursor-pointer"
                 onClick={() => setGeneratedImage(item.url)}
               >

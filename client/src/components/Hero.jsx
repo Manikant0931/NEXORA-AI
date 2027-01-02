@@ -30,7 +30,7 @@ const repoPreviewRows = [
 const Hero = () => {
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
-  const [previewMode, setPreviewMode] = useState('idea'); // 'idea' | 'repo'
+  const [previewMode, setPreviewMode] = useState('idea');
   const headlineBase = 'Make your next idea';
   const headlineAccent = 'make sense.';
 
@@ -176,7 +176,7 @@ const Hero = () => {
             </div>
 
             <div className="p-4 sm:p-5">
-              {/* Mini Segmented Toggle */}
+
               <div className="mb-4 flex items-center justify-between gap-2">
                 <div className="cf-segmented inline-flex items-center gap-0.5 rounded-lg p-0.5" role="tablist" aria-label="Workspace preview mode">
                   <button

@@ -45,10 +45,7 @@ export const repoAuditSchema = z.object({
     .default([])
 });
 
-/**
- * Builds the compact deterministic summary JSON sent to the LLM.
- * Explicitly NEVER includes raw source file contents.
- */
+
 export const buildCompactAuditPayload = ({ repoMeta = {}, stack = [], routes = [], metrics = {} }) => ({
   repo: {
     fullName: repoMeta.fullName || repoMeta.repo || "",
@@ -111,11 +108,7 @@ Keep arrays concise (0-4 high-signal items each). If no issues exist for a secti
   }
 ];
 
-/**
- * Optional, strictly non-blocking AI architecture & security audit.
- * Uses Gemini -> OpenRouter -> OpenAI fallback via aiService.js.
- * On any failure or timeout, returns { audit: null, auditStatus: "unavailable" }.
- */
+
 export const runRepoAudit = async (
   analysisSummary,
   options = {}

@@ -70,10 +70,10 @@ const ScaffoldExportModal = ({
     client: true
   });
 
-  // ZIP state
+
   const [downloadingZip, setDownloadingZip] = useState(false);
 
-  // GitHub state (token stays strictly in ephemeral component state, cleared on close/push)
+
   const [githubConnected, setGithubConnected] = useState(false);
   const [checkingGithub, setCheckingGithub] = useState(false);
   const [repoName, setRepoName] = useState('');
@@ -309,7 +309,7 @@ const ScaffoldExportModal = ({
         className="cf-modal flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-zinc-200 shadow-2xl dark:border-zinc-800"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+
         <div className="cf-divider-border flex items-start justify-between gap-3 border-b px-5 py-4 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -338,7 +338,7 @@ const ScaffoldExportModal = ({
           </button>
         </div>
 
-        {/* Segmented Tabs */}
+
         <div className="cf-divider-border border-b px-5 py-3 shrink-0">
           <div className="cf-segmented inline-grid grid-cols-2 gap-1 rounded-xl p-1">
             <button
@@ -366,7 +366,7 @@ const ScaffoldExportModal = ({
           </div>
         </div>
 
-        {/* Body */}
+
         {loadingPreview ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2.5 py-20 text-xs cf-muted">
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -386,7 +386,7 @@ const ScaffoldExportModal = ({
         ) : activeTab === 'zip' ? (
           <>
             <div className="flex min-h-[380px] flex-1 flex-col overflow-hidden md:flex-row">
-              {/* Left pane: File Tree */}
+
               <aside className="cf-divider-border flex w-full shrink-0 flex-col border-b md:w-64 md:border-b-0 md:border-r">
                 <div className="cf-divider-border flex items-center justify-between border-b px-3.5 py-2.5">
                   <span className="cf-muted text-[10px] font-semibold uppercase tracking-wider">
@@ -453,7 +453,7 @@ const ScaffoldExportModal = ({
                 </div>
               </aside>
 
-              {/* Right pane: High-contrast terminal code preview */}
+
               <div className="flex min-w-0 flex-1 flex-col bg-[#09090B]">
                 <div className="flex items-center justify-between gap-2 border-b border-zinc-800 px-4 py-2.5 shrink-0">
                   <span className="truncate font-mono text-[11.5px] text-zinc-300">
@@ -487,7 +487,7 @@ const ScaffoldExportModal = ({
               </div>
             </div>
 
-            {/* Footer CTA */}
+
             <div className="cf-divider-border flex items-center justify-between gap-3 border-t px-5 py-3.5 shrink-0">
               <span className="cf-muted truncate font-mono text-[11px]">
                 {preview?.projectSlug}-starter.zip

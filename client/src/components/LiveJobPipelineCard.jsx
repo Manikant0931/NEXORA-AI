@@ -68,7 +68,7 @@ const LiveJobPipelineCard = ({
         )}
       </div>
 
-      {/* Progress bar */}
+
       <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
         <div
           className="h-full rounded-full bg-zinc-800 transition-all duration-300 ease-out dark:bg-zinc-200"
@@ -76,7 +76,7 @@ const LiveJobPipelineCard = ({
         />
       </div>
 
-      {/* Step tracker */}
+
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {PIPELINE_STEPS.map((step, idx) => {
           const isDone = idx < activeStep || jobState === 'completed';

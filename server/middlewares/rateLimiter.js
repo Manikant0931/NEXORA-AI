@@ -39,13 +39,13 @@ export const createUserRateLimiter = ({
     }
   });
 
-// Heavy AI routes: 5 requests / minute per user
+
 export const heavyAiRateLimiter = createUserRateLimiter({
   limit: 5,
   windowMs: 60 * 1000
 });
 
-// Chat & Resume routes: 15 requests / minute per user
+
 export const chatResumeRateLimiter = createUserRateLimiter({
   limit: 15,
   windowMs: 60 * 1000

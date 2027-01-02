@@ -5,13 +5,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth, useUser } from '@clerk/clerk-react';
 import { motion } from 'framer-motion';
-import { 
-  ArrowRight, 
-  Workflow, 
-  Cpu, 
-  GitBranch, 
-  BookOpen, 
-  Layers, 
+import {
+  ArrowRight,
+  Workflow,
+  Cpu,
+  GitBranch,
+  BookOpen,
+  Layers,
   Lightbulb,
   CloudLightning,
   Settings,
@@ -34,7 +34,7 @@ import {
 import toast from 'react-hot-toast';
 import api, { logApiFailure } from '../config/api';
 
-// Feature items configuration
+
 const featuresList = [
   {
     title: 'Visual Planning',
@@ -86,45 +86,45 @@ const featuresList = [
   }
 ];
 
-// Step colors and glow configurations matching premium image style
+
 const stepColors = [
   {
-    color: '#a855f7', // purple
+    color: '#a855f7',
     badge: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
     dot: 'bg-purple-500 shadow-purple-500/50',
     glow: 'shadow-[0_0_25px_rgba(168,85,247,0.15)]',
     border: 'hover:border-purple-500/30',
   },
   {
-    color: '#ec4899', // pink
+    color: '#ec4899',
     badge: 'text-pink-400 bg-pink-500/10 border-pink-500/20',
     dot: 'bg-pink-500 shadow-pink-500/50',
     glow: 'shadow-[0_0_25px_rgba(236,72,153,0.15)]',
     border: 'hover:border-pink-500/30',
   },
   {
-    color: '#6366f1', // indigo/blue
+    color: '#6366f1',
     badge: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
     dot: 'bg-indigo-500 shadow-indigo-500/50',
     glow: 'shadow-[0_0_25px_rgba(99,102,241,0.15)]',
     border: 'hover:border-indigo-500/30',
   },
   {
-    color: '#10b981', // emerald
+    color: '#10b981',
     badge: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
     dot: 'bg-emerald-500 shadow-emerald-500/50',
     glow: 'shadow-[0_0_25px_rgba(16,185,129,0.15)]',
     border: 'hover:border-emerald-500/30',
   },
   {
-    color: '#f59e0b', // amber
+    color: '#f59e0b',
     badge: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
     dot: 'bg-amber-500 shadow-amber-500/50',
     glow: 'shadow-[0_0_25px_rgba(245,158,11,0.15)]',
     border: 'hover:border-amber-500/30',
   },
   {
-    color: '#ef4444', // red
+    color: '#ef4444',
     badge: 'text-red-400 bg-red-500/10 border-red-500/20',
     dot: 'bg-red-500 shadow-red-500/50',
     glow: 'shadow-[0_0_25px_rgba(239,68,68,0.15)]',
@@ -132,7 +132,7 @@ const stepColors = [
   }
 ];
 
-// Timeline steps configuration with customized phases and icons matching Image 2
+
 const timelineSteps = [
   {
     title: 'Describe Your Project',
@@ -178,7 +178,7 @@ const timelineSteps = [
   }
 ];
 
-// Testimonials data for marquee
+
 const testimonialsColumn1 = [
   { name: 'Alex Rivers', role: 'Staff Engineer', text: 'This tool saved me hours of system design. Went from zero to full architecture diagram in 20 seconds.' },
   { name: 'Maria Chen', role: 'Full Stack Dev', text: 'The React Flow visual layout is highly intuitive. It maps my express routes perfectly.' },
@@ -197,7 +197,7 @@ const testimonialsColumn3 = [
   { name: 'Sarah Connor', role: 'Backend Specialist', text: 'The database schema generation saves massive whiteboarding hours. Clean, structured output!' }
 ];
 
-// Default sample plan in case they want a quick visual check
+
 const SAMPLE_FLOWCHART_DATA = {
   "root": {
     "id": "workflow",
@@ -350,17 +350,17 @@ const CodeFlowMarketing = () => {
 
   return (
     <div className="min-h-screen bg-[#020204] text-white relative overflow-hidden font-outfit">
-      
-      {/* 🌌 Cyber Backdrop Elements */}
+
+
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#0c0c16_1px,transparent_1px),linear-gradient(to_bottom,#0c0c16_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none -z-10"></div>
-      
-      {/* Glow Orbs */}
+
+
       <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-purple-500/10 rounded-full blur-[130px] pointer-events-none -z-10"></div>
       <div className="absolute top-[20%] right-1/4 w-[600px] h-[600px] bg-cyan-500/10 rounded-full blur-[150px] pointer-events-none -z-10"></div>
 
-      {/* ================= CODEFLOW HERO SECTION ================= */}
+
       <section className="relative z-10 max-w-7xl mx-auto px-4 pt-16 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        {/* Left Side Content */}
+
         <div className="lg:col-span-7 space-y-8 text-center lg:text-left">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -415,7 +415,7 @@ const CodeFlowMarketing = () => {
           </motion.div>
         </div>
 
-        {/* Right Side Illustration */}
+
         <div className="lg:col-span-5 relative flex justify-center">
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
@@ -423,10 +423,10 @@ const CodeFlowMarketing = () => {
             transition={{ duration: 0.8, delay: 0.2 }}
             className="relative w-80 h-80 sm:w-96 sm:h-96"
           >
-            {/* Ambient Radial Gradient behind Robot */}
+
             <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-pink-500/5 to-cyan-500/10 rounded-full blur-3xl -z-10 animate-pulse"></div>
 
-            {/* Simulated Animated AI Robot Canvas */}
+
             <div className="w-full h-full border border-white/[0.10] rounded-3xl bg-[#12151c]/95 backdrop-blur-xl p-6 sm:p-8 flex flex-col justify-between overflow-hidden shadow-[0_16px_48px_rgba(0,0,0,0.28)] relative group hover:border-indigo-300/25 transition-colors">
               <div className="flex justify-between items-center">
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 flex items-center gap-1.5">
@@ -457,10 +457,10 @@ const CodeFlowMarketing = () => {
                 </div>
               </div>
 
-              {/* Bottom stats indicators */}
+
               <div className="space-y-2">
                 <div className="h-1.5 w-full bg-neutral-900 rounded-full overflow-hidden">
-                  <motion.div 
+                  <motion.div
                     animate={{ width: ['10%', '90%', '50%', '85%'] }}
                     transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
                     className="h-full bg-gradient-to-r from-purple-500 to-cyan-400"
@@ -473,7 +473,7 @@ const CodeFlowMarketing = () => {
               </div>
             </div>
 
-            {/* Glowing Floating cards */}
+
             <motion.div
               animate={{ y: [0, -12, 0] }}
               transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut', delay: 0.5 }}
@@ -494,7 +494,7 @@ const CodeFlowMarketing = () => {
         </div>
       </section>
 
-      {/* ================= FEATURES SECTION ================= */}
+
       {showPromotionalSections && (
       <section className="relative z-10 w-full py-20 border-y border-white/[0.07] bg-white/[0.018]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -518,7 +518,7 @@ const CodeFlowMarketing = () => {
                 whileHover={{ y: -4 }}
                 className="relative group h-full p-6 rounded-2xl bg-[#12151c]/80 border border-white/[0.09] transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 overflow-hidden flex flex-col"
               >
-                {/* Gradient background hover fade */}
+
                 <div className={`absolute inset-0 bg-gradient-to-br ${feat.color} opacity-0 group-hover:opacity-[0.03] transition-opacity duration-300`}></div>
 
                 <div>
@@ -541,7 +541,7 @@ const CodeFlowMarketing = () => {
       </section>
       )}
 
-      {/* ================= HOW IT WORKS SECTION ================= */}
+
       {showPromotionalSections && (
       <section className="relative z-10 max-w-6xl mx-auto px-4 py-20">
         <div className="text-center mb-20">
@@ -554,9 +554,9 @@ const CodeFlowMarketing = () => {
           </p>
         </div>
 
-        {/* Central Vertical Flow Timeline */}
+
         <div className="relative">
-          {/* Vertical central neon line - centered exactly */}
+
           <div className="absolute left-1/2 top-4 bottom-4 w-0.5 -translate-x-1/2 bg-gradient-to-b from-purple-500 via-pink-500 to-indigo-500 opacity-20 shadow-[0_0_15px_rgba(168,85,247,0.3)]"></div>
 
           <div className="space-y-16">
@@ -574,41 +574,41 @@ const CodeFlowMarketing = () => {
                   transition={{ duration: 0.6 }}
                   className="relative flex justify-center items-center w-full"
                 >
-                  {/* Timeline Dot on the Top Border of Card */}
-                  <div 
+
+                  <div
                     className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#020204] border-2 z-20 flex items-center justify-center transition-all duration-300"
                     style={{ borderColor: colorInfo.color }}
                   >
                     <div className="w-2 h-2 rounded-full transition-transform duration-300 group-hover:scale-125" style={{ backgroundColor: colorInfo.color }}></div>
                   </div>
 
-                  {/* Absolute Floating Icon Box - Hidden on mobile, shown on md+ */}
+
                   <div className={`hidden md:flex absolute top-1/2 -translate-y-1/2 z-20 items-center justify-center w-14 h-14 rounded-2xl bg-[#090716]/80 backdrop-blur-xl border border-white/5 shadow-lg hover:scale-110 transition-all duration-300 ${
                     isEven ? 'right-full mr-8' : 'left-full ml-8'
                   } ${colorInfo.border} ${colorInfo.glow}`}>
                     <StepIcon className="w-6 h-6" style={{ color: colorInfo.color }} />
                   </div>
 
-                  {/* Step Info Card (Centered) - Spanning wide like Image 2 */}
+
                   <div className="w-full max-w-[960px] px-4 md:px-0 z-10 group">
                     <div className={`relative p-6 sm:p-8 rounded-3xl bg-[#080614]/50 border border-white/5 backdrop-blur-xl transition-all duration-300 hover:shadow-2xl ${colorInfo.border} ${colorInfo.glow}`}>
-                      
-                      {/* Decorative internal subtle glow */}
+
+
                       <div className="absolute inset-0 rounded-3xl bg-gradient-to-b from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
 
-                      {/* Header containing Badge & Phase */}
+
                       <div className="flex items-center gap-3 mb-4">
-                        {/* Step Number Badge */}
+
                         <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold font-mono border ${colorInfo.badge}`}>
                           Step {idx + 1}
                         </span>
-                        
-                        {/* Phase/Category Text */}
+
+
                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                           {step.phase}
                         </span>
 
-                        {/* Mobile view only icon - placed top right inside the card */}
+
                         <div className="md:hidden ml-auto p-2 rounded-xl bg-neutral-900/60 border border-white/5">
                           <StepIcon className="w-4 h-4" style={{ color: colorInfo.color }} />
                         </div>
@@ -617,7 +617,7 @@ const CodeFlowMarketing = () => {
                       <h3 className="text-xl sm:text-2xl font-bold font-outfit text-white mb-3 group-hover:text-white transition-colors">
                         {step.title}
                       </h3>
-                      
+
                       <p className="text-sm sm:text-base text-slate-400 leading-relaxed font-light">
                         {step.desc}
                       </p>
@@ -631,7 +631,7 @@ const CodeFlowMarketing = () => {
       </section>
       )}
 
-      {/* ================= DEVELOPER REVIEWS SECTION ================= */}
+
       {showPromotionalSections && (
       <section className="relative z-10 max-w-7xl mx-auto px-4 py-20 border-t border-white/5 overflow-hidden">
         <div className="text-center mb-16">
@@ -641,13 +641,13 @@ const CodeFlowMarketing = () => {
           </h2>
         </div>
 
-        {/* 3 Infinite Vertical Scrolling Marquee Columns */}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[450px] relative overflow-hidden select-none">
-          {/* Top/Bottom Fade mask */}
+
           <div className="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-[#020204] to-transparent z-10 pointer-events-none"></div>
           <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-[#020204] to-transparent z-10 pointer-events-none"></div>
 
-          {/* Column 1 (Scroll Up) */}
+
           <div className="relative overflow-hidden h-full flex flex-col gap-4">
             <motion.div
               animate={{ y: ['0%', '-50%'] }}
@@ -671,7 +671,7 @@ const CodeFlowMarketing = () => {
             </motion.div>
           </div>
 
-          {/* Column 2 (Scroll Down) */}
+
           <div className="relative overflow-hidden h-full flex flex-col gap-4">
             <motion.div
               animate={{ y: ['-50%', '0%'] }}
@@ -695,7 +695,7 @@ const CodeFlowMarketing = () => {
             </motion.div>
           </div>
 
-          {/* Column 3 (Scroll Up) */}
+
           <div className="relative overflow-hidden h-full flex flex-col gap-4">
             <motion.div
               animate={{ y: ['0%', '-50%'] }}
@@ -751,7 +751,7 @@ const CodeFlowWorkspace = () => {
 
   const [composerMode, setComposerMode] = useState(() => (
     paramMode === 'repo' ? 'github' : 'idea'
-  )); // 'idea' | 'github'
+  ));
   const [prompt, setPrompt] = useState(location.state?.prompt || '');
   const [stack, setStack] = useState('React + Node.js');
   const [scale, setScale] = useState('MVP');
@@ -888,7 +888,7 @@ const CodeFlowWorkspace = () => {
     if (autoRunTriggeredRef.current === paramRepoUrl) return;
     autoRunTriggeredRef.current = paramRepoUrl;
 
-    // Strip autoRun from the URL so refreshing or pressing Back won't re-trigger unnecessarily
+
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete('autoRun');
     setSearchParams(nextParams, { replace: true });
@@ -985,7 +985,7 @@ const CodeFlowWorkspace = () => {
       </header>
 
       <div className="space-y-3">
-        {/* Charcoal Segmented Mode Toggle */}
+
         <div className="cf-segmented inline-flex items-center gap-1 rounded-xl p-1" role="tablist" aria-label="CodeFlow input mode">
           <button
             type="button"

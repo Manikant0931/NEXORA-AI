@@ -3,11 +3,7 @@ import { useReactFlow, useViewport } from '@xyflow/react';
 
 const CURSOR_FADE_MS = 8000;
 
-/**
- * Zoom-accurate live cursor overlay mounted inside <ReactFlow>.
- * Emits flow-space coordinates via screenToFlowPosition and renders remote
- * cursors using the live React Flow viewport transform (x * zoom + vpX).
- */
+
 const LiveCursors = ({ wrapperRef, remoteCursors = {}, onMoveCursor, enabled = false }) => {
   const { screenToFlowPosition } = useReactFlow();
   const viewport = useViewport();
@@ -33,7 +29,7 @@ const LiveCursors = ({ wrapperRef, remoteCursors = {}, onMoveCursor, enabled = f
 
   const cursorList = Object.values(remoteCursors);
 
-  // Refresh clock while cursors exist so inactive pointers fade smoothly after 8s
+
   useEffect(() => {
     if (cursorList.length === 0) return undefined;
     const timer = setInterval(() => setNow(Date.now()), 1000);

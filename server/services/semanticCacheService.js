@@ -30,11 +30,7 @@ const executeQuery = (text, params, queryFn) => {
   return sql.query(text, params);
 };
 
-/**
- * Generates a strict 768-dimensional embedding vector.
- * Primary: Gemini text-embedding-004 (768 dims).
- * Fallback: OpenAI text-embedding-3-small (dimensions: 768).
- */
+
 export const generateEmbedding = async (text, { fetchFn = fetch } = {}) => {
   const normalized = normalizePrompt(text);
   if (!normalized) return null;
@@ -104,10 +100,7 @@ export const generateEmbedding = async (text, { fetchFn = fetch } = {}) => {
   return null;
 };
 
-/**
- * Finds the closest cached workflow with cosine similarity >= threshold.
- * Increments hit_count and updates last_hit_at on hit.
- */
+
 export const findSemanticMatch = async (embedding, threshold = 0.90, queryFn) => {
   if (!isValidEmbedding(embedding)) return null;
   const safeThreshold = Number.isFinite(threshold) ? threshold : 0.90;
@@ -127,7 +120,7 @@ export const findSemanticMatch = async (embedding, threshold = 0.90, queryFn) =>
     const match = rows[0];
     if (!match || !match.workflow_data) return null;
 
-    // Non-blocking hit counter update
+
     executeQuery(
       `UPDATE semantic_cache
        SET hit_count = hit_count + 1,
@@ -135,7 +128,7 @@ export const findSemanticMatch = async (embedding, threshold = 0.90, queryFn) =>
        WHERE id = $1`,
       [match.id],
       queryFn
-    ).catch(() => {});
+    ).catch(() => { void 0; });
 
     return {
       id: match.id,
@@ -149,9 +142,7 @@ export const findSemanticMatch = async (embedding, threshold = 0.90, queryFn) =>
   }
 };
 
-/**
- * Persists a validated workflow + 768-dim vector in semantic_cache (non-blocking).
- */
+
 export const storeSemanticCache = async (promptText, embedding, workflowData, queryFn) => {
   const normalized = normalizePrompt(promptText);
   if (!normalized || !isValidEmbedding(embedding) || !workflowData || typeof workflowData !== "object") {

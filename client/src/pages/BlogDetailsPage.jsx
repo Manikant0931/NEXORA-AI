@@ -3,8 +3,8 @@ import Button from '../components/ui/Button';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useUser, useClerk, useAuth } from '@clerk/clerk-react';
-import { 
-  Heart, MessageSquare, Share2, Clock, Calendar, 
+import {
+  Heart, MessageSquare, Share2, Clock, Calendar,
   ArrowLeft, Star, Send, Trash2, Edit3, Eye,
   ChevronRight, AlignLeft, Bookmark, Loader2
 } from 'lucide-react';
@@ -21,15 +21,15 @@ const BlogDetailsPage = () => {
   const { openSignIn } = useClerk();
   const { getToken } = useAuth();
 
-  // State Management
+
   const [blog, setBlog] = useState(null);
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [liked, setLiked] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  
-  // Comments Interaction State
+
+
   const [newComment, setNewComment] = useState('');
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyContent, setReplyContent] = useState('');
@@ -37,7 +37,7 @@ const BlogDetailsPage = () => {
 
   const isAdmin = user?.publicMetadata?.role === 'admin';
 
-  // Fetch Blog Details
+
   const fetchBlogDetails = useCallback(async () => {
     setLoading(true);
     try {
@@ -68,7 +68,7 @@ const BlogDetailsPage = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [fetchBlogDetails]);
 
-  // Toggle Like
+
   const handleLike = async () => {
     if (!user) {
       toast.error('Please log in to like posts.');
@@ -93,7 +93,7 @@ const BlogDetailsPage = () => {
     }
   };
 
-  // Toggle Bookmark
+
   const handleBookmark = async () => {
     if (!user) {
       toast.error('Please log in to bookmark.');
@@ -114,14 +114,14 @@ const BlogDetailsPage = () => {
     }
   };
 
-  // Copy share link
+
   const handleShare = () => {
     const detailUrl = `${window.location.origin}/ai/blog/${id}`;
     navigator.clipboard.writeText(detailUrl);
     toast.success('Link copied to clipboard! 🔗');
   };
 
-  // Post Comment
+
   const handlePostComment = async (e, parentId = null) => {
     e.preventDefault();
     if (!user) {
@@ -146,7 +146,7 @@ const BlogDetailsPage = () => {
       if (response.data.success) {
         setComments(prev => [...prev, response.data.comment]);
         setBlog(prev => ({ ...prev, comments_count: (prev.comments_count || 0) + 1 }));
-        
+
         if (parentId) {
           setReplyContent('');
           setReplyingTo(null);
@@ -162,7 +162,7 @@ const BlogDetailsPage = () => {
     }
   };
 
-  // Delete Comment
+
   const handleDeleteComment = async (commentId) => {
     if (!window.confirm('Delete comment?')) return;
     try {
@@ -172,7 +172,7 @@ const BlogDetailsPage = () => {
       });
       if (response.data.success) {
         toast.success('Comment deleted.');
-        // Refresh comments list
+
         fetchBlogDetails();
       }
     } catch {
@@ -180,7 +180,7 @@ const BlogDetailsPage = () => {
     }
   };
 
-  // Delete Blog
+
   const handleDeleteBlog = async () => {
     if (!window.confirm('Delete this blog post globally? This action is irreversible.')) return;
     try {
@@ -197,7 +197,7 @@ const BlogDetailsPage = () => {
     }
   };
 
-  // Build comment tree for nested comments
+
   const buildCommentTree = (flatList) => {
     const map = {};
     const tree = [];
@@ -220,7 +220,7 @@ const BlogDetailsPage = () => {
 
   const CommentNode = ({ node }) => {
     const canDelete = user && (node.user_id === user.id || blog.author_id === user.id || isAdmin);
-    
+
     return (
       <div className="border-l-2 border-purple-500/20 pl-4 py-2 mt-4 space-y-2 text-xs">
         <div className="flex items-start gap-3">
@@ -233,7 +233,7 @@ const BlogDetailsPage = () => {
                   {new Date(node.created_at).toLocaleDateString()}
                 </span>
               </div>
-              
+
               {canDelete && (
                 <Button
                   onClick={() => handleDeleteComment(node.id)}
@@ -243,9 +243,9 @@ const BlogDetailsPage = () => {
                 </Button>
               )}
             </div>
-            
+
             <p className="text-xs text-slate-300 mt-1">{node.content}</p>
-            
+
             <div className="flex items-center gap-4 mt-1.5">
               <Button
                 onClick={() => setReplyingTo(replyingTo === node.id ? null : node.id)}
@@ -266,7 +266,7 @@ const BlogDetailsPage = () => {
                   className="flex-1 px-3 py-1.5 outline-none rounded-lg text-[10px] border border-white/10 bg-black text-white focus:border-purple-500/50"
                 />
                 <Button
-                  type="submit" 
+                  type="submit"
                   disabled={submittingComment}
                   className="p-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 cursor-pointer"
                 >
@@ -310,8 +310,8 @@ const BlogDetailsPage = () => {
 
   return (
     <div className="w-full relative bg-transparent">
-      
-      {/* Back button */}
+
+
       <button
         type="button"
         onClick={() => navigate('/ai/blogs')}
@@ -321,10 +321,10 @@ const BlogDetailsPage = () => {
         Back to Explore
       </button>
 
-      {/* Spacing alignment */}
+
       <div className="max-w-4xl mx-auto space-y-6">
-        
-        {/* Large Blog Image or Editorial Fallback Cover */}
+
+
         <div className="cf-card relative h-64 w-full overflow-hidden rounded-2xl sm:h-80 md:h-96">
           {hasHeroImage ? (
             <>
@@ -349,7 +349,7 @@ const BlogDetailsPage = () => {
             </div>
           )}
 
-          {/* Category Badge & Title Overlay */}
+
           <div className="absolute bottom-6 left-6 right-6 z-20 space-y-2">
             <span className="cf-version-badge inline-block rounded-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">
               {blog.category}
@@ -364,10 +364,10 @@ const BlogDetailsPage = () => {
           </div>
         </div>
 
-        {/* Content Card */}
+
         <div className="glass-card p-6 md:p-8 bg-neutral-950/20 border border-white/10 rounded-3xl">
-          
-          {/* Author Name, Avatar, Date, Likes and Shares */}
+
+
           <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10 mb-6 text-xs">
             <div className="flex items-center gap-3">
               <img src={blog.author_image || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop"} alt="" className="w-10 h-10 rounded-full object-cover border border-white/10" />
@@ -379,9 +379,9 @@ const BlogDetailsPage = () => {
               </div>
             </div>
 
-            {/* Controls Row */}
+
             <div className="flex items-center gap-2">
-              {/* Like Button */}
+
               <Button
                 onClick={handleLike}
                 className={`flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-lg border cursor-pointer transition-colors ${
@@ -392,7 +392,7 @@ const BlogDetailsPage = () => {
                 <span>{blog.likes_count || 0}</span>
               </Button>
 
-              {/* Bookmark */}
+
               <Button
                 onClick={handleBookmark}
                 className={`p-2 rounded-lg border cursor-pointer transition-colors ${
@@ -402,7 +402,7 @@ const BlogDetailsPage = () => {
                 <Bookmark className="w-3.5 h-3.5" fill={bookmarked ? "currentColor" : "none"} />
               </Button>
 
-              {/* Share */}
+
               <Button
                 onClick={handleShare}
                 className="p-2 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 cursor-pointer"
@@ -410,7 +410,7 @@ const BlogDetailsPage = () => {
                 <Share2 className="w-3.5 h-3.5" />
               </Button>
 
-              {/* Edit/Delete controls for owner */}
+
               {isOwner && (
                 <div className="flex items-center gap-2 pl-2 border-l border-white/10">
                   <Button
@@ -432,25 +432,25 @@ const BlogDetailsPage = () => {
             </div>
           </div>
 
-          {/* Full Blog Content */}
-          <div 
+
+          <div
             className="blog-content prose prose-invert max-w-none text-slate-300 leading-relaxed text-sm select-text"
             dangerouslySetInnerHTML={{ __html: blog.content }}
           />
         </div>
 
-        {/* Comment Section */}
+
         <div className="glass-card p-6 md:p-8 bg-neutral-950/20 border border-white/10 rounded-3xl space-y-6">
           <h4 className="text-sm font-bold flex items-center gap-2 border-b border-white/10 pb-4">
             <MessageSquare className="w-4.5 h-4.5 text-purple-400" />
             Comments ({comments.length})
           </h4>
 
-          {/* New Comment Input */}
+
           <form onSubmit={(e) => handlePostComment(e)} className="flex items-start gap-3">
-            <img 
-              src={user?.imageUrl || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop"} 
-              alt="" 
+            <img
+              src={user?.imageUrl || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop"}
+              alt=""
               className="w-8 h-8 rounded-full object-cover border border-white/10"
             />
             <div className="flex-1 space-y-3">
@@ -472,7 +472,7 @@ const BlogDetailsPage = () => {
             </div>
           </form>
 
-          {/* Comment Tree */}
+
           <div className="pt-4 space-y-2 max-h-[400px] overflow-y-auto pr-1 custom-scrollbar">
             {commentTree.length === 0 ? (
               <p className="text-xs text-slate-500 italic py-2">No comments yet.</p>
@@ -485,7 +485,7 @@ const BlogDetailsPage = () => {
         </div>
 
       </div>
-      
+
     </div>
   );
 };

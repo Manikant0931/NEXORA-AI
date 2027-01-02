@@ -61,9 +61,7 @@ const readSavedPanelWidth = () => {
   try {
     const saved = window.localStorage.getItem(PANEL_WIDTH_STORAGE_KEY);
     if (saved) return clampPanelWidth(saved);
-  } catch {
-    // Ignore storage read failures (e.g. private browsing)
-  }
+  } catch { void 0; }
   return clampPanelWidth(DEFAULT_PANEL_WIDTH);
 };
 
@@ -186,7 +184,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
   const panelWidthRef = useRef(panelWidth);
   const storageKey = getStorageKey(user?.id);
 
-  // Abort any in-flight SSE stream on unmount
+
   useEffect(() => () => {
     abortControllerRef.current?.abort();
   }, []);
@@ -198,12 +196,10 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
   const persistPanelWidth = useCallback((width) => {
     try {
       window.localStorage.setItem(PANEL_WIDTH_STORAGE_KEY, String(width));
-    } catch {
-      // Ignore storage write failures
-    }
+    } catch { void 0; }
   }, []);
 
-  // Re-clamp width when viewport shrinks
+
   useEffect(() => {
     const handleResize = () => {
       setPanelWidth((current) => clampPanelWidth(current));
@@ -212,7 +208,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Pointer drag resizing for left edge handle
+
   const handleResizePointerDown = useCallback((event) => {
     if (isCompact) return;
     if (event.button !== undefined && event.button !== 0) return;
@@ -287,7 +283,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     }
   };
 
-  // Sync with global openTrigger (from Sidebar or AiTools)
+
   useEffect(() => {
     if (openTrigger) {
       if (user) {
@@ -299,7 +295,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     }
   }, [openTrigger, setOpenTrigger, user]);
 
-  // Close on Escape
+
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (event) => {
@@ -309,7 +305,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Close drawer cleanly on sign-out
+
   useEffect(() => {
     if (!user) {
       setIsOpen(false);
@@ -318,7 +314,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     }
   }, [user]);
 
-  // Load chat history scoped to the signed-in user
+
   useEffect(() => {
     if (!storageKey) return;
     try {
@@ -336,7 +332,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     setMessages([DEFAULT_WELCOME_MESSAGE]);
   }, [storageKey]);
 
-  // Auto-size composer textarea
+
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -344,7 +340,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
   }, [input, isOpen]);
 
-  // Persist history safely to localStorage
+
   const saveHistory = (updatedMessages) => {
     setMessages(updatedMessages);
     if (!storageKey) return;
@@ -355,7 +351,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
     }
   };
 
-  // Scroll to bottom on message updates or when drawer opens
+
   useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -600,7 +596,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
 
   return (
     <>
-      {/* Global Floating Button - Show only if logged in, panel closed, and not on Admin Panel */}
+
       {user && !isOpen && !isAdminRoute && (
         <Button
           as={motion.button}
@@ -621,7 +617,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
         </Button>
       )}
 
-      {/* Slide-out Resizable Chat Drawer */}
+
       <AnimatePresence>
         {user && isOpen && (
           <>
@@ -647,7 +643,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
               style={isCompact ? { width: '100vw' } : { width: `${panelWidth}px` }}
               className={`chatbot-drawer ${isResizing ? 'chatbot-drawer-resizing' : ''}`}
             >
-              {/* Left-edge Drag Resize Handle (Desktop / Tablet) */}
+
               {!isCompact && (
                 <div
                   role="separator"
@@ -669,7 +665,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
                 </div>
               )}
 
-              {/* Header */}
+
               <header className="chatbot-header">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="chatbot-avatar-badge">
@@ -717,7 +713,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
                 </div>
               </header>
 
-              {/* Messages Scroll Area */}
+
               <div className="chatbot-messages custom-scrollbar">
                 {messages.map((msg) => {
                   const isUser = msg.role === 'user';
@@ -786,7 +782,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Composer Footer */}
+
               <form onSubmit={handleSend} className="chatbot-composer-wrap">
                 <div className="chatbot-composer">
                   <textarea

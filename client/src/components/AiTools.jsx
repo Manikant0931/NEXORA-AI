@@ -71,7 +71,7 @@ const AiTools = ({ onOpenChat }) => {
       toast.error("Please sign in or register to explore our premium AI tools!");
       return;
     }
-    
+
     if (tool.isChatTrigger) {
       onOpenChat?.();
     } else {
@@ -81,7 +81,7 @@ const AiTools = ({ onOpenChat }) => {
 
   return (
     <section id="features" className="relative w-full px-4 py-14 font-outfit sm:px-6 lg:py-16">
-      {/* Floating background blur effects */}
+
       <div className="absolute top-1/2 left-0 w-[40rem] h-[40rem] bg-purple-900/5 rounded-full filter blur-[120px] -z-10 pointer-events-none animate-pulse"></div>
 
       <div className="relative z-10 mx-auto max-w-6xl">
@@ -94,8 +94,8 @@ const AiTools = ({ onOpenChat }) => {
         >
           Tools for every stage
         </motion.div>
-        
-        <motion.h2 
+
+        <motion.h2
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -104,8 +104,8 @@ const AiTools = ({ onOpenChat }) => {
         >
           Plan, create, and refine
         </motion.h2>
-        
-        <motion.p 
+
+        <motion.p
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -130,8 +130,8 @@ const AiTools = ({ onOpenChat }) => {
                 onClick={() => handleToolClick(tool)}
                 className="group relative flex min-h-[230px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11151d] p-6 transition-colors duration-200 hover:border-white/[0.16] hover:bg-[#151a24] sm:p-7"
               >
-                {/* Micro Ambient Hover Glow */}
-                <div 
+
+                <div
                   className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
                   style={{
                     background: `radial-gradient(circle 120px at center, ${tool.color}15, transparent)`
@@ -139,10 +139,10 @@ const AiTools = ({ onOpenChat }) => {
                 />
 
                 <div>
-                  {/* Glowing Icon Wrapper */}
-                  <div 
+
+                  <div
                     className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] transition-all duration-200 group-hover:scale-105"
-                    style={{ 
+                    style={{
                       background: `linear-gradient(135deg, ${tool.color}25, ${tool.color}05)`,
                       borderColor: `${tool.color}30`,
                       boxShadow: `0 2px 12px ${tool.color}12`
@@ -154,14 +154,14 @@ const AiTools = ({ onOpenChat }) => {
                   <h3 className='mb-2 mt-5 text-base font-semibold tracking-tight text-slate-100 transition-colors'>
                     {tool.title}
                   </h3>
-                  
+
                   <p className='text-xs leading-6 text-slate-400 sm:text-sm'>
                     {tool.description}
                   </p>
                 </div>
 
-                {/* Subtle color cue on hover */}
-                <div 
+
+                <div
                   className="absolute bottom-0 left-0 right-0 h-[2px] transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center"
                   style={{ backgroundColor: tool.color }}
                 />

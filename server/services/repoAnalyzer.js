@@ -22,7 +22,7 @@ const LAYER_META_BY_LABEL = new Map(
 );
 
 const TECH_CATALOG = [
-  // Frontend Frameworks
+
   { pkg: "react", name: "React", category: "Frontend" },
   { pkg: "next", name: "Next.js", category: "Frontend" },
   { pkg: "vue", name: "Vue.js", category: "Frontend" },
@@ -40,7 +40,7 @@ const TECH_CATALOG = [
   { pkg: "@reduxjs/toolkit", name: "Redux Toolkit", category: "State" },
   { pkg: "lucide-react", name: "Lucide Icons", category: "Styling" },
 
-  // Backend Frameworks
+
   { pkg: "express", name: "Express", category: "Backend" },
   { pkg: "fastify", name: "Fastify", category: "Backend" },
   { pkg: "@nestjs/core", name: "NestJS", category: "Backend" },
@@ -59,7 +59,7 @@ const TECH_CATALOG = [
   { pkg: "helmet", name: "Helmet", category: "Security" },
   { pkg: "express-rate-limit", name: "Express Rate Limit", category: "Security" },
 
-  // Databases & ORMs
+
   { pkg: "pg", name: "PostgreSQL (pg)", category: "Database" },
   { pkg: "@neondatabase/serverless", name: "Neon Postgres", category: "Database" },
   { pkg: "mongoose", name: "Mongoose / MongoDB", category: "Database" },
@@ -77,7 +77,7 @@ const TECH_CATALOG = [
   { pkg: "@upstash/redis", name: "Upstash Redis", category: "Cache" },
   { pkg: "@supabase/supabase-js", name: "Supabase", category: "Database" },
 
-  // Auth
+
   { pkg: "@clerk/express", name: "Clerk", category: "Auth" },
   { pkg: "@clerk/clerk-react", name: "Clerk", category: "Auth" },
   { pkg: "@clerk/nextjs", name: "Clerk", category: "Auth" },
@@ -89,7 +89,7 @@ const TECH_CATALOG = [
   { pkg: "bcryptjs", name: "bcryptjs", category: "Auth" },
   { pkg: "firebase", name: "Firebase", category: "BaaS" },
 
-  // AI & Integrations
+
   { pkg: "openai", name: "OpenAI SDK", category: "AI" },
   { pkg: "@google/generative-ai", name: "Gemini AI", category: "AI" },
   { pkg: "@anthropic-ai/sdk", name: "Anthropic SDK", category: "AI" },
@@ -99,7 +99,7 @@ const TECH_CATALOG = [
   { pkg: "cloudinary", name: "Cloudinary", category: "Storage" },
   { pkg: "@aws-sdk/client-s3", name: "AWS S3", category: "Storage" },
 
-  // Tooling & Testing
+
   { pkg: "typescript", name: "TypeScript", category: "Tooling" },
   { pkg: "vitest", name: "Vitest", category: "Testing" },
   { pkg: "jest", name: "Jest", category: "Testing" },
@@ -164,7 +164,7 @@ const parseAstSafely = (code, filePath) => {
       error: null
     };
   } catch (primaryError) {
-    // Fallback for legacy .js/.jsx files that fail TS plugin heuristics
+
     const ext = getExtension(filePath);
     if (ext === ".js" || ext === ".jsx" || ext === ".cjs" || ext === ".mjs") {
       try {
@@ -196,7 +196,7 @@ const resolveRelativeImport = (fromFile, rawSpecifier, knownPathSet) => {
 
   const tryCandidates = [candidateBase];
 
-  // Exact extension remap for TS projects importing ".js"
+
   const ext = getExtension(candidateBase);
   if (ext === ".js") {
     const stem = candidateBase.slice(0, -3);
@@ -342,7 +342,7 @@ const extractFileAstFacts = (file, knownPathSet) => {
         if (isExpressRouterInit(init)) {
           routerVars.add(id.name);
         }
-        // Track CommonJS: const userRouter = require('./routes/userRoutes')
+
         if (
           init.type === "CallExpression" &&
           init.callee?.type === "Identifier" &&
@@ -362,25 +362,25 @@ const extractFileAstFacts = (file, knownPathSet) => {
       const node = pathNode.node;
       const callee = node.callee;
 
-      // require('./foo')
+
       if (callee?.type === "Identifier" && callee.name === "require") {
         const arg = extractStaticString(node.arguments?.[0]);
         if (arg) rawSpecifiers.push(arg);
         return;
       }
 
-      // import('./foo')
+
       if (callee?.type === "Import") {
         const arg = extractStaticString(node.arguments?.[0]);
         if (arg) rawSpecifiers.push(arg);
         return;
       }
 
-      // Express method declarations: app.get('/...', ...), router.post('/...', ...), router.route('/...').get(...)
+
       if (callee?.type === "MemberExpression" && !callee.computed && callee.property?.type === "Identifier") {
         const methodName = callee.property.name.toLowerCase();
 
-        // Mount prefix: app.use('/api/users', userRouter) OR inline app.use('/api/users', require('./routes/userRoutes'))
+
         if (methodName === "use" && callee.object?.type === "Identifier") {
           const prefix = extractStaticString(node.arguments?.[0]);
           if (prefix && prefix.startsWith("/")) {
@@ -411,7 +411,7 @@ const extractFileAstFacts = (file, knownPathSet) => {
 
         if (!HTTP_METHODS.has(methodName)) return;
 
-        // Direct form: router.get('/path', handler)
+
         if (callee.object?.type === "Identifier") {
           const objName = callee.object.name;
           if (!looksLikeRouterIdentifier(objName, routerVars)) return;
@@ -422,7 +422,7 @@ const extractFileAstFacts = (file, knownPathSet) => {
           return;
         }
 
-        // Chained form: router.route('/path').get(h1).post(h2)
+
         let cursor = callee.object;
         let depth = 0;
         while (cursor && cursor.type === "CallExpression" && depth < 8) {
@@ -488,12 +488,10 @@ const detectTechStack = (files, allTreePaths) => {
           addTech(entry.name, entry.category, entry.pkg, file.path);
         }
       }
-    } catch {
-      // Malformed package.json must never crash static analysis
-    }
+    } catch { void 0; }
   }
 
-  // Detect infra/DB stack from repository tree structure
+
   for (const p of allTreePaths) {
     const lower = p.toLowerCase();
     const base = posixPath.basename(lower);
@@ -520,7 +518,7 @@ const classifyLayer = (filePath, routeCount = 0) => {
   const base = posixPath.basename(lower);
   const ext = getExtension(base);
 
-  // Infrastructure files
+
   if (
     base === "package.json" ||
     base === "dockerfile" ||
@@ -538,7 +536,7 @@ const classifyLayer = (filePath, routeCount = 0) => {
     return "Infrastructure";
   }
 
-  // Database & Models
+
   if (
     base === "schema.prisma" ||
     ext === ".sql" ||
@@ -549,7 +547,7 @@ const classifyLayer = (filePath, routeCount = 0) => {
     return "Database & Models";
   }
 
-  // Frontend UI
+
   if (
     ext === ".jsx" ||
     ext === ".tsx" ||
@@ -559,7 +557,7 @@ const classifyLayer = (filePath, routeCount = 0) => {
     return "Frontend UI";
   }
 
-  // API Routes
+
   if (
     /(^|\/)(routes?|routers?|endpoints?)\//.test(lower) ||
     /(^|\/)(pages|app)\/api\//.test(lower) ||
@@ -569,7 +567,7 @@ const classifyLayer = (filePath, routeCount = 0) => {
     return "API Routes";
   }
 
-  // Middleware & Config
+
   if (
     /(^|\/)(middlewares?|configs?|config|settings?)\//.test(lower) ||
     /^(server|app|index|main|env)\.[cm]?[jt]sx?$/.test(base) ||
@@ -578,21 +576,19 @@ const classifyLayer = (filePath, routeCount = 0) => {
     return "Middleware & Config";
   }
 
-  // Controllers & Services (default backend logic)
+
   return "Controllers & Services";
 };
 
-/**
- * Deterministic DFS 3-color cycle detection across directed file dependency graph.
- */
+
 export const detectCircularDependencies = (adjacencyMap, maxCycles = 20) => {
-  const color = new Map(); // 0/undefined = white, 1 = gray, 2 = black
+  const color = new Map();
   const stack = [];
   const seenSignatures = new Set();
   const cycles = [];
 
   const canonicalize = (cycleNodes) => {
-    const core = cycleNodes.slice(0, -1); // exclude duplicated closing node
+    const core = cycleNodes.slice(0, -1);
     if (core.length === 0) return "";
     let minIdx = 0;
     for (let i = 1; i < core.length; i += 1) {
@@ -643,7 +639,7 @@ const scanHygieneFlags = ({ files, allTreePaths, circularDependencies, parseErro
   const flags = [];
   const lowerAllPaths = allTreePaths.map((p) => p.toLowerCase());
 
-  // 1. Check .env.example presence
+
   const hasEnvExample = lowerAllPaths.some((p) => {
     const base = posixPath.basename(p);
     return base === ".env.example" || base === ".env.sample" || base === ".env.template";
@@ -658,7 +654,7 @@ const scanHygieneFlags = ({ files, allTreePaths, circularDependencies, parseErro
     });
   }
 
-  // 2. Check test files presence across full tracked repo tree
+
   const hasTests = lowerAllPaths.some((p) => isTestFile(p));
   if (!hasTests) {
     flags.push({
@@ -669,7 +665,7 @@ const scanHygieneFlags = ({ files, allTreePaths, circularDependencies, parseErro
     });
   }
 
-  // 3. Hardcoded secret regex scan (never exposes matched secret values)
+
   const secretHits = [];
   for (const file of files) {
     const lowerPath = file.path.toLowerCase();
@@ -704,7 +700,7 @@ const scanHygieneFlags = ({ files, allTreePaths, circularDependencies, parseErro
     });
   }
 
-  // 4. Circular dependency flag
+
   if (circularDependencies.length > 0) {
     flags.push({
       id: "circular-dependencies",
@@ -714,7 +710,7 @@ const scanHygieneFlags = ({ files, allTreePaths, circularDependencies, parseErro
     });
   }
 
-  // 5. Partial parse warnings
+
   if (parseErrors.length > 0) {
     flags.push({
       id: "ast-parse-warnings",
@@ -755,7 +751,7 @@ const buildArchitectureGraph = ({
     ? ((activeLayers.length - 1) * layerSpacingX) / 2
     : 0;
 
-  // Root Architecture Hub Node (matches existing CodeFlow workflowNode)
+
   nodes.push({
     id: "root",
     type: "workflowNode",
@@ -774,7 +770,7 @@ const buildArchitectureGraph = ({
     const layerFiles = filesByLayer.get(layer.label) || [];
     const layerX = layerIndex * layerSpacingX;
 
-    // Pick top 3 key modules per layer by coupling + route count so graph stays crisp
+
     const ranked = [...layerFiles].sort((a, b) => {
       const sa = fileStatsMap.get(a.path) || { inDegree: 0, outDegree: 0 };
       const sb = fileStatsMap.get(b.path) || { inDegree: 0, outDegree: 0 };
@@ -793,7 +789,7 @@ const buildArchitectureGraph = ({
       layerIdByFile.set(f.path, layer.id);
     });
 
-    // Layer Node (matches existing CodeFlow phaseNode)
+
     nodes.push({
       id: layer.id,
       type: "phaseNode",
@@ -913,7 +909,7 @@ const buildArchitectureGraph = ({
     });
   });
 
-  // Real inter-layer dependency edges aggregated from AST imports
+
   const interLayerCounts = new Map();
   for (const edge of resolvedEdges) {
     const srcLayer = layerIdByFile.get(edge.from);
@@ -957,7 +953,7 @@ const buildArchitectureGraph = ({
     });
   }
 
-  // Real key-module dependency edges between displayed taskNodes (capped for readability)
+
   const moduleEdgeSet = new Set();
   let moduleEdgeCount = 0;
   for (const edge of resolvedEdges) {
@@ -1022,10 +1018,7 @@ const buildTechStackDetails = (techStack) =>
     rating: 5
   }));
 
-/**
- * Runs deterministic static AST & dependency graph analysis on fetched GitHub files.
- * Never executes or eval()s repository code.
- */
+
 export const analyzeRepository = ({
   repoMeta = {},
   files = [],
@@ -1047,7 +1040,7 @@ export const analyzeRepository = ({
   const knownPathSet = new Set(normalizedTreePaths);
   const codeFiles = normalizedFiles.filter((f) => isCodeFile(f.path));
 
-  // Step 1: Parse ASTs and collect raw facts
+
   const parseErrors = [];
   const rawFactsByFile = new Map();
   const mountPrefixesByTarget = new Map();
@@ -1067,7 +1060,7 @@ export const analyzeRepository = ({
     }
   }
 
-  // Step 2: Resolve routes (applying mounted router prefix when uniquely known)
+
   const routes = [];
   const seenRoutes = new Set();
   const routesByFile = new Map();
@@ -1105,7 +1098,7 @@ export const analyzeRepository = ({
     return a.method.localeCompare(b.method);
   });
 
-  // Step 3: Build dependency graph (only edges between analyzed files are tracked in graph metrics)
+
   const analyzedCodeSet = new Set(codeFiles.map((f) => f.path));
   const adjacencyMap = new Map();
   const inDegreeMap = new Map();
@@ -1138,7 +1131,7 @@ export const analyzeRepository = ({
     });
   }
 
-  // Step 4: Graph algorithms (DFS cycle detection, hubs, orphans)
+
   const circularDependencies = detectCircularDependencies(adjacencyMap);
 
   const hubFiles = codeFiles
@@ -1165,7 +1158,7 @@ export const analyzeRepository = ({
     .map((entry) => entry.file)
     .sort();
 
-  // Step 5: Tech stack & architectural layers
+
   const techStack = detectTechStack(normalizedFiles, normalizedTreePaths);
 
   const filesByLayer = new Map();
@@ -1184,7 +1177,7 @@ export const analyzeRepository = ({
     layerCounts[key] += 1;
   }
 
-  // Step 6: Hygiene scan
+
   const hygieneFlags = scanHygieneFlags({
     files: normalizedFiles,
     allTreePaths: normalizedTreePaths,
@@ -1192,7 +1185,7 @@ export const analyzeRepository = ({
     parseErrors
   });
 
-  // Step 7: React Flow graph & CodeFlow-compatible workflow schema
+
   const { graph, workflowPhases } = buildArchitectureGraph({
     repoMeta,
     filesByLayer,

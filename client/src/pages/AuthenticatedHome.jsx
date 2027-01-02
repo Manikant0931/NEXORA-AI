@@ -71,7 +71,7 @@ const AuthenticatedHome = () => {
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const prefersReducedMotion = useReducedMotion();
 
-  const [mode, setMode] = useState('idea'); // 'idea' | 'repo' | 'room' | 'tools'
+  const [mode, setMode] = useState('idea');
   const [prompt, setPrompt] = useState('');
   const [repoUrl, setRepoUrl] = useState('');
   const [inviteLink, setInviteLink] = useState('');
@@ -225,7 +225,7 @@ const AuthenticatedHome = () => {
   return (
     <div className="authenticated-home-canvas min-h-screen pt-16">
       <div className="mx-auto max-w-6xl space-y-6 px-5 pb-20 pt-9 sm:px-6 sm:pt-11 lg:px-8">
-        {/* Top Greeting Row */}
+
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <motion.h1
@@ -260,7 +260,7 @@ const AuthenticatedHome = () => {
           </button>
         </div>
 
-        {/* Unified Charcoal Command Hub */}
+
         <section className="cf-card rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="cf-segmented inline-flex flex-wrap items-center gap-0.5 rounded-xl p-1" role="tablist" aria-label="Launch mode">
@@ -448,7 +448,7 @@ const AuthenticatedHome = () => {
           </AnimatePresence>
         </section>
 
-        {/* Core Engineering Features Grid */}
+
         <section aria-label="Core features" className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {coreFeatures.map(({ title, description, Icon, to, meta, isLive }) => (
             <button
@@ -488,7 +488,7 @@ const AuthenticatedHome = () => {
           ))}
         </section>
 
-        {/* Recent Activity (Real NeonDB Blueprints & Repos) */}
+
         <section className="cf-card rounded-2xl p-5" aria-labelledby="home-recent-heading">
           <div className="cf-divider-border mb-3.5 flex items-center justify-between gap-3 border-b pb-3">
             <h2 id="home-recent-heading" className="cf-title text-sm font-semibold">

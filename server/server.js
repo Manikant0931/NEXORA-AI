@@ -36,7 +36,7 @@ import { ensureDbReady, requirePersistentDatabase } from './services/dbHelper.js
 
 const app = express();
 
-// Normalize CLIENT_URL (supports comma-separated URLs and strips trailing slashes)
+
 const envOrigins = (process.env.CLIENT_URL || "")
   .split(",")
   .map((url) => url.trim().replace(/\/$/, ""))
@@ -64,7 +64,7 @@ app.use(cors({
   exposedHeaders: ["X-Cache", "X-AI-Provider", "X-AI-Retries", "X-File-Count"]
 }));
 
-// Razorpay webhooks MUST stay before express.json() to preserve the raw body
+
 app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), handleRazorpayWebhook);
 app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json' }), handleRazorpayCreditWebhook);
 
@@ -88,7 +88,7 @@ if (clerkSecretKey && !/^(your_|placeholder)/i.test(clerkSecretKey)) {
   app.use(clerkMiddleware());
 }
 
-// Health check route
+
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -96,22 +96,22 @@ app.get("/", (req, res) => {
   });
 });
 
-// Credits balance endpoint
+
 app.get('/api/credits', auth, getCredits);
 
-// Heavy AI routes (5 req/min per user, 2 credits each)
+
 app.post('/api/generate/workflow', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.workflow), createWorkflow);
 app.post('/api/analyze/repo', auth, heavyAiRateLimiter, analyzeRepo);
 app.post('/api/generate-image', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.image), generateImage);
 app.post('/api/remove-background', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.removeBackground), upload.single('image'), removeBackground);
 
-// Chat & Resume routes (15 req/min per user, 1 credit each)
+
 app.post('/api/chat', auth, chatResumeRateLimiter, requireCredits(CREDIT_COSTS.chat), handleChat);
 app.post('/api/review-resume', auth, chatResumeRateLimiter, requireCredits(CREDIT_COSTS.resume), upload.single('file'), reviewResume);
 app.post('/api/modify-resume', auth, aiRateLimiter, modifyResume);
 app.post('/api/generate-resume', auth, chatResumeRateLimiter, requireCredits(CREDIT_COSTS.resume), generateResume);
 
-// Modular routers
+
 app.use('/api/ai', aiRouter);
 app.use('/api/blogs', blogRouter);
 app.use('/api/payments', paymentRouter);

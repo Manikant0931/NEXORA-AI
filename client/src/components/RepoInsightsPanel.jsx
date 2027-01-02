@@ -62,7 +62,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
     return null;
   }
 
-  // Compact collapsible sidebar summary mode
+
   if (compact) {
     return (
       <div className="space-y-4">
@@ -151,7 +151,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
   return (
     <div className="flex-1 min-w-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Repository Overview Banner */}
+
         <section className="cf-card rounded-2xl p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-1.5">
@@ -209,7 +209,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
           </div>
         </section>
 
-        {/* Deterministic Static Analysis KPIs */}
+
         <section className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           {[
             { label: 'Files Scanned', value: metrics.filesAnalyzed ?? 0, icon: FileCode2 },
@@ -240,7 +240,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
           })}
         </section>
 
-        {/* Detected Tech Stack Pills */}
+
         <section className="cf-card rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="cf-title text-sm font-semibold">Detected Tech Stack</h3>
@@ -264,7 +264,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
           )}
         </section>
 
-        {/* Extracted REST Endpoints Table */}
+
         <section className="cf-card rounded-2xl overflow-hidden">
           <div className="cf-divider-border border-b px-5 py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
@@ -332,9 +332,9 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
           )}
         </section>
 
-        {/* Static Analysis Graph Details: Circular Deps, Hub Files, Layers & Hygiene */}
+
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          {/* Circular Dependencies & Orphan Summary */}
+
           <div className="cf-card rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="cf-title text-sm font-semibold flex items-center gap-2">
@@ -382,7 +382,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
             </div>
           </div>
 
-          {/* Top Coupled Hub Files */}
+
           <div className="cf-card rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="cf-title text-sm font-semibold flex items-center gap-2">
@@ -437,7 +437,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
           </div>
         </section>
 
-        {/* Optional Non-Blocking AI Architecture & Security Audit */}
+
         <section className="cf-card rounded-2xl p-5 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="cf-title text-sm font-semibold flex items-center gap-2">
@@ -466,7 +466,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
               )}
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {/* Bottlenecks */}
+
                 <div className="space-y-2.5">
                   <h4 className="cf-muted text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5" />
@@ -492,7 +492,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
                   )}
                 </div>
 
-                {/* Security Findings */}
+
                 <div className="space-y-2.5">
                   <h4 className="cf-muted text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5">
                     <ShieldAlert className="h-3.5 w-3.5" />
@@ -518,7 +518,7 @@ const RepoInsightsPanel = ({ repoAnalysis, compact = false }) => {
                   )}
                 </div>
 
-                {/* Refactor Suggestions */}
+
                 <div className="space-y-2.5">
                   <h4 className="cf-muted text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5">
                     <Wrench className="h-3.5 w-3.5" />

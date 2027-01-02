@@ -2,10 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sql from "../configs/db.js";
 
-/**
- * Idempotently enables pgvector and creates semantic_cache (with HNSW cosine index)
- * and generation_telemetry tables on Neon PostgreSQL.
- */
+
 export const initSemanticCache = async () => {
   await sql`
     CREATE TABLE IF NOT EXISTS generation_telemetry (

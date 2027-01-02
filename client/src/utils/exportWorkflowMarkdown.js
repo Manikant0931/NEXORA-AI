@@ -41,7 +41,7 @@ const resolvePhaseGroup = (phase, phaseIndex, totalPhases) => {
     return PHASE_GROUPS[2];
   }
 
-  // Fallback by position so every phase lands cleanly in one of the 3 groups
+
   const ratio = totalPhases > 1 ? phaseIndex / totalPhases : 0;
   if (ratio < 0.34) return PHASE_GROUPS[0];
   if (ratio < 0.67) return PHASE_GROUPS[1];
@@ -51,7 +51,7 @@ const resolvePhaseGroup = (phase, phaseIndex, totalPhases) => {
 const normalizeToSpecModel = (workflow, options = {}) => {
   const fallbackTitle = options.projectTitle || "Project Architecture Blueprint";
 
-  // Support alternate { projectName, overview, stages } shape if ever passed
+
   if (Array.isArray(workflow?.stages)) {
     const projectName = String(workflow.projectName || fallbackTitle).trim();
     const overview = String(
@@ -83,7 +83,7 @@ const normalizeToSpecModel = (workflow, options = {}) => {
     };
   }
 
-  // Standard Nexora AI React Flow contract: { root, techStack, techStackDetails, bashCommand }
+
   const rootLabel =
     typeof workflow?.root?.label === "string" &&
     workflow.root.label.trim() &&
@@ -155,9 +155,7 @@ const normalizeToSpecModel = (workflow, options = {}) => {
   };
 };
 
-/**
- * Generates a GitHub-ready Markdown technical specification from a CodeFlow workflow.
- */
+
 export const generateWorkflowMarkdown = (workflow, options = {}) => {
   const model = normalizeToSpecModel(workflow, options);
   const lines = [];
@@ -173,7 +171,7 @@ export const generateWorkflowMarkdown = (workflow, options = {}) => {
   lines.push(model.overview);
   lines.push("");
 
-  // Auto-generated Mermaid flowchart TD from stage dependencies
+
   lines.push("## Architecture Flow");
   lines.push("");
   lines.push("```mermaid");
@@ -208,7 +206,7 @@ export const generateWorkflowMarkdown = (workflow, options = {}) => {
   lines.push("```");
   lines.push("");
 
-  // Grouped phase sections
+
   PHASE_GROUPS.forEach((groupName) => {
     const groupStages = model.stages.filter((stage) => stage.phaseGroup === groupName);
     lines.push(`## ${groupName}`);
@@ -245,7 +243,7 @@ export const generateWorkflowMarkdown = (workflow, options = {}) => {
     });
   });
 
-  // Optional Tech Stack summary
+
   const stackEntries = model.techStack
     ? Object.entries(model.techStack).filter(([, value]) => Boolean(String(value || "").trim()))
     : [];
@@ -277,7 +275,7 @@ export const generateWorkflowMarkdown = (workflow, options = {}) => {
     }
   }
 
-  // Optional setup script
+
   if (model.bashCommand) {
     lines.push("## Quick Start Setup");
     lines.push("");

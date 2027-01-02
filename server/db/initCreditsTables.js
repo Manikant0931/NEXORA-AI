@@ -2,9 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sql from "../configs/db.js";
 
-/**
- * Idempotently creates user_credits and processed_payments tables in Neon PostgreSQL.
- */
+
 export const initCreditsTables = async () => {
   await sql`
     CREATE TABLE IF NOT EXISTS user_credits (

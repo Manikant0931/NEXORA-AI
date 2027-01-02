@@ -16,10 +16,7 @@ export const isRedisConfigured = () => {
   return true;
 };
 
-/**
- * Creates a BullMQ-compatible IORedis connection (`maxRetriesPerRequest: null`,
- * `enableReadyCheck: false`, automatic TLS for `rediss://`).
- */
+
 export const createRedisConnection = (roleLabel = "client") => {
   const url = process.env.REDIS_URL?.trim();
   if (!url) {

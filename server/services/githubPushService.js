@@ -52,11 +52,7 @@ const runWithConcurrency = async (items, limit, workerFn) => {
   return results;
 };
 
-/**
- * Creates a new GitHub repository and pushes every scaffolded file in a single
- * atomic initial commit using the GitHub Git Data API.
- * Never logs, persists, or returns the provided access token.
- */
+
 export const pushScaffoldToGitHub = async ({
   token,
   repoName,
@@ -86,7 +82,7 @@ export const pushScaffoldToGitHub = async ({
     });
   }
 
-  // 1. Validate token & fetch authenticated GitHub login
+
   const userRes = await ghRequest("/user", { token: cleanToken, fetchFn });
   if (!userRes.ok || !userRes.payload?.login) {
     throw new GitHubPushError(
@@ -98,7 +94,7 @@ export const pushScaffoldToGitHub = async ({
   }
   const owner = userRes.payload.login;
 
-  // 2. Create repository with auto_init so HEAD ref exists
+
   const createRes = await ghRequest("/user/repos", {
     method: "POST",
     token: cleanToken,
@@ -132,7 +128,7 @@ export const pushScaffoldToGitHub = async ({
   const repo = createRes.payload;
   const defaultBranch = repo.default_branch || "main";
 
-  // 3. Get default branch HEAD ref (retry briefly for GitHub eventual consistency)
+
   let headCommitSha = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const refRes = await ghRequest(
@@ -165,7 +161,7 @@ export const pushScaffoldToGitHub = async ({
   }
   const baseTreeSha = baseCommitRes.payload.tree.sha;
 
-  // 4. Create UTF-8 blobs in controlled batches (concurrency = 6)
+
   const treeEntries = await runWithConcurrency(files, BLOB_CONCURRENCY, async (file) => {
     const blobRes = await ghRequest(
       `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(sanitizedName)}/git/blobs`,
@@ -190,7 +186,7 @@ export const pushScaffoldToGitHub = async ({
     };
   });
 
-  // 5. Create ONE unified Git tree
+
   const treeRes = await ghRequest(
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(sanitizedName)}/git/trees`,
     {
@@ -207,7 +203,7 @@ export const pushScaffoldToGitHub = async ({
     });
   }
 
-  // 6. Create ONE atomic commit
+
   const commitRes = await ghRequest(
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(sanitizedName)}/git/commits`,
     {
@@ -229,7 +225,7 @@ export const pushScaffoldToGitHub = async ({
   }
   const commitSha = commitRes.payload.sha;
 
-  // 7. Fast-forward branch ref to the new atomic commit
+
   const patchRefRes = await ghRequest(
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(sanitizedName)}/git/refs/heads/${encodeURIComponent(defaultBranch)}`,
     {

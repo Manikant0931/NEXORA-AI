@@ -3,13 +3,7 @@ const UUID_REGEX =
 
 const ROOM_PATH_REGEX = /^\/(?:codeflow|ai\/flowchart)\/([0-9a-f-]+)\/?$/i;
 
-/**
- * Parses a full URL or relative Nexora room invite link into a safe internal route.
- * Accepts:
- * - https://example.com/codeflow/<uuid>?invite=<token>
- * - /codeflow/<uuid>?invite=<token>
- * - /ai/flowchart/<uuid>?invite=<token>
- */
+
 export function parseInviteLink(rawInput) {
   const trimmed = String(rawInput || '').trim();
   if (!trimmed) {

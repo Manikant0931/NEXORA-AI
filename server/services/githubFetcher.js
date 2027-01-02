@@ -2,7 +2,7 @@ import "../env.js";
 import axios from "axios";
 
 export const MAX_SOURCE_FILES = 50;
-export const MAX_FILE_SIZE_BYTES = 100 * 1024; // 100KB
+export const MAX_FILE_SIZE_BYTES = 100 * 1024;
 export const FETCH_CONCURRENCY = 6;
 export const PER_REQUEST_TIMEOUT_MS = 8000;
 
@@ -99,14 +99,7 @@ const encodeRepoFilePath = (filePath) =>
     .map((segment) => encodeURIComponent(segment))
     .join("/");
 
-/**
- * Parses and strictly validates a GitHub repository URL.
- * Supports:
- *   - https://github.com/owner/repo
- *   - https://github.com/owner/repo.git
- *   - https://github.com/owner/repo/tree/branch
- *   - https://github.com/owner/repo/tree/feature/sub-branch
- */
+
 export const parseGitHubUrl = (rawUrl) => {
   if (typeof rawUrl !== "string" || !rawUrl.trim()) {
     throw new GitHubFetchError(
@@ -288,7 +281,7 @@ const computeFilePriority = (item) => {
   const ext = getExtension(base);
   const depth = parts.length - 1;
 
-  // Tier 0: critical manifests, infra, DB schemas (highest priority)
+
   if (base === "package.json") {
     if (depth === 0) return 0;
     if (depth === 1 && ["client", "server", "frontend", "backend", "api", "web", "app"].includes(parts[0])) {
@@ -302,13 +295,13 @@ const computeFilePriority = (item) => {
   if (base === "docker-compose.yml" || base === "docker-compose.yaml") return 6;
   if (base === "vercel.json" || base === "prisma.config.ts" || base === "prisma.config.js") return 7;
 
-  // Only prioritize JS/JSX/TS/TSX/MJS/CJS for source analysis beyond manifests
+
   if (!CODE_EXTENSIONS.has(ext)) return 999;
 
-  // Deprioritize test files so the 50-file cap focuses on production architecture
+
   if (isTestPath(lower)) return 80 + depth;
 
-  // Tier 1: Server entrypoints & backend core
+
   if (/^(server|app|index|main)\.[cm]?[jt]sx?$/.test(base) && depth <= 2) return 10 + depth;
   if (/(^|\/)(routes?|routers?)\//.test(lower)) return 15 + depth;
   if (/(^|\/)(controllers?|handlers?)\//.test(lower)) return 20 + depth;
@@ -316,7 +309,7 @@ const computeFilePriority = (item) => {
   if (/(^|\/)(middlewares?|configs?|config)\//.test(lower)) return 28 + depth;
   if (/(^|\/)(services?|usecases?|core|lib)\//.test(lower)) return 32 + depth;
 
-  // Tier 2: Frontend entrypoints, pages, state, components
+
   if (/(^|\/)(src\/)?(app|main|router)\.[jt]sx?$/.test(lower)) return 36 + depth;
   if (/(^|\/)(pages?|views?|screens?)\//.test(lower)) return 40 + depth;
   if (/(^|\/)(utils?|helpers?|hooks?|context|store|api)\//.test(lower)) return 44 + depth;
@@ -325,10 +318,7 @@ const computeFilePriority = (item) => {
   return 60 + depth;
 };
 
-/**
- * Filters noisy entries from a GitHub recursive tree and selects up to MAX_SOURCE_FILES
- * highest-priority files while returning all non-noise repo paths for hygiene checks.
- */
+
 export const selectRepositoryFiles = (treeEntries = [], maxFiles = MAX_SOURCE_FILES) => {
   const allTreePaths = [];
   const candidates = [];
@@ -449,10 +439,7 @@ const runWithConcurrency = async (items, limit, worker) => {
   return results;
 };
 
-/**
- * Fetches repository metadata, recursive tree, and raw contents for up to 50
- * prioritized source files with controlled concurrency (6) and 8000ms timeouts.
- */
+
 export const fetchRepositoryContents = async (
   { repoUrl, branch: requestedBranch },
   options = {}
@@ -466,7 +453,7 @@ export const fetchRepositoryContents = async (
   const explicitBranch = validateOptionalBranch(requestedBranch);
   const { owner, repo } = parsedUrl;
 
-  // Step A: Fetch repo metadata
+
   let repoData;
   try {
     const metaResponse = await httpClient.get(
@@ -483,7 +470,7 @@ export const fetchRepositoryContents = async (
 
   const targetBranch = explicitBranch || parsedUrl.branch || repoData.default_branch || "main";
 
-  // Step B: Fetch recursive tree
+
   let treeData;
   try {
     const treeResponse = await httpClient.get(
@@ -501,7 +488,7 @@ export const fetchRepositoryContents = async (
   const rawTree = Array.isArray(treeData.tree) ? treeData.tree : [];
   const { allTreePaths, selectedFiles } = selectRepositoryFiles(rawTree, maxFiles);
 
-  // Step C: Fetch raw file contents concurrently in controlled batches
+
   const skippedFiles = [];
   const fetchedResults = await runWithConcurrency(selectedFiles, concurrency, async (fileEntry) => {
     const rawUrl = `${GITHUB_RAW_BASE}/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeBranchPath(targetBranch)}/${encodeRepoFilePath(fileEntry.path)}`;
@@ -531,7 +518,7 @@ export const fetchRepositoryContents = async (
         content
       };
     } catch (error) {
-      // Fallback via GitHub Contents API only if raw URL failed with auth/404 and repo might be private
+
       const status = error?.response?.status;
       if (status === 404 && getGitHubToken()) {
         try {
@@ -551,9 +538,7 @@ export const fetchRepositoryContents = async (
               content: fallbackContent
             };
           }
-        } catch {
-          // Record as skipped below
-        }
+        } catch { void 0; }
       }
 
       skippedFiles.push({

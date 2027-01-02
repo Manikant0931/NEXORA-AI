@@ -45,10 +45,10 @@ export const createAnalyzeRepoHandler = ({
   const startedAt = Date.now();
 
   try {
-    // 1. Fetch metadata, recursive tree, and up to 50 source files
+
     const fetched = await fetchRepo({ repoUrl, branch });
 
-    // 2. Pure deterministic AST & dependency graph analysis (NO LLM)
+
     const analysis = analyze({
       repoMeta: fetched.repoMeta,
       files: fetched.files,
@@ -57,7 +57,7 @@ export const createAnalyzeRepoHandler = ({
       startedAt
     });
 
-    // 3. Optional non-blocking AI audit on compact summary JSON ONLY
+
     const auditResult = await auditRepo({
       repoMeta: fetched.repoMeta,
       stack: analysis.stack,
@@ -87,7 +87,7 @@ export const createAnalyzeRepoHandler = ({
       repoAnalysis: repoAnalysisPayload
     };
 
-    // 4. Reuse existing NeonDB workflow persistence so analyzed repos can be reopened
+
     let savedRecord = null;
     try {
       const promptLabel = `GitHub Repo: ${fetched.repoMeta.fullName} (${fetched.repoMeta.branch})`;

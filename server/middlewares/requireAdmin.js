@@ -42,7 +42,7 @@ export const isClerkUserAdmin = (user) => {
 };
 
 export const requireAdmin = async (req, res, next) => {
-  // Always prevent stale cached admin analytics
+
   res.set("Cache-Control", "no-store");
 
   let userId;

@@ -36,7 +36,7 @@ const RepoAnalyzerShowcase = () => {
       className="relative w-full border-y border-zinc-200/80 bg-zinc-50/70 px-5 py-20 dark:border-zinc-800/80 dark:bg-zinc-950/50 sm:px-8 lg:px-12 lg:py-24"
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14">
-        {/* Left Column: Narrative & CTA */}
+
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -83,7 +83,7 @@ const RepoAnalyzerShowcase = () => {
           </div>
         </motion.div>
 
-        {/* Right Column: Clean Charcoal Architecture Preview Card */}
+
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.98 }}
           whileInView={{ opacity: 1, y: 0, scale: 1 }}

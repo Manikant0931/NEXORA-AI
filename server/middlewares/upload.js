@@ -1,9 +1,9 @@
 import multer from 'multer';
 
-// Use memory storage to avoid saving files on disk
+
 const storage = multer.memoryStorage();
 
-// File upload configuration with custom filters
+
 export const upload = multer({
   storage: storage,
   limits: {

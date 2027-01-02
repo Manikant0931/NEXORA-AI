@@ -44,7 +44,7 @@ const HowItWorks = () => {
 
   return (
     <div id="how-it-works" className="py-32 relative overflow-hidden bg-black text-white">
-      {/* Immersive background stars */}
+
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {[...Array(30)].map((_, i) => {
           const size = Math.random() * 2 + 1;
@@ -70,7 +70,7 @@ const HowItWorks = () => {
         })}
       </div>
 
-      {/* Floating Header Bar */}
+
       <div className="flex justify-center mb-6 relative z-10">
         <div className="flex items-center gap-6 px-5 py-2.5 rounded-2xl bg-neutral-950/80 border border-white/10 backdrop-blur-xl shadow-2xl">
           <div className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-white transition cursor-pointer">
@@ -90,7 +90,7 @@ const HowItWorks = () => {
         </div>
       </div>
 
-      {/* Heading section */}
+
       <div className="text-center relative z-10 mb-20 px-4">
         <p className="text-gray-400 text-xs sm:text-sm tracking-wide font-light">
           A streamlined process from idea to production-ready implementation
@@ -98,7 +98,7 @@ const HowItWorks = () => {
       </div>
 
       <div className="max-w-5xl mx-auto px-6 relative">
-        {/* Centered vertical timeline line */}
+
         <div className="absolute left-6 md:left-1/2 top-0 bottom-0 w-[1px] -translate-x-1/2 bg-gradient-to-b from-purple-500/10 via-purple-500/30 to-pink-500/10 pointer-events-none"></div>
 
         <div className="relative z-10 space-y-12">
@@ -107,22 +107,22 @@ const HowItWorks = () => {
 
             return (
               <div key={index} className="relative flex flex-col md:flex-row items-stretch w-full">
-                
-                {/* Timeline Dot (Desktop: centered on timeline line. Mobile: aligned to left-6) */}
-                <div 
+
+
+                <div
                   className="absolute left-6 md:left-1/2 top-8 -translate-x-1/2 w-2.5 h-2.5 rounded-full z-20 transition-all duration-300"
-                  style={{ 
+                  style={{
                     backgroundColor: step.color,
                     boxShadow: hoveredIdx === index ? `0 0 10px ${step.color}` : `0 0 4px ${step.color}80`
                   }}
                 />
 
-                {/* Left Side Column: Always contains the Card on desktop */}
+
                 <div className="w-full md:w-1/2 flex justify-start md:justify-end pl-16 md:pl-0 pr-0 md:pr-12 relative">
-                  
-                  {/* Floating Icon Box on the Left (for Step 1, 3, 5) */}
+
+
                   {isOdd && (
-                    <div 
+                    <div
                       className="absolute top-1/2 -translate-y-1/2 -left-16 hidden xl:flex w-12 h-12 rounded-xl bg-[#090b11]/90 border items-center justify-center transition-all duration-300 cursor-pointer shadow-lg z-30"
                       style={{
                         borderColor: hoveredIdx === index ? `${step.color}50` : 'rgba(255, 255, 255, 0.08)',
@@ -131,15 +131,15 @@ const HowItWorks = () => {
                       onMouseEnter={() => setHoveredIdx(index)}
                       onMouseLeave={() => setHoveredIdx(null)}
                     >
-                      <step.icon 
+                      <step.icon
                         className="w-5 h-5 transition-colors duration-300"
                         style={{ color: hoveredIdx === index ? '#ffffff' : step.color }}
                       />
                     </div>
                   )}
 
-                  {/* Main Card */}
-                  <div 
+
+                  <div
                     onMouseEnter={() => setHoveredIdx(index)}
                     onMouseLeave={() => setHoveredIdx(null)}
                     className="w-full max-w-[480px] bg-[#07090e]/95 border rounded-2xl p-6 sm:p-8 transition-all duration-300 hover:-translate-y-1 relative group overflow-hidden cursor-pointer z-10"
@@ -148,15 +148,15 @@ const HowItWorks = () => {
                       boxShadow: hoveredIdx === index ? `0 0 25px ${step.color}15` : 'none'
                     }}
                   >
-                    {/* Glow overlay inside card */}
+
                     <div className="absolute -inset-px bg-gradient-to-r from-white/0 via-white/[0.01] to-white/0 rounded-2xl pointer-events-none"></div>
 
                     <div className="flex flex-col gap-3">
-                      
-                      {/* Pill & Mobile Icon Row */}
+
+
                       <div className="flex items-center justify-between xl:justify-start gap-4">
                         <div className="flex items-center gap-3">
-                          <span 
+                          <span
                             className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded"
                             style={{
                               backgroundColor: `${step.color}15`,
@@ -171,8 +171,8 @@ const HowItWorks = () => {
                           </span>
                         </div>
 
-                        {/* Mobile/Tablet icon box */}
-                        <div 
+
+                        <div
                           className="xl:hidden flex w-8 h-8 rounded-lg bg-[#090b11] border items-center justify-center"
                           style={{
                             borderColor: `${step.color}30`,
@@ -182,7 +182,7 @@ const HowItWorks = () => {
                         </div>
                       </div>
 
-                      {/* Title & Description */}
+
                       <div>
                         <h3 className="text-lg sm:text-xl font-bold font-outfit text-white tracking-wide">
                           {step.title}
@@ -197,12 +197,12 @@ const HowItWorks = () => {
 
                 </div>
 
-                {/* Right Side Column: Desktop empty, except for Step 2/4 which have the floating icon box */}
+
                 <div className="hidden md:flex w-1/2 pl-12 items-center relative">
-                  
-                  {/* Floating Icon Box on the Right (for Step 2, 4) */}
+
+
                   {!isOdd && (
-                    <div 
+                    <div
                       className="absolute top-1/2 -translate-y-1/2 left-8 hidden xl:flex w-12 h-12 rounded-xl bg-[#090b11]/90 border items-center justify-center transition-all duration-300 cursor-pointer shadow-lg z-30"
                       style={{
                         borderColor: hoveredIdx === index ? `${step.color}50` : 'rgba(255, 255, 255, 0.08)',
@@ -211,7 +211,7 @@ const HowItWorks = () => {
                       onMouseEnter={() => setHoveredIdx(index)}
                       onMouseLeave={() => setHoveredIdx(null)}
                     >
-                      <step.icon 
+                      <step.icon
                         className="w-5 h-5 transition-colors duration-300"
                         style={{ color: hoveredIdx === index ? '#ffffff' : step.color }}
                       />

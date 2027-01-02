@@ -177,16 +177,16 @@ const Plan = () => {
 
   return (
     <section id="pricing-plans" className="relative w-full overflow-hidden bg-[var(--background)] py-14 font-outfit text-gray-300 lg:py-16">
-      
-      {/* 🌌 Cyber Grid & Blur Backdrop Orbs */}
+
+
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#303436_1px,transparent_1px),linear-gradient(to_bottom,#303436_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_80%,transparent_100%)] pointer-events-none -z-10"></div>
-      
+
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-white/[0.025] rounded-full blur-[120px] pointer-events-none -z-10"></div>
       <div className="absolute bottom-1/4 left-1/4 w-[350px] h-[350px] bg-white/[0.015] rounded-full blur-[100px] pointer-events-none -z-10"></div>
 
       <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
-        
-        {/* Section Title */}
+
+
         <div className="mx-auto mb-8 max-w-3xl space-y-4 text-center">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -197,7 +197,7 @@ const Plan = () => {
             <CreditCard className="w-3.5 h-3.5 text-slate-400" />
             Pricing Plans
           </motion.div>
-          
+
           <motion.h2
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -209,7 +209,7 @@ const Plan = () => {
               Choose the Perfect Fit.
             </span>
           </motion.h2>
-          
+
           <motion.p
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -220,7 +220,7 @@ const Plan = () => {
           </motion.p>
         </div>
 
-        {/* Pricing Cards Grid */}
+
         <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
           {plans.map((plan, index) => (
             <motion.div
@@ -232,18 +232,18 @@ const Plan = () => {
               whileHover={{ y: -4, scale: 1.035, transition: { duration: 0.18 } }}
               className="relative flex flex-col"
             >
-              {/* Subtle depth behind the recommended plan */}
+
               {plan.popular && (
                 <div className="absolute inset-0 -m-[1px] rounded-2xl bg-gradient-to-r from-slate-500 via-slate-700 to-zinc-900 opacity-20 blur-sm pointer-events-none"></div>
               )}
 
-              {/* Card Container */}
+
               <div className={`flex flex-col h-full rounded-2xl border bg-neutral-950/40 backdrop-blur-md p-8 relative overflow-hidden transition-all duration-300 shadow-xl ${plan.glowColor}`}>
-                
-                {/* Plan accent line */}
+
+
                 <div className={`absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r ${plan.gradient}`}></div>
 
-                {/* Popular Badge */}
+
                 {plan.popular && (
                   <div className="absolute top-5 right-5 flex items-center gap-1.5 rounded-full border border-slate-400/30 bg-gradient-to-b from-slate-700 to-slate-900 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-lg shadow-slate-900/20">
                     <Zap className="w-3 h-3 text-white fill-white" />
@@ -251,14 +251,14 @@ const Plan = () => {
                   </div>
                 )}
 
-                {/* Card Title & Cost */}
+
                 <div className="space-y-4 mb-6">
                   <h3 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
                     {plan.popular ? <Cpu className="w-5 h-5 text-slate-400" /> : null}
                     {plan.name}
                   </h3>
                   <p className="text-xs text-slate-400 font-light leading-relaxed">{plan.description}</p>
-                  
+
                   <div className="pt-2 flex items-baseline gap-1">
                     <span className="text-4xl sm:text-5xl font-black text-white">₹</span>
                     <span className="text-5xl sm:text-6xl font-black text-white tracking-tight">{plan.price}</span>
@@ -274,10 +274,10 @@ const Plan = () => {
                   </p>
                 )}
 
-                {/* Divider */}
+
                 <div className="h-[1px] w-full bg-white/5 my-4"></div>
 
-                {/* Features List */}
+
                 <ul className="space-y-3.5 flex-1 mb-8">
                   {plan.features.map((feature, idx) => (
                     <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-300 font-light">
@@ -291,7 +291,7 @@ const Plan = () => {
                   ))}
                 </ul>
 
-                {/* CTA Checkout Button */}
+
                 <Button
                   variant={plan.popular ? 'primary' : 'secondary'}
                   onClick={() => handleCheckout(plan)}

@@ -97,7 +97,7 @@ const AdminDashboard = () => {
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
 
-  // Overview + Blog moderation state
+
   const [overviewSummary, setOverviewSummary] = useState({
     totalUsers: 0,
     newToday: 0,
@@ -127,7 +127,7 @@ const AdminDashboard = () => {
   const [categories, setCategories] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
 
-  // Live Activity feed state
+
   const [activityItems, setActivityItems] = useState([]);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityModule, setActivityModule] = useState('all');
@@ -137,7 +137,7 @@ const AdminDashboard = () => {
   const [activityPagination, setActivityPagination] = useState({ page: 1, limit: 25, total: 0, totalPages: 1 });
   const [expandedActivityId, setExpandedActivityId] = useState(null);
 
-  // Users & Inspector state
+
   const [usersList, setUsersList] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [userSearch, setUserSearch] = useState('');
@@ -149,7 +149,7 @@ const AdminDashboard = () => {
   const [inspectorLoading, setInspectorLoading] = useState(false);
   const [inspectorDossier, setInspectorDossier] = useState(null);
 
-  // Category creation state
+
   const [newCategoryName, setNewCategoryName] = useState('');
   const [addingCategory, setAddingCategory] = useState(false);
 
@@ -281,7 +281,7 @@ const AdminDashboard = () => {
     }
   }, [activeSubTab, fetchUsers]);
 
-  // Live Auto-Refresh (30s)
+
   useEffect(() => {
     if (!autoRefresh) return undefined;
     const timer = window.setInterval(() => {
@@ -298,7 +298,7 @@ const AdminDashboard = () => {
     if (activeSubTab === 'users') fetchUsers();
   };
 
-  // Existing Moderation Actions (preserved 100%)
+
   const handleAddCategory = async (e) => {
     e.preventDefault();
     if (!newCategoryName.trim()) return;
@@ -374,7 +374,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="w-full relative min-h-[calc(100vh-8rem)] space-y-6 pr-1">
-      {/* Header & Live Refresh Controls */}
+
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
@@ -417,7 +417,7 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* Compact Scrollable Pill Navigation */}
+
       <div className="overflow-x-auto pb-1">
         <div className="cf-segmented inline-flex items-center gap-0.5 p-1 rounded-xl">
           {ADMIN_TABS.map(({ id, label, Icon }) => {
@@ -440,7 +440,7 @@ const AdminDashboard = () => {
       </div>
 
       <AnimatePresence mode="wait">
-        {/* ================= OVERVIEW TAB ================= */}
+
         {activeSubTab === 'overview' && (
           <motion.div
             key="overview"
@@ -449,7 +449,7 @@ const AdminDashboard = () => {
             exit={{ opacity: 0, y: -8 }}
             className="space-y-6"
           >
-            {/* Primary KPI Row */}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
               <div className="cf-card rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-2">
@@ -503,7 +503,7 @@ const AdminDashboard = () => {
               </div>
             </div>
 
-            {/* 7-Day Module Breakdown + Recent Live Activity */}
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-5 cf-card rounded-2xl p-5 space-y-4">
                 <h3 className="cf-title text-sm font-semibold">7-Day Usage by Module</h3>
@@ -579,7 +579,7 @@ const AdminDashboard = () => {
           </motion.div>
         )}
 
-        {/* ================= LIVE ACTIVITY TAB ================= */}
+
         {activeSubTab === 'activity' && (
           <motion.div
             key="activity"
@@ -588,7 +588,7 @@ const AdminDashboard = () => {
             exit={{ opacity: 0, y: -8 }}
             className="cf-card rounded-2xl p-5 space-y-4"
           >
-            {/* Filter Bar */}
+
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {MODULE_CHIPS.map((chip) => (
@@ -725,7 +725,7 @@ const AdminDashboard = () => {
               </div>
             )}
 
-            {/* Pagination */}
+
             <div className="flex items-center justify-between pt-2 text-xs cf-muted">
               <span>
                 Page {activityPagination.page} of {activityPagination.totalPages} ({activityPagination.total} events)
@@ -752,7 +752,7 @@ const AdminDashboard = () => {
           </motion.div>
         )}
 
-        {/* ================= USERS & INSPECTOR TAB ================= */}
+
         {activeSubTab === 'users' && (
           <motion.div
             key="users"
@@ -891,7 +891,7 @@ const AdminDashboard = () => {
           </motion.div>
         )}
 
-        {/* ================= AI WORKSPACES TAB ================= */}
+
         {activeSubTab === 'workspaces' && (
           <motion.div
             key="workspaces"
@@ -932,7 +932,7 @@ const AdminDashboard = () => {
           </motion.div>
         )}
 
-        {/* ================= BLOGS MOD (PRESERVED) ================= */}
+
         {activeSubTab === 'blogs' && (
           <motion.div
             key="blogs-tab"
@@ -988,7 +988,7 @@ const AdminDashboard = () => {
           </motion.div>
         )}
 
-        {/* ================= COMMENTS MOD (PRESERVED) ================= */}
+
         {activeSubTab === 'comments' && (
           <motion.div
             key="comments-tab"
@@ -1037,7 +1037,7 @@ const AdminDashboard = () => {
           </motion.div>
         )}
 
-        {/* ================= CATEGORIES (PRESERVED) ================= */}
+
         {activeSubTab === 'categories' && (
           <motion.div
             key="categories-tab"
@@ -1097,7 +1097,7 @@ const AdminDashboard = () => {
           </motion.div>
         )}
 
-        {/* ================= SUBSCRIBERS (PRESERVED) ================= */}
+
         {activeSubTab === 'subscribers' && (
           <motion.div
             key="subscribers-tab"
@@ -1139,7 +1139,7 @@ const AdminDashboard = () => {
         )}
       </AnimatePresence>
 
-      {/* Single-User Audit Dossier Slide-Over Drawer */}
+
       <UserInspectorDrawer
         isOpen={inspectorOpen}
         loading={inspectorLoading}

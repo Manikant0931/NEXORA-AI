@@ -12,7 +12,7 @@ export const logApiFailure = (context, error) => {
 const api = axios.create({
    baseURL: API_BASE_URL,
    withCredentials: true,
-   timeout: 60000, // 60 seconds timeout
+   timeout: 60000,
 });
 
 export default api;

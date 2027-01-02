@@ -9,10 +9,7 @@ const clipText = (value, max = 280) => {
   return trimmed.length > max ? `${trimmed.slice(0, max - 3)}...` : trimmed;
 };
 
-/**
- * Non-blocking activity logger. Always swallows errors so user requests never fail
- * due to telemetry or DB hiccups.
- */
+
 export const logUserActivity = async ({
   userId,
   userEmail = null,
@@ -56,10 +53,7 @@ export const logUserActivity = async ({
   }
 };
 
-/**
- * Persists a completed AI chat exchange in Neon PostgreSQL so admins can audit threads.
- * Non-blocking by design.
- */
+
 export const saveChatMessage = async ({
   userId,
   userEmail = null,
@@ -103,9 +97,7 @@ export const saveChatMessage = async ({
   }
 };
 
-/**
- * Derives a compact activity module name from a request path.
- */
+
 export const resolveModuleFromPath = (pathValue = "") => {
   const path = String(pathValue).toLowerCase();
   if (path.includes("workflow") || path.includes("analyze/repo")) return "codeflow";

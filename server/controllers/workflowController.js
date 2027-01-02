@@ -79,10 +79,7 @@ export const saveWorkflowRecord = async (
   return rows[0] || null;
 };
 
-/**
- * Resolves a caller's role ('owner' | 'editor' | 'viewer') for a workflow using
- * ownership or a constant-time verified invite token on a non-private share.
- */
+
 export const resolveWorkflowAccess = async ({
   workflowId,
   userId,
@@ -484,7 +481,7 @@ export const createUpdateWorkflowHandler = ({
   try {
     await prepareDb();
 
-    // Preserve strict owner-only SQL query path when no invite token is provided
+
     if (!inviteToken) {
       const rows = await executeParameterizedQuery(
         `UPDATE workflows
@@ -516,7 +513,7 @@ export const createUpdateWorkflowHandler = ({
       });
     }
 
-    // Collaborative save path verified via ownership or active edit invite token
+
     const access = await resolveWorkflowAccess({
       workflowId,
       userId,

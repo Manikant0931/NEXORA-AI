@@ -1,9 +1,9 @@
 import { clerkClient, getAuth } from "@clerk/express";
-import { 
-  openai, 
-  chatModel, 
+import {
+  openai,
+  chatModel,
   createChatCompletion,
-  isOpenAIProvider 
+  isOpenAIProvider
 } from "../configs/openai.js";
 import sql from "../configs/db.js";
 import {
@@ -57,13 +57,13 @@ const attachDisconnectAbort = (req, res) => {
 };
 
 const require = createRequire(import.meta.url);
-// Ensure Vercel bundles the canvas dependency that pdf-parse loads dynamically.
+
 require("@napi-rs/canvas");
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
 const PDFDocument = require("pdfkit");
 
-// Defensive helper to parse PDF using either pdf-parse v1 (function) or v2 (class)
+
 const extractTextFromPdf = async (buffer) => {
   if (pdfParse && typeof pdfParse.PDFParse === 'function') {
     console.log("📄 Parsing PDF using pdf-parse v2+ PDFParse class API");
@@ -71,18 +71,18 @@ const extractTextFromPdf = async (buffer) => {
     const textResult = await parser.getText();
     return textResult.text;
   }
-  
+
   const pdfParseFn = typeof pdfParse === 'function' ? pdfParse : (pdfParse.default || pdfParse);
   if (typeof pdfParseFn === 'function') {
     console.log("📄 Parsing PDF using pdf-parse v1 standard function API");
     const parsedData = await pdfParseFn(buffer);
     return parsedData.text;
   }
-  
+
   throw new Error("Unable to locate a valid PDF parsing function or class in 'pdf-parse' package.");
 };
 
-// Helper to clean JSON string returned by AI models
+
 const cleanJsonString = (str) => {
   if (!str) return "";
   return str
@@ -160,9 +160,9 @@ export const getDashboardOverview = async (req, res) => {
   }
 };
 
-// ==========================================
-// SECTION 1: AI ARTICLE GENERATOR CONTROLLER
-// ==========================================
+
+
+
 export const generateArticle = async (req, res) => {
   try {
     const { userId } = req;
@@ -207,9 +207,9 @@ export const generateArticle = async (req, res) => {
   }
 };
 
-// ==========================================
-// SECTION 1b: AI BLOG TITLE GENERATOR CONTROLLER
-// ==========================================
+
+
+
 const ALLOWED_TITLE_TONES = new Set([
   'SEO-Focused',
   'Catchy',
@@ -246,7 +246,7 @@ export const parseBlogTitlesResponse = (rawContent, fallbackStyle = 'SEO-Focused
         return null;
       }).filter(Boolean);
     } catch {
-      // Fallback: extract numbered/bulleted lines if a model returns plain text
+
       candidates = cleaned
         .split(/\r?\n/)
         .map((line) => line.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim())
@@ -374,9 +374,9 @@ Number of titles: ${requestedCount}`;
   }
 };
 
-// ==========================================
-// SECTION 2: AI PLAN GENERATOR CONTROLLER
-// ==========================================
+
+
+
 export const generatePlan = async (req, res) => {
   try {
     const { prompt } = req.body || {};
@@ -403,9 +403,9 @@ export const generatePlan = async (req, res) => {
   }
 };
 
-// ==========================================
-// SECTION 3: AI WORKFLOW BUILDER CONTROLLER
-// ==========================================
+
+
+
 export const generateWorkflow = async (req, res) => {
   try {
     const { userId } = req;
@@ -464,7 +464,7 @@ export const createWorkflow = async (req, res) => {
 
     const cleanPrompt = finalPrompt.trim();
 
-    // 1. Semantic pgvector cache lookup (skipped on forceRefresh or test mode)
+
     let promptEmbedding = null;
     if (!forceRefresh && !wantsStream && process.env.NODE_ENV !== "test") {
       promptEmbedding = await generateEmbedding(cleanPrompt);
@@ -488,7 +488,7 @@ export const createWorkflow = async (req, res) => {
             provider: "pgvector-cache",
             durationMs,
             status: "success"
-          }).catch(() => {});
+          }).catch(() => { void 0; });
 
           res.set("X-Cache", "HIT");
           return res.status(200).json({
@@ -507,7 +507,7 @@ export const createWorkflow = async (req, res) => {
       }
     }
 
-    // 2. BullMQ async queue path when Redis is configured (non-streaming requests)
+
     if (!wantsStream && isRedisConfigured()) {
       try {
         const job = await enqueueNexoraJob("generate-codeflow", {
@@ -677,7 +677,7 @@ export const createWorkflow = async (req, res) => {
     if (process.env.NODE_ENV !== "test") {
       const vec = promptEmbedding || await generateEmbedding(cleanPrompt);
       if (vec) {
-        storeSemanticCache(cleanPrompt, vec, result.data).catch(() => {});
+        storeSemanticCache(cleanPrompt, vec, result.data).catch(() => { void 0; });
       }
       recordGenerationTelemetry({
         userId,
@@ -686,7 +686,7 @@ export const createWorkflow = async (req, res) => {
         provider: result.meta?.provider || "none",
         durationMs: Math.max(0, Date.now() - startedAt),
         status: "success"
-      }).catch(() => {});
+      }).catch(() => { void 0; });
     }
 
     logUserActivity({
@@ -910,9 +910,9 @@ const synthesizeImage = async (finalPrompt) => {
   return generateImageWithPollinations(finalPrompt);
 };
 
-// ==========================================
-// SECTION 4: AI IMAGE GENERATOR CONTROLLER
-// ==========================================
+
+
+
 export const generateImage = async (req, res) => {
   try {
     const { userId } = req;
@@ -929,8 +929,8 @@ export const generateImage = async (req, res) => {
     requirePersistentDatabase();
     if (!await consumeAiUsage(req, res)) return;
 
-    const finalPrompt = style && style !== 'None' 
-      ? `${prompt}, high-fidelity ${style} style, futuristic premium AI SaaS style, 8k resolution, photorealistic` 
+    const finalPrompt = style && style !== 'None'
+      ? `${prompt}, high-fidelity ${style} style, futuristic premium AI SaaS style, 8k resolution, photorealistic`
       : `${prompt}, futuristic premium AI SaaS style, 8k resolution, photorealistic`;
 
     const imageUrl = await synthesizeImage(finalPrompt);
@@ -960,9 +960,9 @@ export const generateImage = async (req, res) => {
   }
 };
 
-// ==========================================
-// COMMUNITY CREATIONS GALLERY CONTROLLERS
-// ==========================================
+
+
+
 export const getCommunityCreations = async (req, res) => {
   try {
     let viewerId = null;
@@ -1110,14 +1110,14 @@ export const toggleCreationLike = async (req, res) => {
   }
 };
 
-// ==========================================
-// SECTION 5: BACKGROUND REMOVER CONTROLLER
-// ==========================================
+
+
+
 export const removeBackground = async (req, res) => {
   try {
     let base64Image = req.body.image;
 
-    // Handle direct file uploads via Multer
+
     if (req.file) {
       base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
       console.log("📂 Multer upload captured in removeBackground");
@@ -1128,7 +1128,7 @@ export const removeBackground = async (req, res) => {
     }
     if (!await consumeAiUsage(req, res)) return;
 
-    // Mirror image data back to be rendered interactively on high fidelity client canvas chroma mask
+
     logUserActivity({
       userId: req.userId,
       userEmail: req.userEmail,
@@ -1152,20 +1152,20 @@ export const removeBackground = async (req, res) => {
   }
 };
 
-// ==========================================
-// SECTION 6: RESUME REVIEWER CONTROLLER
-// ==========================================
+
+
+
 export const reviewResume = async (req, res) => {
   try {
     const body = req.body || {};
     let resumeText = typeof body.resumeText === 'string' ? body.resumeText : "";
     const { jobDescription } = body;
 
-    // Handle direct file uploads in memory buffers
+
     if (req.file) {
       const buffer = req.file.buffer;
       const fileName = req.file.originalname.toLowerCase();
-      
+
       if (fileName.endsWith('.pdf')) {
         try {
           resumeText = await extractTextFromPdf(buffer);
@@ -1182,7 +1182,7 @@ export const reviewResume = async (req, res) => {
           return res.status(400).json({ success: false, message: "Failed to parse the uploaded DOCX file." });
         }
       } else {
-        // Plain text buffer conversion
+
         resumeText = buffer.toString('utf-8');
       }
     }
@@ -1267,9 +1267,9 @@ Produce a single valid JSON object (no markdown code fences, no text outside JSO
   }
 };
 
-// ==========================================
-// SECTION 6a: LIVE RESUME MODIFIER CONTROLLER
-// ==========================================
+
+
+
 export const modifyResume = async (req, res) => {
   try {
     const { resumeText, prompt, jobDescription } = req.body || {};
@@ -1321,9 +1321,9 @@ Craft standards:
   }
 };
 
-// ==========================================
-// SECTION 6b: AI RESUME GENERATOR CONTROLLER
-// ==========================================
+
+
+
 export const generateResume = async (req, res) => {
   try {
     const { name, skills, projects, education, experience, jobTitle } = req.body || {};
@@ -1403,7 +1403,7 @@ Formatting rules:
       .replace(/\s*```$/i, "")
       .trim();
 
-    // Helper: write a line supporting inline **bold** segments without leaking raw asterisks
+
     const writeRichText = (doc, text, options = {}) => {
       const {
         fontSize = 9.5,
@@ -1451,7 +1451,7 @@ Formatting rules:
       });
     };
 
-    // Dynamically compile Markdown to a refined, editorial-grade PDF via PDFKit
+
     const pdfBuffer = await new Promise((resolve, reject) => {
       try {
         const doc = new PDFDocument({
@@ -1468,7 +1468,7 @@ Formatting rules:
         const right = doc.page.width - doc.page.margins.right;
         const pageBottom = () => doc.page.height - doc.page.margins.bottom - 20;
 
-        // Subtle top editorial accent stripe
+
         doc.rect(0, 0, doc.page.width, 6).fill('#312e81');
         doc.rect(0, 6, doc.page.width, 1.5).fill('#6366f1');
         doc.y = 40;
@@ -1569,7 +1569,7 @@ Formatting rules:
           doc.moveDown(0.32);
         });
 
-        // Subtle footer with page numbers across all generated pages (prevent blank overflow page)
+
         const range = doc.bufferedPageRange();
         for (let i = range.start; i < range.start + range.count; i += 1) {
           doc.switchToPage(i);
@@ -1614,9 +1614,9 @@ Formatting rules:
   }
 };
 
-// ==========================================
-// SECTION 7: AI CHATBOT CONTROLLER
-// ==========================================
+
+
+
 export const handleChat = async (req, res) => {
   let disconnectCleanup = null;
   let abortController = null;
@@ -1642,9 +1642,9 @@ export const handleChat = async (req, res) => {
       .slice(-10)
       .map(({ role, content }) => ({ role, content }));
     const messages = [
-      { 
-        role: "system", 
-        content: `You are Nexora AI's premium 24/7 AI Architect and Coding Assistant. 
+      {
+        role: "system",
+        content: `You are Nexora AI's premium 24/7 AI Architect and Coding Assistant.
 You provide clear, accurate, and comprehensive help with code development, API design, system architecture, database modeling, tech stack optimization, and deployment scripts.
 Support full Markdown formatting, code blocks, structured lists, and step-by-step guides. Keep your tone supportive, smart, and futuristic.`
       },
@@ -1652,7 +1652,7 @@ Support full Markdown formatting, code blocks, structured lists, and step-by-ste
       { role: "user", content: message }
     ];
 
-    // Allow explicit non-streaming fallback when caller requests stream: false
+
     if (stream === false || req.query?.stream === 'false') {
       const chatStart = Date.now();
       const response = await createChatCompletion({

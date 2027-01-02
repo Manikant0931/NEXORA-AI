@@ -4,9 +4,9 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Wand2, PenLine, Upload, Image as ImageIcon, Trash2, Edit3, 
-  FileText, Bold, Italic, Link as LinkIcon, Heading2, 
+import {
+  Wand2, PenLine, Upload, Image as ImageIcon, Trash2, Edit3,
+  FileText, Bold, Italic, Link as LinkIcon, Heading2,
   Heading3, List, Quote, Code, Eye, Loader2,
   Calendar, Check, X, RefreshCw, Star, Heart, FileDown, BookOpen
 } from 'lucide-react';
@@ -56,14 +56,14 @@ const CreateBlog = () => {
     return { headers: { Authorization: `Bearer ${token}` } };
   }, [getToken]);
 
-  // State Management
+
   const [myBlogs, setMyBlogs] = useState([]);
   const categories = CategoriesList;
   const [loadingBlogs, setLoadingBlogs] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
-  
-  // Editor Form Fields
+
+
   const [editingBlogId, setEditingBlogId] = useState(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -71,21 +71,21 @@ const CreateBlog = () => {
   const [category, setCategory] = useState('Technology');
   const [tagsInput, setTagsInput] = useState('');
   const [tags, setTags] = useState([]);
-  const [thumbnail, setThumbnail] = useState(''); // Base64 string
-  
-  // Editor Tabs
-  const [editorSubTab, setEditorSubTab] = useState('edit'); // 'edit' or 'preview'
+  const [thumbnail, setThumbnail] = useState('');
+
+
+  const [editorSubTab, setEditorSubTab] = useState('edit');
   const contentAreaRef = useRef(null);
   const draftPromptCheckedRef = useRef(false);
 
-  // AI Generator Fields
+
   const [aiTopic, setAiTopic] = useState('');
   const [_aiImage, setAiImage] = useState(null);
   const [aiImagePreview, setAiImagePreview] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiStatusStep, setAiStatusStep] = useState(0);
 
-  // Fetch Logged-in User's Blogs
+
   const fetchMyBlogs = useCallback(async () => {
     if (!user) return;
     setLoadingBlogs(true);
@@ -108,16 +108,16 @@ const CreateBlog = () => {
     }
   }, [fetchMyBlogs, user]);
 
-  // Handle Edit Trigger from details redirect
+
   useEffect(() => {
     if (location.state?.editBlog) {
       handleEditBlogTrigger(location.state.editBlog);
-      // Clear navigation history state
+
       window.history.replaceState({}, document.title);
     }
   }, [location]);
 
-  // AI loading status loop
+
   useEffect(() => {
     let interval;
     if (aiGenerating) {
@@ -128,7 +128,7 @@ const CreateBlog = () => {
     return () => clearInterval(interval);
   }, [aiGenerating]);
 
-  // Check if draft template exists in LocalStorage
+
   useEffect(() => {
     if (draftPromptCheckedRef.current) return;
     draftPromptCheckedRef.current = true;
@@ -175,7 +175,7 @@ const CreateBlog = () => {
     }
   }, [editingBlogId, title]);
 
-  // Handle Thumbnail File Change
+
   const handleThumbnailChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -192,7 +192,7 @@ const CreateBlog = () => {
     reader.readAsDataURL(file);
   };
 
-  // Handle AI Image File Change
+
   const handleAiImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -210,7 +210,7 @@ const CreateBlog = () => {
     reader.readAsDataURL(file);
   };
 
-  // Trigger AI Generation
+
   const handleAiGenerate = async () => {
     if (!aiTopic && !aiImagePreview) {
       toast.error('Please enter a topic or upload an image.');
@@ -229,7 +229,7 @@ const CreateBlog = () => {
 
       if (response.data.success) {
         const { title: aiTitle, description: aiDesc, content: aiContent, category: aiCat, tags: aiTags } = response.data.blog;
-        
+
         setTitle(aiTitle || '');
         setDescription(aiDesc || '');
         setContent(aiContent || '');
@@ -238,7 +238,7 @@ const CreateBlog = () => {
         }
         setTags(aiTags || []);
         setTagsInput((aiTags || []).join(', '));
-        
+
         if (aiImagePreview) {
           setThumbnail(aiImagePreview);
         }
@@ -255,7 +255,7 @@ const CreateBlog = () => {
     }
   };
 
-  // Rich toolbar inserts
+
   const insertTextMarkup = (before, after = '') => {
     const textarea = contentAreaRef.current;
     if (!textarea) return;
@@ -264,10 +264,10 @@ const CreateBlog = () => {
     const end = textarea.selectionEnd;
     const currentVal = textarea.value;
     const selection = currentVal.substring(start, end);
-    
+
     const replacement = before + (selection || 'text') + after;
     setContent(currentVal.substring(0, start) + replacement + currentVal.substring(end));
-    
+
     setTimeout(() => {
       textarea.focus();
       textarea.setSelectionRange(start + before.length, start + before.length + (selection || 'text').length);
@@ -287,7 +287,7 @@ const CreateBlog = () => {
     setTags(tags.filter((_, idx) => idx !== indexToRemove));
   };
 
-  // Submit Blog
+
   const handlePublish = async (e) => {
     e.preventDefault();
     if (!title.trim() || !content.trim() || !category) {
@@ -316,7 +316,7 @@ const CreateBlog = () => {
 
       if (response.data.success) {
         toast.success(editingBlogId ? 'Blog updated successfully! 📝' : 'Blog published successfully! 🚀');
-        localStorage.removeItem('quickai_blog_draft'); // clear draft
+        localStorage.removeItem('quickai_blog_draft');
         clearForm();
         fetchMyBlogs();
       } else {
@@ -330,7 +330,7 @@ const CreateBlog = () => {
     }
   };
 
-  // Save Draft (Local & Server DB)
+
   const handleSaveDraft = async () => {
     if (!title.trim()) {
       toast.error('Please enter at least a Title to save a draft.');
@@ -338,8 +338,8 @@ const CreateBlog = () => {
     }
 
     setSavingDraft(true);
-    
-    // Save to LocalStorage
+
+
     const draftData = {
       title,
       description,
@@ -350,7 +350,7 @@ const CreateBlog = () => {
     };
     localStorage.setItem('quickai_blog_draft', JSON.stringify(draftData));
 
-    // Save to server database with a [Draft] marker in the title
+
     const draftBlogData = {
       title: title.startsWith('[Draft]') ? title : `[Draft] ${title}`,
       description: description || title,
@@ -383,7 +383,7 @@ const CreateBlog = () => {
     }
   };
 
-  // Populate Edit fields
+
   const handleEditBlogTrigger = (blog) => {
     setEditingBlogId(blog.id);
     setTitle(blog.title);
@@ -397,7 +397,7 @@ const CreateBlog = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Delete Blog
+
   const handleDeleteBlog = async (blogId) => {
     if (!window.confirm('Delete this blog post?')) return;
     try {
@@ -427,9 +427,9 @@ const CreateBlog = () => {
 
   return (
     <div className="w-full relative text-white bg-transparent">
-      
-      {/* Premium Header Card */}
-      <motion.div 
+
+
+      <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         className="relative overflow-hidden p-6 rounded-3xl bg-gradient-to-r from-purple-950/20 via-[#050508]/40 to-pink-950/20 border border-white/10 mb-8 shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
@@ -450,26 +450,26 @@ const CreateBlog = () => {
         </Button>
       </motion.div>
 
-      {/* 🚀 Two-Column Grid Layout */}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-16">
-        
-        {/* ================= LEFT COLUMN: AI GENERATION & UPLOAD (col-span-4) ================= */}
+
+
         <div className="lg:col-span-4 space-y-6">
-          
-          {/* AI Generator Panel */}
+
+
           <div className="glass-card p-6 border border-purple-500/20 hover:border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.1)] rounded-3xl space-y-5 relative overflow-hidden group transition-all">
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-full blur-2xl"></div>
-            
+
             <h3 className="text-base font-bold flex items-center gap-2">
               <FileText className="w-4.5 h-4.5 text-purple-400" />
               AI Generating Context
             </h3>
-            
+
             <p className="text-slate-400 text-[11px] leading-relaxed">
               Upload an image, and Nexora AI will interpret its context to draft a full-length article, catchy title, suggested category, and relevant search tags.
             </p>
 
-            {/* Drag & Drop Upload box */}
+
             <div>
               <label className="block text-[11px] font-bold text-slate-300 mb-2 uppercase tracking-wide">Image Upload (Required)</label>
               <div className="flex flex-col items-center justify-center border border-dashed border-white/10 hover:border-purple-500/40 rounded-xl p-4 bg-black/40 text-center relative transition-all group min-h-[160px]">
@@ -485,9 +485,9 @@ const CreateBlog = () => {
                   </div>
                 ) : (
                   <>
-                    <input 
-                      type="file" 
-                      accept="image/*" 
+                    <input
+                      type="file"
+                      accept="image/*"
                       onChange={handleAiImageChange}
                       className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                     />
@@ -499,7 +499,7 @@ const CreateBlog = () => {
               </div>
             </div>
 
-            {/* Optional Topic text */}
+
             <div>
               <label className="block text-[11px] font-bold text-slate-300 mb-2 uppercase tracking-wide">Optional Topic Context</label>
               <textarea
@@ -511,7 +511,7 @@ const CreateBlog = () => {
               />
             </div>
 
-            {/* AI Generate trigger */}
+
             <Button
               as={motion.button}
               variant="primary"
@@ -526,13 +526,13 @@ const CreateBlog = () => {
             </Button>
           </div>
 
-          {/* Thumbnail Drag & Drop (for manual uploads) */}
+
           <div className="glass-card p-6 border border-white/10 rounded-3xl space-y-4">
             <h3 className="text-base font-bold flex items-center gap-2">
               <ImageIcon className="w-4.5 h-4.5 text-purple-400" />
               Manual Cover Image
             </h3>
-            
+
             <div className="flex flex-col items-center justify-center border border-dashed border-white/10 hover:border-purple-500/40 rounded-xl p-4 bg-black/40 text-center relative transition-all group min-h-[140px]">
               {thumbnail ? (
                 <div className="w-full relative flex flex-col items-center">
@@ -547,9 +547,9 @@ const CreateBlog = () => {
                 </div>
               ) : (
                 <>
-                  <input 
-                    type="file" 
-                    accept="image/*" 
+                  <input
+                    type="file"
+                    accept="image/*"
                     onChange={handleThumbnailChange}
                     className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                   />
@@ -563,11 +563,11 @@ const CreateBlog = () => {
 
         </div>
 
-        {/* ================= RIGHT COLUMN: EDITOR CORE (col-span-8) ================= */}
+
         <div className="lg:col-span-8 space-y-6">
           <div className="glass-card p-6 md:p-8 bg-neutral-950/40 border border-white/10 rounded-3xl space-y-5">
-            
-            {/* Editing Header */}
+
+
             {editingBlogId && (
               <div className="flex justify-between items-center bg-purple-950/20 border border-purple-500/30 p-3.5 rounded-xl">
                 <span className="text-xs font-bold text-purple-300 flex items-center gap-2">
@@ -575,7 +575,7 @@ const CreateBlog = () => {
                   Editing Article Mode (ID: {editingBlogId})
                 </span>
                 <Button
-                  type="button" 
+                  type="button"
                   onClick={clearForm}
                   className="text-xs font-bold text-red-400 hover:underline flex items-center gap-1 cursor-pointer"
                 >
@@ -584,7 +584,7 @@ const CreateBlog = () => {
               </div>
             )}
 
-            {/* Title */}
+
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Blog Title</label>
               <input
@@ -597,7 +597,7 @@ const CreateBlog = () => {
               />
             </div>
 
-            {/* Description */}
+
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Short Summary / Description</label>
               <textarea
@@ -609,7 +609,7 @@ const CreateBlog = () => {
               />
             </div>
 
-            {/* Category selection */}
+
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Category</label>
               <div className="relative">
@@ -626,12 +626,12 @@ const CreateBlog = () => {
               </div>
             </div>
 
-            {/* Custom Rich Text Editor */}
+
             <div>
               <div className="flex flex-col sm:flex-row justify-between sm:items-center border-b border-white/10 pb-3 mb-2 gap-2">
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wide">Blog Content</label>
-                
-                {/* Editor sub tabs */}
+
+
                 <div className="flex gap-1 bg-black/50 p-1 rounded-xl border border-white/5">
                   <Button
                     type="button"
@@ -656,7 +656,7 @@ const CreateBlog = () => {
 
               {editorSubTab === 'edit' ? (
                 <div className="flex flex-col border border-white/10 rounded-xl overflow-hidden bg-black/25 focus-within:border-purple-500/40">
-                  {/* Rich Text Toolbar */}
+
                   <div className="flex flex-wrap items-center gap-0.5 px-3 py-2 bg-[#0f0f15] border-b border-white/10">
                     <Button type="button" onClick={() => insertTextMarkup('<strong>', '</strong>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Bold"><Bold className="w-3.5 h-3.5" /></Button>
                     <Button type="button" onClick={() => insertTextMarkup('<em>', '</em>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Italic"><Italic className="w-3.5 h-3.5" /></Button>
@@ -669,7 +669,7 @@ const CreateBlog = () => {
                     <Button type="button" onClick={() => insertTextMarkup('<blockquote>', '</blockquote>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Blockquote"><Quote className="w-3.5 h-3.5" /></Button>
                     <Button type="button" onClick={() => insertTextMarkup('<pre><code>', '</code></pre>')} className="p-1.5 rounded hover:bg-white/10 text-slate-400 hover:text-white" title="Code Block"><Code className="w-3.5 h-3.5" /></Button>
                   </div>
-                  
+
                   <textarea
                     ref={contentAreaRef}
                     required
@@ -681,7 +681,7 @@ const CreateBlog = () => {
                   />
                 </div>
               ) : (
-                /* Live preview */
+
                 <div className="w-full border border-white/10 rounded-xl p-5 bg-black/40 min-h-[280px] overflow-y-auto max-h-[400px] prose prose-invert max-w-none text-xs text-slate-300">
                   {content ? (
                     <div dangerouslySetInnerHTML={{ __html: content }} />
@@ -692,7 +692,7 @@ const CreateBlog = () => {
               )}
             </div>
 
-            {/* Tags cloud */}
+
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Search Tags</label>
               <input
@@ -704,7 +704,7 @@ const CreateBlog = () => {
                 placeholder="tech, ai, code (separated by comma)..."
                 className="w-full px-4 py-3 border border-white/10 rounded-xl text-xs outline-none bg-black text-white focus:border-purple-500/50"
               />
-              
+
               {tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2.5">
                   {tags.map((t, idx) => (
@@ -717,7 +717,7 @@ const CreateBlog = () => {
               )}
             </div>
 
-            {/* Action Row */}
+
             <div className="flex flex-wrap items-center gap-3 pt-3">
               <Button
                 as={motion.button}
@@ -777,7 +777,7 @@ const CreateBlog = () => {
 
       </div>
 
-      {/* ================= OWN ARTICLES TABLE SECTION ================= */}
+
       <div className="glass-card p-6 md:p-8 bg-neutral-950/40 border border-white/10 rounded-3xl">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -787,9 +787,9 @@ const CreateBlog = () => {
             </h3>
             <p className="text-slate-500 text-xs mt-0.5">Manage, review likes, view stats, and edit your posts.</p>
           </div>
-          
+
           <Button
-            onClick={fetchMyBlogs} 
+            onClick={fetchMyBlogs}
             className="p-2 rounded-xl border border-white/10 hover:bg-white/5 transition-all text-slate-400 hover:text-white cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -824,7 +824,7 @@ const CreateBlog = () => {
                     <td className="py-4 pl-4 flex items-center gap-3">
                       <img src={blog.thumbnail} alt="" className="w-10 h-10 rounded-lg object-cover border border-white/5" />
                       <div className="flex flex-col">
-                        <span 
+                        <span
                           onClick={() => navigate(`/ai/blogs/${blog.id}`)}
                           className="font-bold text-white hover:text-purple-400 cursor-pointer line-clamp-1 max-w-[240px]"
                         >
@@ -875,7 +875,7 @@ const CreateBlog = () => {
         )}
       </div>
 
-      {/* 🧬 AI GENERATING LOADER OVERLAY */}
+
       <AnimatePresence>
         {aiGenerating && (
           <motion.div
@@ -888,17 +888,17 @@ const CreateBlog = () => {
               <div className="w-20 h-20 rounded-full border-2 border-purple-500/20 border-t-purple-500 border-r-purple-500 animate-spin flex items-center justify-center shadow-[0_0_50px_rgba(168,85,247,0.25)]">
                 <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
               </div>
-              
+
               <h3 className="text-lg font-outfit font-black tracking-wide mt-6 bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-400 bg-clip-text text-transparent">
                 Nexora AI Co-Writer
               </h3>
-              
+
               <p className="text-slate-300 text-xs mt-3 font-semibold min-h-[40px] flex items-center justify-center leading-relaxed">
                 {AI_STATUS_MESSAGES[aiStatusStep]}
               </p>
 
               <div className="w-32 h-0.5 bg-white/5 rounded-full overflow-hidden mt-6">
-                <motion.div 
+                <motion.div
                   initial={{ left: '-100%' }}
                   animate={{ left: '100%' }}
                   transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}

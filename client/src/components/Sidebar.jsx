@@ -42,9 +42,7 @@ const readSavedSidebarWidth = () => {
   try {
     const saved = window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
     if (saved) return clampSidebarWidth(saved);
-  } catch {
-    // Ignore storage read failures
-  }
+  } catch { void 0; }
   return clampSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
 };
 
@@ -79,9 +77,7 @@ const Sidebar = ({ onOpenChat, planStatus = null, planLoading = false, sharedLiv
   const persistSidebarWidth = useCallback((width) => {
     try {
       window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(width));
-    } catch {
-      // Ignore storage write failures
-    }
+    } catch { void 0; }
   }, []);
 
   useEffect(() => {
@@ -247,12 +243,12 @@ const Sidebar = ({ onOpenChat, planStatus = null, planLoading = false, sharedLiv
         </div>
       )}
 
-      {/* Desktop Brand Header (mobile/tablet displays brand in top bar) */}
+
       <div className="hidden h-[58px] shrink-0 items-center gap-3 border-b border-white/[0.08] px-5 md:flex">
         <Brand compact />
       </div>
 
-      {/* User Card */}
+
       <div className="mx-2 my-2 flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.025] p-1.5 min-[600px]:mx-3 min-[600px]:justify-start min-[600px]:px-2.5 min-[600px]:py-2 md:mx-3.5 md:my-2.5">
         {user?.imageUrl ? (
           <img src={user.imageUrl} alt={user?.fullName || 'Account'} className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-white/10" />
@@ -273,7 +269,7 @@ const Sidebar = ({ onOpenChat, planStatus = null, planLoading = false, sharedLiv
       </div>
 
       <nav aria-label="Workspace navigation" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 pb-4 min-[600px]:px-3 md:space-y-5">
-        {/* WORKSPACE */}
+
         <div>
           <p className="sidebar-section-label hidden px-3 pb-1.5 text-slate-500 min-[600px]:block">
             Workspace
@@ -283,7 +279,7 @@ const Sidebar = ({ onOpenChat, planStatus = null, planLoading = false, sharedLiv
           </div>
         </div>
 
-        {/* ENGINEERING (Primary) */}
+
         <div className="border-t border-white/[0.06] pt-3 min-[600px]:border-t-0 min-[600px]:pt-0">
           <p className="sidebar-section-label hidden px-3 pb-1.5 text-slate-500 min-[600px]:block">
             Engineering
@@ -293,7 +289,7 @@ const Sidebar = ({ onOpenChat, planStatus = null, planLoading = false, sharedLiv
           </div>
         </div>
 
-        {/* UTILITIES (Collapsible Secondary) */}
+
         <div className="border-t border-white/[0.06] pt-3 min-[600px]:border-t-0 min-[600px]:pt-0">
           <button
             type="button"

@@ -860,7 +860,7 @@ html[data-theme='light'] .about-page .about-platform-link:hover {
   scroll-margin-top: 5.5rem;
 }
 
-/* Standard charcoal workspace surfaces */
+
 html[data-theme='dark'] {
   --background: #11151b;
   --foreground: #d8dce3;
@@ -2011,7 +2011,7 @@ html[data-theme='dark'] .app-frame button[class*='text-rose-']:not([class*='bg-r
   color: #d4d4d8 !important;
 }
 
-/* Keep SVG icons crisp and high-contrast inside charcoal primary/accent buttons */
+
 html[data-theme='light'] .app-frame :is(
   .ui-button-primary,
   .site-primary-button,
@@ -2211,7 +2211,7 @@ html[data-theme='dark'] .workspace-page button[class*='bg-[#'] {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
-/* ================= CHATBOT DRAWER (Theme-Aware & Resizable) ================= */
+
 .chatbot-backdrop {
   position: fixed;
   inset: 0;
@@ -2931,9 +2931,7 @@ html[data-theme='dark'] .app-frame .chatbot-code-header .chatbot-copy-btn:hover 
   color: var(--muted);
 }
 
-/* ============================================================
-   Interactive Architect (AI CodeFlow) — Charcoal Premium System
-   ============================================================ */
+
 .cf-shell {
   background: #09090b;
   color: #d4d4d8;
@@ -2984,7 +2982,7 @@ html[data-theme='light'] .cf-version-badge {
   border: 1px solid #e4e4e7;
 }
 
-/* Unified Charcoal Gradient CTA & Active Pill */
+
 .cf-charcoal-btn,
 .cf-charcoal-pill {
   background: linear-gradient(to bottom, #27272a, #09090b) !important;
@@ -3010,7 +3008,7 @@ html[data-theme='light'] .app-frame .cf-charcoal-pill {
   color: #e4e4e7 !important;
 }
 
-/* Flat Segmented Control */
+
 .cf-segmented {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -3035,7 +3033,7 @@ html[data-theme='light'] .cf-tab-inactive:hover {
   color: #09090b;
 }
 
-/* Secondary White/Dark Outline Control Buttons */
+
 .cf-control-btn {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.09);
@@ -3064,7 +3062,7 @@ html[data-theme='light'] .app-frame .cf-control-btn:hover svg {
   color: #09090b !important;
 }
 
-/* Unified Export Dropdown */
+
 .cf-dropdown {
   background: #111115;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -3089,7 +3087,7 @@ html[data-theme='light'] .cf-dropdown-item:hover {
   background: #f4f4f5;
 }
 
-/* Floating Glassmorphic Orientation Pill */
+
 .cf-floating-pill {
   background: rgba(17, 17, 21, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -3101,7 +3099,7 @@ html[data-theme='light'] .cf-floating-pill {
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
 }
 
-/* Canvas Area */
+
 .cf-canvas-bg {
   background: #09090b;
 }
@@ -3109,7 +3107,7 @@ html[data-theme='light'] .cf-canvas-bg {
   background: #f4f4f5;
 }
 
-/* React Flow Controls & MiniMap polish */
+
 .cf-flow-controls.react-flow__controls {
   border-radius: 12px !important;
   overflow: hidden !important;
@@ -3161,7 +3159,7 @@ html[data-theme='light'] .cf-flow-minimap.react-flow__minimap {
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
 }
 
-/* Flow Nodes (High-Contrast Light + Dark Charcoal Aesthetic) */
+
 .cf-hub-node {
   background: linear-gradient(to bottom, #27272a, #18181b) !important;
   border: 1px solid #52525b !important;
@@ -3221,7 +3219,7 @@ html[data-theme='light'] .cf-node-meta {
   color: #71717a !important;
 }
 
-/* Crisp High-Contrast Terminal (Setup Scripts Tab — Immune to Light Overrides) */
+
 .cf-terminal-card {
   background: #0d0d0f !important;
   border: 1px solid #27272a !important;
@@ -3266,7 +3264,7 @@ html[data-theme='dark'] .app-frame .cf-terminal-code {
   color: #f4f4f5 !important;
 }
 
-/* Right Inspector Panel */
+
 .cf-inspector {
   background: #0d0d11;
   border-color: rgba(255, 255, 255, 0.08);
@@ -3324,7 +3322,7 @@ html[data-theme='light'] .cf-add-node-btn:hover {
   color: #ffffff !important;
 }
 
-/* Modal Surface */
+
 .cf-modal {
   background: #0d0d11;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -3336,7 +3334,7 @@ html[data-theme='light'] .cf-modal {
   color: #18181b;
 }
 
-/* Blog Card Editorial Action Buttons (immune to [class*='bg-rose-'] override) */
+
 .blog-reading-pill {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(228, 228, 231, 0.9);
@@ -3407,7 +3405,7 @@ html[data-theme='dark'] .blog-cover-delete:hover svg {
   color: #f87171 !important;
 }
 
-/* Secondary tabs (Tech Stack cards / Text Flow shell) */
+
 .cf-card {
   background: #0d0d11;
   border: 1px solid rgba(255, 255, 255, 0.08);

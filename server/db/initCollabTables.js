@@ -2,10 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sql from "../configs/db.js";
 
-/**
- * Idempotently creates workflow_shares and workflow_room_members tables
- * for role-based multiplayer collaboration rooms and Shared Rooms history.
- */
+
 export const initCollabTables = async () => {
   await sql`
     CREATE TABLE IF NOT EXISTS workflow_shares (

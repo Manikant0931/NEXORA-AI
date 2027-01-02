@@ -164,7 +164,7 @@ const ShareRoomModal = ({ isOpen, onClose, workflowId, workflowTitle, participan
         className="cf-modal relative w-full max-w-md rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+
         <div className="cf-divider-border flex items-start justify-between gap-3 border-b px-5 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -195,7 +195,7 @@ const ShareRoomModal = ({ isOpen, onClose, workflowId, workflowTitle, participan
             </div>
           )}
 
-          {/* Access Level Segmented Control */}
+
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="cf-muted text-[11px] font-semibold uppercase tracking-wider">
@@ -236,7 +236,7 @@ const ShareRoomModal = ({ isOpen, onClose, workflowId, workflowTitle, participan
             </p>
           </div>
 
-          {/* Invite URL Box */}
+
           <div className="space-y-2">
             <span className="cf-muted block text-[11px] font-semibold uppercase tracking-wider">
               Invite Link
@@ -276,7 +276,7 @@ const ShareRoomModal = ({ isOpen, onClose, workflowId, workflowTitle, participan
             )}
           </div>
 
-          {/* Revoke & Regenerate Action */}
+
           <div className="cf-divider-border flex items-center justify-between gap-3 border-t pt-4">
             <p className="cf-muted text-[11px] leading-snug">
               Rotating disconnects existing guests immediately.

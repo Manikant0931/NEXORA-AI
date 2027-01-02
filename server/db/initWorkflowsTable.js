@@ -2,9 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sql from "../configs/db.js";
 
-/**
- * Idempotently creates the workflows table and user_id index in Neon PostgreSQL.
- */
+
 export const initWorkflowsTable = async () => {
   await sql`
     CREATE TABLE IF NOT EXISTS workflows (

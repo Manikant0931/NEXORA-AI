@@ -54,7 +54,7 @@ const loadAuthorizedJob = async (req, res, { getQueue = getNexoraQueue } = {}) =
     return null;
   }
 
-  // Strict IDOR protection — never expose another user's job
+
   if (!job.data?.userId || job.data.userId !== userId) {
     res.status(403).json({ success: false, message: "Forbidden." });
     return null;
@@ -94,9 +94,7 @@ jobRouter.get("/:jobId/stream", async (req, res) => {
       events.removeAllListeners();
       try {
         await events.close();
-      } catch {
-        // Ignore close error
-      }
+      } catch { void 0; }
       try {
         await connection.quit();
       } catch {

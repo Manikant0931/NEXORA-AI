@@ -122,7 +122,7 @@ export const shouldFallbackOnError = (error) => {
   const status = getErrorStatus(error);
   if (status !== null) {
     if (status === 429 || (status >= 500 && status <= 599)) return true;
-    // Allow automatic fallback when a provider rejects an invalid/unauthorized API key
+
     if (status === 401 || status === 403) return true;
     if (status === 400 && /api[\s_-]?key|unauthorized|invalid_api_key/i.test(error?.message || "")) {
       return true;
@@ -324,12 +324,7 @@ Fix only the broken fields and return the complete corrected raw JSON object.`
   ];
 };
 
-/**
- * Generates and strictly validates a workflow using:
- * 1) Provider fallback chain: Gemini -> OpenRouter -> OpenAI
- * 2) Per-request AbortController timeout
- * 3) Auto-retry JSON repair loop (up to maxRetries repair attempts per provider)
- */
+
 export const generateValidatedWorkflow = async (idea, options = {}) => {
   const {
     configs,
@@ -508,11 +503,7 @@ export const generateValidatedWorkflow = async (idea, options = {}) => {
   };
 };
 
-/**
- * Streams chat completion tokens through the provider fallback chain
- * (Gemini -> OpenRouter -> OpenAI). Falls back only if a provider fails
- * before emitting any content chunks and the caller has not aborted.
- */
+
 export const streamChatCompletion = async (messages, options = {}) => {
   const {
     temperature = 0.5,
@@ -596,7 +587,7 @@ export const streamChatCompletion = async (messages, options = {}) => {
     } catch (error) {
       lastError = error;
 
-      // Never retry/fallback after client cancelled or after partial text was sent
+
       if (signal?.aborted || emittedAnyChunk) {
         throw error;
       }
@@ -622,10 +613,7 @@ export const streamChatCompletion = async (messages, options = {}) => {
   throw lastError || new Error("All AI providers failed to stream response.");
 };
 
-/**
- * Generates a JSON completion using the existing provider fallback chain
- * (Gemini -> OpenRouter -> OpenAI) with per-provider AbortController timeout.
- */
+
 export const generateJsonCompletion = async (messages, options = {}) => {
   const {
     temperature = 0.2,

@@ -27,7 +27,7 @@ const getOptionalUserId = (req) => {
   }
 };
 
-// Helper to determine if current user is admin
+
 const checkIsAdmin = async (userId) => {
   try {
     const user = await clerkClient.users.getUser(userId);
@@ -38,7 +38,7 @@ const checkIsAdmin = async (userId) => {
   return false;
 };
 
-// Helper to get Author information from Clerk
+
 const getAuthorDetails = async (userId) => {
   try {
     const user = await clerkClient.users.getUser(userId);
@@ -54,9 +54,9 @@ const getAuthorDetails = async (userId) => {
   }
 };
 
-// --- CONTROLLER HANDLERS ---
 
-// GET /api/blogs
+
+
 export const getAllBlogs = async (req, res) => {
   try {
     await ensureDbReady();
@@ -69,8 +69,8 @@ export const getAllBlogs = async (req, res) => {
       ...b,
       can_delete: Boolean(userId && (b.author_id === userId || isAdmin))
     }));
-    
-    // Fetch unique tags in the system for filtering
+
+
     const allTags = [...new Set(blogs.flatMap(b => b.tags || []))].slice(0, 15);
 
     res.json({ success: true, blogs, tags: allTags, isAdmin });
@@ -79,7 +79,7 @@ export const getAllBlogs = async (req, res) => {
   }
 };
 
-// GET /api/blogs/:id
+
 export const getBlogById = async (req, res) => {
   try {
     await ensureDbReady();
@@ -91,21 +91,21 @@ export const getBlogById = async (req, res) => {
       return res.status(404).json({ success: false, message: "Blog not found" });
     }
 
-    // Increment views
+
     await dbHelper.blogs.incrementViews(id);
     blog.views_count = (blog.views_count || 0) + 1;
 
-    // Fetch details
+
     const comments = await dbHelper.comments.getByBlogId(id);
     const ratings = await dbHelper.ratings.getByBlogId(id);
-    
-    // Fetch related blogs (same category, sorted by latest, max 3)
+
+
     const allBlogs = await dbHelper.blogs.getAll({ category: blog.category });
     const related = allBlogs
       .filter(b => b.id !== blog.id)
       .slice(0, 3);
 
-    // Check if liked and bookmarked
+
     const liked = await dbHelper.likes.hasLiked(id, userId);
     const bookmarked = await dbHelper.bookmarks.hasBookmarked(id, userId);
 
@@ -123,7 +123,7 @@ export const getBlogById = async (req, res) => {
   }
 };
 
-// POST /api/blogs
+
 export const createBlog = async (req, res) => {
   try {
     await ensureDbReady();
@@ -134,7 +134,7 @@ export const createBlog = async (req, res) => {
       return res.status(400).json({ success: false, message: "Title, content, and category are required." });
     }
 
-    // Get author details
+
     const author = await getAuthorDetails(userId);
 
     const newBlog = await dbHelper.blogs.create({
@@ -164,7 +164,7 @@ export const createBlog = async (req, res) => {
   }
 };
 
-// PUT /api/blogs/:id
+
 export const updateBlog = async (req, res) => {
   try {
     const { id } = req.params;
@@ -196,7 +196,7 @@ export const updateBlog = async (req, res) => {
   }
 };
 
-// DELETE /api/blogs/:id
+
 export const deleteBlog = async (req, res) => {
   try {
     const { id } = req.params;
@@ -219,7 +219,7 @@ export const deleteBlog = async (req, res) => {
   }
 };
 
-// POST /api/blogs/:id/like
+
 export const likeBlog = async (req, res) => {
   try {
     const { id } = req.params;
@@ -237,7 +237,7 @@ export const likeBlog = async (req, res) => {
   }
 };
 
-// POST /api/blogs/:id/bookmark
+
 export const bookmarkBlog = async (req, res) => {
   try {
     const { id } = req.params;
@@ -255,7 +255,7 @@ export const bookmarkBlog = async (req, res) => {
   }
 };
 
-// GET /api/blogs/bookmarked
+
 export const getBookmarkedBlogs = async (req, res) => {
   try {
     const { userId } = req;
@@ -266,7 +266,7 @@ export const getBookmarkedBlogs = async (req, res) => {
   }
 };
 
-// POST /api/blogs/:id/comments
+
 export const addComment = async (req, res) => {
   try {
     const { id } = req.params;
@@ -306,7 +306,7 @@ export const addComment = async (req, res) => {
   }
 };
 
-// DELETE /api/blogs/comments/:commentId
+
 export const deleteComment = async (req, res) => {
   try {
     const { commentId } = req.params;
@@ -321,7 +321,7 @@ export const deleteComment = async (req, res) => {
     const blog = await dbHelper.blogs.getById(comment.blog_id);
     const isAdmin = await checkIsAdmin(userId);
 
-    // Can delete if owner of comment, owner of blog, or admin
+
     if (comment.user_id !== userId && (!blog || blog.author_id !== userId) && !isAdmin) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
@@ -333,7 +333,7 @@ export const deleteComment = async (req, res) => {
   }
 };
 
-// POST /api/blogs/:id/rate
+
 export const addRating = async (req, res) => {
   try {
     const { id } = req.params;
@@ -360,7 +360,7 @@ export const addRating = async (req, res) => {
   }
 };
 
-// POST /api/blogs/newsletter
+
 export const newsletterSubscribe = async (req, res) => {
   try {
     const rawEmail = req.body?.email;
@@ -376,7 +376,7 @@ export const newsletterSubscribe = async (req, res) => {
   }
 };
 
-// GET /api/blogs/admin/stats
+
 export const getAdminStats = async (req, res) => {
   try {
     const { userId } = req;
@@ -405,7 +405,7 @@ export const getAdminStats = async (req, res) => {
   }
 };
 
-// POST /api/blogs/categories
+
 export const createCategory = async (req, res) => {
   try {
     const { userId } = req;
@@ -424,7 +424,7 @@ export const createCategory = async (req, res) => {
   }
 };
 
-// DELETE /api/blogs/categories/:id
+
 export const deleteCategory = async (req, res) => {
   try {
     const { id } = req.params;
@@ -440,7 +440,7 @@ export const deleteCategory = async (req, res) => {
   }
 };
 
-// GET /api/blogs/categories
+
 export const getCategories = async (req, res) => {
   try {
     const categories = await dbHelper.categories.getAll();
@@ -450,7 +450,7 @@ export const getCategories = async (req, res) => {
   }
 };
 
-// GET /api/blogs/author/list
+
 export const getMyBlogs = async (req, res) => {
   try {
     const { userId } = req;
@@ -461,7 +461,7 @@ export const getMyBlogs = async (req, res) => {
   }
 };
 
-// POST /api/blogs/ai/generate
+
 export const generateBlogAI = async (req, res) => {
   try {
     const { topic, image } = req.body || {};
@@ -472,8 +472,8 @@ export const generateBlogAI = async (req, res) => {
     if (!await consumeAiUsage(req, res)) return;
 
     let completion;
-    let systemPrompt = `You are a creative, professional writer for Nexora AI, a futuristic and modern AI-powered tech platform. 
-Write a high-quality, engaging blog post. 
+    let systemPrompt = `You are a creative, professional writer for Nexora AI, a futuristic and modern AI-powered tech platform.
+Write a high-quality, engaging blog post.
 Return your response EXACTLY as a JSON object matching this structure:
 {
   "title": "A captivating, SEO-optimized title",
@@ -485,10 +485,10 @@ Return your response EXACTLY as a JSON object matching this structure:
 Do NOT return any other text, markdown blocks, or headers like \`\`\`json. Return pure JSON output.`;
 
     if (image) {
-      // Analyze image (base64) and topic
+
       console.log("Analyzing image and generating blog with AI...");
-      
-      // Clean base64 prefix
+
+
       let base64Data = image;
       let mimeType = "image/png";
       if (image.startsWith("data:")) {
@@ -519,7 +519,7 @@ Do NOT return any other text, markdown blocks, or headers like \`\`\`json. Retur
         ]
       });
     } else {
-      // Generate from text topic only
+
       console.log("Generating blog from text prompt with AI...");
       completion = await createChatCompletion({
         model: chatModel,
@@ -536,7 +536,7 @@ Do NOT return any other text, markdown blocks, or headers like \`\`\`json. Retur
     let textResponse = completion.choices[0].message.content.trim();
     console.log("AI completion finished. Response length:", textResponse.length);
 
-    // Strip markdown formatting if returned
+
     if (textResponse.startsWith("```json")) {
       textResponse = textResponse.substring(7);
     } else if (textResponse.startsWith("```")) {

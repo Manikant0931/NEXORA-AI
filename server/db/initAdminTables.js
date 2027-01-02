@@ -2,9 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sql from "../configs/db.js";
 
-/**
- * Idempotently creates activity_logs and chat_messages tables + indexes in Neon PostgreSQL.
- */
+
 export const initAdminTables = async () => {
   await sql`
     CREATE TABLE IF NOT EXISTS activity_logs (

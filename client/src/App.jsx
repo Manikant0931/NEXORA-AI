@@ -67,10 +67,10 @@ const App = ({ theme }) => {
         <Route path='/ai/about' element={<About />} />
         <Route path='/documentation' element={<Documentation />} />
         <Route path='/status' element={<Status />} />
-        
-        {/* Layout routes wrapper */}
+
+
         <Route path='/ai' element={<Layout onOpenChat={openChat} />}>
-          <Route index element={<Dashboard />} /> 
+          <Route index element={<Dashboard />} />
           <Route path='dashboard' element={<Dashboard />} />
           <Route path='plans' element={<Plan />} />
           <Route path='blogs' element={<Blogs />} />

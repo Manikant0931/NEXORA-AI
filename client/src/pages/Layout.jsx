@@ -45,9 +45,7 @@ const Layout = ({ onOpenChat }) => {
         const liveRoomsTotal = all.reduce((sum, r) => sum + (Number(r.liveCount) || 0), 0);
         setSharedLiveCount(liveRoomsTotal);
       }
-    } catch {
-      // Non-blocking indicator
-    }
+    } catch { void 0; }
   }, [getToken, isLoaded, isSignedIn]);
 
   useEffect(() => {
@@ -246,7 +244,7 @@ const Layout = ({ onOpenChat }) => {
 
   return (
     <div className="app-frame flex h-screen flex-col overflow-hidden">
-      {/* Clean Single-Row Compact Header (< 768px) — navigation items live in the sidebar */}
+
       <header className="cf-toolbar sticky top-0 z-50 flex h-[56px] w-full shrink-0 items-center justify-between gap-2 border-b px-3 backdrop-blur-xl sm:px-5 md:hidden">
         <Button
           type="button"
@@ -308,7 +306,7 @@ const Layout = ({ onOpenChat }) => {
                   : 'sticky top-0 z-20 -mx-4 mb-6 hidden min-h-[58px] items-center justify-end gap-2 border-b border-white/[0.08] bg-[var(--background)]/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 md:flex lg:-mx-8 lg:px-8'
               }
             >
-              {/* Right: Premium Repo Analyzer CTA + Theme + Profile + Sign Out */}
+
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"

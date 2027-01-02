@@ -14,7 +14,7 @@ import {
 
 const adminRouter = express.Router();
 
-// Enforce strict RBAC + Cache-Control: no-store across ALL /api/admin/* endpoints
+
 adminRouter.use(requireAdmin);
 
 adminRouter.get("/overview", getAdminOverview);
@@ -26,7 +26,7 @@ adminRouter.patch("/users/:userId/plan", updateAdminUserPlan);
 adminRouter.delete("/workflows/:id", deleteAdminWorkflow);
 adminRouter.delete("/chats/:id", deleteAdminChat);
 
-// Backward-compatible legacy alias
+
 adminRouter.get("/users-activity", getUsersAndActivity);
 
 export default adminRouter;

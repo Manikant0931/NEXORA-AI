@@ -62,7 +62,7 @@ const WriteArticle = () => {
 
   return (
     <div className='w-full'>
-       <motion.div 
+       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-8"
@@ -75,8 +75,8 @@ const WriteArticle = () => {
       </motion.div>
 
       <div className='flex flex-col lg:flex-row items-start gap-8'>
-        {/* Left Form Section */}
-        <motion.div 
+
+        <motion.div
           initial={{ opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5 }}
@@ -88,7 +88,7 @@ const WriteArticle = () => {
               <SlidersHorizontal className='w-5 h-5 text-purple-400' />
             </div>
 
-            {/* Topic Input */}
+
             <div className="mb-6">
               <label className='block text-sm font-medium text-gray-300 mb-2'>Article Topic</label>
               <textarea
@@ -100,7 +100,7 @@ const WriteArticle = () => {
               />
             </div>
 
-            {/* Length Buttons */}
+
             <div className="mb-8">
               <label className='block text-sm font-medium text-gray-300 mb-2 mt-5'>Target Length</label>
               <div className='flex flex-col gap-2'>
@@ -121,13 +121,13 @@ const WriteArticle = () => {
               </div>
             </div>
 
-            {/* Generate Button */}
+
             <Button
               type='submit'
               disabled={loading}
               className={`flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-medium transition-all duration-300 shadow-md ${
-                 loading 
-                   ? 'bg-purple-600/70 text-white cursor-not-allowed cursor-wait' 
+                 loading
+                   ? 'bg-purple-600/70 text-white cursor-not-allowed cursor-wait'
                    : 'bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 text-white hover:shadow-lg hover:shadow-purple-500/20'
               }`}
             >
@@ -146,8 +146,8 @@ const WriteArticle = () => {
           </form>
         </motion.div>
 
-        {/* Right Preview Section */}
-        <motion.div 
+
+        <motion.div
            initial={{ opacity: 0, x: 30 }}
            animate={{ opacity: 1, x: 0 }}
            transition={{ duration: 0.5, delay: 0.2 }}
@@ -171,7 +171,7 @@ const WriteArticle = () => {
           <div className='flex-1 overflow-y-auto p-8 custom-scrollbar bg-black/20'>
              <AnimatePresence mode="wait">
                 {loading ? (
-                  <motion.div 
+                  <motion.div
                      key="loading"
                      initial={{ opacity: 0 }}
                      animate={{ opacity: 1 }}
@@ -185,7 +185,7 @@ const WriteArticle = () => {
                      <div className="h-4 w-1/2 bg-neutral-800/80 animate-pulse rounded-full mt-8"></div>
                   </motion.div>
                 ) : generatedArticle ? (
-                  <motion.div 
+                  <motion.div
                      key="content"
                      initial={{ opacity: 0, filter: 'blur(10px)' }}
                      animate={{ opacity: 1, filter: 'blur(0px)' }}
@@ -195,7 +195,7 @@ const WriteArticle = () => {
                      <ReactMarkdown>{generatedArticle}</ReactMarkdown>
                   </motion.div>
                 ) : (
-                  <motion.div 
+                  <motion.div
                      key="empty"
                      initial={{ opacity: 0 }}
                      animate={{ opacity: 1 }}

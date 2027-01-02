@@ -66,7 +66,7 @@ import { buildFlowElements, layoutRepoGraph } from "../utils/buildFlowElements";
 import { formatTextFlow } from "../utils/formatTextFlow";
 import { downloadWorkflowMarkdown, slugifyProjectName } from "../utils/exportWorkflowMarkdown";
 
-// 1. Custom Node Component
+
 const CustomNode = ({ data }) => {
   const isRoot = data.isRoot;
   const isPhase = data.isPhase;
@@ -75,10 +75,10 @@ const CustomNode = ({ data }) => {
 
   const borderColor = data.color || '#a855f7';
 
-  // Mapping corresponding icon for headers
+
   const getHeaderIcon = () => {
     if (isRoot) return <Workflow className="w-3.5 h-3.5 text-purple-400 animate-pulse" />;
-    
+
     const name = data.label.toLowerCase();
     if (name.includes("planning")) return <ClipboardList className="w-3.5 h-3.5 text-pink-400 shrink-0" />;
     if (name.includes("design")) return <Palette className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
@@ -86,31 +86,31 @@ const CustomNode = ({ data }) => {
     if (name.includes("testing")) return <FileCheck className="w-3.5 h-3.5 text-yellow-400 shrink-0" />;
     if (name.includes("deployment")) return <Rocket className="w-3.5 h-3.5 text-orange-400 shrink-0" />;
     if (name.includes("maintenance")) return <Settings2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
-    
+
     return <Layers className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
   };
-  
+
   return (
-    <div 
+    <div
       className={`p-4 rounded-2xl bg-[#09090D] border-2 transition-all duration-300 text-white min-w-[210px] max-w-[240px] shadow-lg relative group ${
         isRoot ? 'shadow-purple-500/10' : ''
       } hover:scale-[1.03] hover:shadow-[0_0_20px_rgba(168,85,247,0.15)] cursor-pointer`}
-      style={{ 
+      style={{
         borderColor: borderColor,
         boxShadow: `0 0 15px ${borderColor}15`,
       }}
     >
-      {/* Target Handle */}
+
       {!isRoot && (
-        <Handle 
-          type="target" 
-          position={isVertical ? Position.Top : Position.Left} 
+        <Handle
+          type="target"
+          position={isVertical ? Position.Top : Position.Left}
           style={{ background: borderColor, width: 8, height: 8 }}
         />
       )}
-      
+
       <div className="flex flex-col gap-1.5">
-        {/* Node Category Header with Icons */}
+
         <div className="flex items-center gap-1.5 border-b border-white/5 pb-1.5 mb-0.5">
           {getHeaderIcon()}
           {!isRoot && !isPhase && <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: borderColor }} />}
@@ -149,11 +149,11 @@ const CustomNode = ({ data }) => {
           </div>
         )}
       </div>
- 
-      {/* Source Handle */}
-      <Handle 
-        type="source" 
-        position={isVertical ? Position.Bottom : Position.Right} 
+
+
+      <Handle
+        type="source"
+        position={isVertical ? Position.Bottom : Position.Right}
         style={{ background: borderColor, width: 8, height: 8 }}
       />
     </div>
@@ -236,7 +236,7 @@ const PhaseNode = ({ data }) => {
   );
 };
 
-// Floating minimal orientation + Fit View pill (mounted inside <ReactFlow>)
+
 const CanvasFloatingToolbar = ({ direction, setDirection }) => {
   const { fitView } = useReactFlow();
 
@@ -278,7 +278,7 @@ const CanvasFloatingToolbar = ({ direction, setDirection }) => {
   );
 };
 
-// Map node types
+
 const nodeTypes = {
   custom: CustomNode,
   workflowNode: WorkflowNode,
@@ -447,7 +447,7 @@ const Flowchart = () => {
   const skipLayoutResetRef = useRef(false);
   const workflowVersionRef = useRef(null);
 
-  // Retrieve flow config (skip local cache when opening a specific shared room URL)
+
   const initialData = useMemo(() => {
     if (routeWorkflowId) return null;
     if (location.state?.flowchartData) return location.state.flowchartData;
@@ -507,16 +507,16 @@ const Flowchart = () => {
     typeof window !== 'undefined' ? window.innerWidth >= 1280 : true
   ));
   const [direction, setDirection] = useState('vertical');
-  const [activeTab, setActiveTab] = useState(location.state?.initialTab || 'flowchart'); // 'flowchart' | 'textflow' | 'techstack' | 'scripts'
+  const [activeTab, setActiveTab] = useState(location.state?.initialTab || 'flowchart');
   const [textDetailed, setTextDetailed] = useState(true);
   const [textCopied, setTextCopied] = useState(false);
-  
-  // Custom Node Add Form State
+
+
   const [newNodeName, setNewNodeName] = useState('');
   const [newNodeDetails, setNewNodeDetails] = useState('');
   const [selectedPhaseId, setSelectedPhaseId] = useState('');
 
-  // Floating Detail / Edit Node Modal State
+
   const [selectedNode, setSelectedNode] = useState(null);
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [isDetailViewOpen, setIsDetailViewOpen] = useState(false);
@@ -527,14 +527,14 @@ const Flowchart = () => {
   const [isSavingNode, setIsSavingNode] = useState(false);
   const [nodeSaveError, setNodeSaveError] = useState('');
 
-  // Copy state
+
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     workflowVersionRef.current = workflowVersion;
   }, [workflowVersion]);
 
-  // Close Export dropdown on outside click or Escape
+
   useEffect(() => {
     if (!isExportOpen) return undefined;
     const handlePointerDown = (event) => {
@@ -553,7 +553,7 @@ const Flowchart = () => {
     };
   }, [isExportOpen]);
 
-  // Load shared or deep-linked workflow room via /api/workflows/:id/access
+
   useEffect(() => {
     if (!routeWorkflowId) {
       setIsLoadingSharedRoom(false);
@@ -614,7 +614,7 @@ const Flowchart = () => {
     };
   }, [getToken, inviteToken, isSignedIn, routeWorkflowId]);
 
-  // Sync persisted version and workflow_data from NeonDB after page refresh (solo mode only)
+
   useEffect(() => {
     if (routeWorkflowId) return undefined;
     let cancelled = false;
@@ -654,14 +654,14 @@ const Flowchart = () => {
     };
   }, [activeWorkflowId, getToken, isSignedIn, routeWorkflowId]);
 
-  // Sync default selected phase
+
   useEffect(() => {
     if (flowchartData && flowchartData.root?.children?.length > 0 && !selectedPhaseId) {
       setSelectedPhaseId(flowchartData.root.children[0].id);
     }
   }, [flowchartData, selectedPhaseId]);
 
-  // Generate nodes and edges (preserve real inter-layer/module edges for analyzed GitHub repos)
+
   const { initialNodes, initialEdges } = useMemo(() => {
     if (!flowchartData || !flowchartData.root) return { initialNodes: [], initialEdges: [] };
     if (repoAnalysis?.graph?.nodes?.length > 0) {
@@ -675,7 +675,7 @@ const Flowchart = () => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
-  // Sync state if elements change (skip resetting dragged positions on remote edits)
+
   useEffect(() => {
     if (skipLayoutResetRef.current) {
       skipLayoutResetRef.current = false;
@@ -685,7 +685,7 @@ const Flowchart = () => {
     setEdges(initialEdges);
   }, [initialNodes, initialEdges, setNodes, setEdges]);
 
-  // Apply remote collaboration mutations with immutable React Flow updates & queueMicrotask guard
+
   const releaseRemoteGuard = useCallback(() => {
     queueMicrotask(() => {
       isRemoteUpdateRef.current = false;
@@ -965,7 +965,7 @@ const Flowchart = () => {
     [canEdit, collab]
   );
 
-  // Handle direction change & sync full canvas layout to room
+
   const handleDirectionChange = useCallback((nextDirection) => {
     if (nextDirection !== 'vertical' && nextDirection !== 'horizontal') return;
     setDirection(nextDirection);
@@ -982,7 +982,7 @@ const Flowchart = () => {
     }
   }, [activeWorkflowId, canEdit, collab, flowchartData, isLight, repoAnalysis]);
 
-  // Handle node click to launch editable (or read-only for viewers) node modal
+
   const onNodeClick = useCallback((event, node) => {
     if (node.id === 'root' || node.type === 'workflowNode' || node.type === 'phaseNode' || node.data?.isPhase) {
       return;
@@ -1153,7 +1153,7 @@ const Flowchart = () => {
         ? `${selectedNode.phaseId}-${selectedNode.taskId}`
         : null);
 
-    // Update React Flow canvas immediately (preserving dragged positions) and broadcast to room
+
     const updatedNodesSnapshot = canvasNodeId
       ? nodes.map((n) =>
           n.id === canvasNodeId
@@ -1230,7 +1230,7 @@ const Flowchart = () => {
         setSelectedNode(null);
         setSelectedNodeId(null);
       } catch (err) {
-        // Roll back canvas snapshot while keeping modal open with user's edits intact
+
         setFlowchartData(previousData);
         setSelectedNode(previousNode);
         const message = err.response?.data?.message || err.message || 'Failed to save changes.';
@@ -1250,7 +1250,7 @@ const Flowchart = () => {
     toast.success('Node updated locally.');
   };
 
-  // Add custom node
+
   const handleAddNode = (e) => {
     e.preventDefault();
     if (isViewer) return;
@@ -1444,7 +1444,7 @@ const Flowchart = () => {
     toast.success("Text flow (.txt) downloaded!");
   };
 
-  // Download logic as JSON
+
   const handleDownload = () => {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(flowchartData, null, 2));
     const downloadAnchor = document.createElement('a');
@@ -1456,7 +1456,7 @@ const Flowchart = () => {
     toast.success("Workflow config JSON exported!");
   };
 
-  // Save flowchart logic (persists to NeonDB when connected to a saved room)
+
   const handleSave = async () => {
     if (isViewer) return;
     if (activeWorkflowId && isSignedIn && canEdit) {
@@ -1545,7 +1545,7 @@ const Flowchart = () => {
     }
   };
 
-  // Copy Terminal Script
+
   const handleCopyScript = () => {
     if (!flowchartData.bashCommand) return;
     navigator.clipboard.writeText(flowchartData.bashCommand);
@@ -1554,7 +1554,7 @@ const Flowchart = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Export GitHub-ready Markdown technical specification
+
   const handleExportMarkdown = () => {
     try {
       const filename = downloadWorkflowMarkdown(flowchartData, {
@@ -1568,7 +1568,7 @@ const Flowchart = () => {
     }
   };
 
-  // High-DPI PNG snapshot export
+
   const handleDownloadImage = async () => {
     const target = flowWrapperRef.current?.querySelector('.react-flow');
     if (!target) {
@@ -1665,9 +1665,9 @@ const Flowchart = () => {
   return (
     <div className="cf-shell w-full h-[calc(100vh-56px)] flex flex-col font-outfit relative overflow-hidden">
 
-      {/* Single-Row Precision Sub-Header Toolbar */}
+
       <div className="cf-toolbar h-14 px-4 border-b flex items-center justify-between gap-2.5 z-30 shrink-0 relative">
-        {/* Left: Back + Title + Version + Truncated Subtitle */}
+
         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           <button
             type="button"
@@ -1698,7 +1698,7 @@ const Flowchart = () => {
           </div>
         </div>
 
-        {/* Center: Flat Segmented Control */}
+
         <div className="cf-segmented p-1 rounded-xl flex items-center gap-0.5 shrink-0 max-w-full overflow-x-auto">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
@@ -1718,7 +1718,7 @@ const Flowchart = () => {
           })}
         </div>
 
-        {/* Right: Presence + Saved + Share + Export + Save + Panel */}
+
         <div className="flex items-center gap-1.5 shrink-0">
           {activeWorkflowId && collab.participants.length > 0 && (
             <div
@@ -1789,7 +1789,7 @@ const Flowchart = () => {
             </button>
           )}
 
-          {/* Consolidated Export Dropdown */}
+
           <div className="relative" ref={exportMenuRef}>
             <button
               type="button"
@@ -1923,7 +1923,7 @@ const Flowchart = () => {
         </div>
       </div>
 
-      {/* Slim View-Only Collaboration Banner */}
+
       {isViewer && (
         <div className="cf-divider-border flex h-8 shrink-0 items-center justify-center gap-2 border-b bg-zinc-900/95 px-4 text-[11.5px] font-medium text-zinc-200 dark:bg-zinc-900">
           <Eye className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
@@ -1931,7 +1931,7 @@ const Flowchart = () => {
         </div>
       )}
 
-      {/* Subtle Semantic Cache / Fresh Build Status Pill */}
+
       {!routeWorkflowId && cacheMeta && (
         <div className="cf-divider-border flex h-8 shrink-0 items-center justify-between gap-3 border-b px-4 text-[11px]">
           {cacheMeta.cacheHit ? (
@@ -1968,10 +1968,10 @@ const Flowchart = () => {
         </div>
       )}
 
-      {/* Main Workspace Frame */}
+
       <div className="flex-1 min-h-0 relative flex overflow-hidden">
 
-        {/* ================= FLOWCHART VIEW ================= */}
+
         {activeTab === 'flowchart' && (
           <div ref={flowWrapperRef} className="cf-canvas-bg flex-1 min-w-0 h-full relative overflow-hidden">
             <ReactFlow
@@ -2024,7 +2024,7 @@ const Flowchart = () => {
           </div>
         )}
 
-        {/* ================= TEXT FLOW (ARROWS) VIEW ================= */}
+
         {activeTab === 'textflow' && (
           <div className="flex-1 min-w-0 overflow-y-auto p-6 sm:p-8">
             <div className="max-w-5xl mx-auto space-y-6">
@@ -2102,12 +2102,12 @@ const Flowchart = () => {
           </div>
         )}
 
-        {/* ================= REPO INSIGHTS VIEW ================= */}
+
         {activeTab === 'insights' && repoAnalysis && (
           <RepoInsightsPanel repoAnalysis={repoAnalysis} />
         )}
 
-        {/* ================= TECH STACK VIEW ================= */}
+
         {activeTab === 'techstack' && flowchartData?.techStackDetails && (
           <div className="flex-1 min-w-0 overflow-y-auto p-6 sm:p-8">
             <div className="max-w-5xl mx-auto space-y-6">
@@ -2161,7 +2161,7 @@ const Flowchart = () => {
           </div>
         )}
 
-        {/* ================= SETUP SCRIPTS VIEW ================= */}
+
         {activeTab === 'scripts' && flowchartData?.bashCommand && (
           <div className="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden">
             <div className="w-full max-w-4xl mx-auto px-6 sm:px-8 py-8 min-w-0 text-left space-y-5">
@@ -2202,7 +2202,7 @@ const Flowchart = () => {
           </div>
         )}
 
-        {/* ================= COLLAPSIBLE RIGHT INSPECTOR PANEL ================= */}
+
         {isInspectorOpen && (
           <aside className="cf-inspector w-[300px] shrink-0 border-l h-full flex flex-col justify-between overflow-y-auto z-10">
             <div className="p-4 space-y-4">
@@ -2335,14 +2335,14 @@ const Flowchart = () => {
 
       </div>
 
-      {/* ================= EDITABLE NODE DRAWER / MODAL ================= */}
+
       {isDetailViewOpen && selectedNode && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
           <form
             onSubmit={handleSaveNodeChanges}
             className="cf-modal w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl shadow-2xl relative overflow-hidden"
           >
-            {/* Close Button */}
+
             <button
               type="button"
               onClick={handleCloseNodeModal}
@@ -2354,7 +2354,7 @@ const Flowchart = () => {
             </button>
 
             <div className="p-6 space-y-5 overflow-y-auto flex-1">
-              {/* Header */}
+
               <div className="flex items-start gap-3 pr-8">
                 <div
                   className="p-2.5 rounded-xl border shrink-0 cf-divider-border"
@@ -2385,7 +2385,7 @@ const Flowchart = () => {
                 </div>
               )}
 
-              {/* Title Input */}
+
               <div className="space-y-1.5">
                 <label htmlFor="edit-node-title" className="cf-muted text-[11px] uppercase font-semibold tracking-wide block">
                   Title
@@ -2401,7 +2401,7 @@ const Flowchart = () => {
                 />
               </div>
 
-              {/* Summary Textarea */}
+
               <div className="space-y-1.5">
                 <label htmlFor="edit-node-summary" className="cf-muted text-[11px] uppercase font-semibold tracking-wide block">
                   Summary
@@ -2417,7 +2417,7 @@ const Flowchart = () => {
                 />
               </div>
 
-              {/* Editable Details List */}
+
               <div className="space-y-2">
                 <span className="cf-muted text-[11px] uppercase font-semibold tracking-wide block">
                   Details List ({editDetails.length})
@@ -2480,7 +2480,7 @@ const Flowchart = () => {
                 )}
               </div>
 
-              {/* Read-only Metadata Tags */}
+
               <div className="cf-divider-border grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
                 {selectedNode.tools && selectedNode.tools.length > 0 && (
                   <div className="space-y-1.5">
@@ -2549,7 +2549,7 @@ const Flowchart = () => {
               </div>
             </div>
 
-            {/* Footer Actions */}
+
             <div className="cf-divider-border flex items-center justify-between gap-3 border-t px-6 py-3.5 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 {!isViewer && selectedNodeId && (

@@ -63,7 +63,7 @@ const MultiplayerShowcase = () => {
       className="relative w-full border-b border-zinc-200/80 bg-white px-5 py-20 dark:border-zinc-800/80 dark:bg-[#09090B] sm:px-8 lg:px-12 lg:py-24"
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-[0.98fr_1.02fr] lg:gap-14">
-        {/* Left Column: Live Canvas Preview Card */}
+
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.98 }}
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -72,7 +72,7 @@ const MultiplayerShowcase = () => {
           className="relative order-2 mx-auto w-full max-w-xl lg:order-1 lg:mr-auto"
         >
           <div className="cf-card overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] dark:border-zinc-800 dark:bg-zinc-900/80 dark:shadow-[0_24px_70px_rgba(0,0,0,0.42)]">
-            {/* Top mini-bar */}
+
             <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 px-4 py-3 dark:border-zinc-800 sm:px-5">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">
@@ -89,7 +89,7 @@ const MultiplayerShowcase = () => {
               </span>
             </div>
 
-            {/* Connected Nodes Canvas Preview */}
+
             <div className="cf-canvas-bg relative min-h-[296px] p-5 sm:p-6">
               <div
                 className="pointer-events-none absolute inset-0 opacity-50"
@@ -147,7 +147,7 @@ const MultiplayerShowcase = () => {
           </div>
         </motion.div>
 
-        {/* Right Column: Narrative & CTA */}
+
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}

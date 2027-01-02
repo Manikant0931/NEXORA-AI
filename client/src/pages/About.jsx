@@ -3,18 +3,18 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { 
+import {
   Wand2,
   Image as ImageIcon,
-  UserPlus, 
-  PenTool, 
-  UploadCloud, 
-  FileText, 
-  Send, 
-  Compass, 
-  Heart, 
-  Filter, 
-  LayoutDashboard, 
+  UserPlus,
+  PenTool,
+  UploadCloud,
+  FileText,
+  Send,
+  Compass,
+  Heart,
+  Filter,
+  LayoutDashboard,
   Workflow,
   Cpu,
   Layers,
@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import myImg from '../assets/manikant-mishra.png';
 
-// Workflow steps configuration
+
 const workflowSteps = [
   {
     id: 1,
@@ -91,7 +91,7 @@ const workflowSteps = [
     icon: Heart,
     color: 'from-red-500 to-rose-500'
   },
-  
+
   {
     id: 9,
     title: 'Categorize & Filter',
@@ -102,7 +102,7 @@ const workflowSteps = [
   }
 ];
 
-// Feature list configuration
+
 const features = [
   {
     title: 'AI Workflow Planning',
@@ -142,7 +142,7 @@ const features = [
   }
 ];
 
-// Tech stack configurations
+
 const techStack = [
   { name: 'React', desc: 'Front-end library', icon: Code2 },
   { name: 'Node.js', desc: 'JavaScript runtime', icon: Server },
@@ -158,13 +158,13 @@ const About = () => {
   return (
     <div className="about-page min-h-screen bg-[#050508] text-white relative overflow-hidden pt-28 pb-16 px-4 sm:px-6 lg:px-8">
       <Navbar />
-      
-      {/* 🔮 Background Futuristic Glowing Blobs */}
+
+
       <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none -z-10 animate-blob"></div>
       <div className="absolute top-1/3 right-1/4 w-[600px] h-[600px] bg-pink-500/10 rounded-full blur-[140px] pointer-events-none -z-10 animate-blob animation-delay-2000"></div>
       <div className="absolute bottom-1/4 left-10 w-[400px] h-[400px] bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none -z-10 animate-blob animation-delay-4000"></div>
 
-      {/* ================= SECTION 1: HERO / INTRO ================= */}
+
       <section className="relative z-10 max-w-5xl mx-auto text-center pt-8 pb-20">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -172,7 +172,7 @@ const About = () => {
           transition={{ duration: 0.8, ease: 'easeOut' }}
           className="relative inline-block"
         >
-          {/* Neon Glow under title */}
+
           <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 blur-xl opacity-20 -z-10"></div>
           <span className="px-4 py-1.5 rounded-full border border-purple-500/30 bg-purple-950/20 text-purple-300 text-xs font-semibold uppercase tracking-widest mb-6 inline-block">
             Revolutionizing Content Creation
@@ -200,7 +200,7 @@ const About = () => {
           Nexora AI connects planning, drafting, image editing, and publishing in a single responsive dashboard with category organization and a developer community.
         </motion.p>
 
-        {/* Floating elements */}
+
         <div className="absolute left-1/10 top-1/4 hidden lg:block">
           <motion.div
             animate={{ y: [0, -15, 0], rotate: [0, 5, 0] }}
@@ -221,7 +221,7 @@ const About = () => {
         </div>
       </section>
 
-      {/* ================= SECTION 2: HOW NEXORA AI WORKS ================= */}
+
       <section className="relative z-10 py-16 max-w-6xl mx-auto">
         <div className="text-center mb-20">
           <motion.h2
@@ -241,9 +241,9 @@ const About = () => {
           </p>
         </div>
 
-        {/* Central Vertical Flow Timeline */}
+
         <div className="relative">
-          {/* Center Line for desktop, Left Line for mobile */}
+
           <div className="absolute left-6 sm:left-1/2 top-4 bottom-4 w-1 -translate-x-1/2 bg-gradient-to-b from-purple-600 via-pink-500 to-indigo-600 rounded-full opacity-30 shadow-[0_0_15px_rgba(168,85,247,0.3)]"></div>
 
           <div className="space-y-12">
@@ -262,26 +262,26 @@ const About = () => {
                     isEven ? 'sm:flex-row-reverse' : ''
                   }`}
                 >
-                  {/* Timeline Dot with Glow */}
+
                   <div className="absolute left-6 sm:left-1/2 -translate-x-1/2 top-6 w-8 h-8 rounded-full bg-[#050508] border-2 border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.6)] flex items-center justify-center z-20">
                     <div className="w-2.5 h-2.5 rounded-full bg-pink-500 animate-pulse"></div>
                   </div>
 
-                  {/* Flow Arrow Decorator (desktop only) */}
-                  <div 
+
+                  <div
                     className={`hidden sm:block absolute top-9 w-6 h-[2px] bg-gradient-to-r opacity-40 ${
-                      isEven 
-                        ? 'right-1/2 translate-x-[-16px] from-purple-500 to-transparent' 
+                      isEven
+                        ? 'right-1/2 translate-x-[-16px] from-purple-500 to-transparent'
                         : 'left-1/2 translate-x-[16px] from-transparent to-purple-500'
                     }`}
                   ></div>
 
-                  {/* Step Card */}
+
                   <div className="w-full sm:w-[45%] pl-14 sm:pl-0">
                     <div className="relative group p-6 sm:p-8 rounded-2xl bg-neutral-900/30 border border-white/5 backdrop-blur-xl transition-all duration-300 hover:border-purple-500/40 hover:shadow-[0_0_30px_rgba(168,85,247,0.15)] overflow-hidden h-full flex flex-col justify-between">
-                      {/* Gradient Backing Mesh */}
+
                       <div className={`absolute inset-0 bg-gradient-to-br ${step.color} opacity-0 group-hover:opacity-[0.03] transition-opacity duration-300`}></div>
-                      
+
                       <div>
                         <div className="flex items-center justify-between mb-4">
                           <div className={`p-3 rounded-xl bg-gradient-to-br ${step.color} bg-opacity-20 text-white shadow-lg`}>
@@ -305,7 +305,7 @@ const About = () => {
                     </div>
                   </div>
 
-                  {/* Desktop spacer */}
+
                   <div className="hidden sm:block w-[45%]"></div>
                 </motion.div>
               );
@@ -314,7 +314,7 @@ const About = () => {
         </div>
       </section>
 
-      {/* ================= SECTION 3: FEATURES BOXES ================= */}
+
       <section className="relative z-10 py-16 max-w-6xl mx-auto">
         <div className="text-center mb-16">
           <motion.h2
@@ -350,8 +350,8 @@ const About = () => {
                   '--glow-color': feature.glowColor
                 }}
               >
-                {/* Background Hover Glow Halo */}
-                <div 
+
+                <div
                   className="absolute -right-20 -bottom-20 w-44 h-44 rounded-full bg-gradient-to-br from-purple-600 to-pink-500 opacity-0 group-hover:opacity-10 blur-2xl transition-all duration-500"
                 ></div>
 
@@ -368,7 +368,7 @@ const About = () => {
                   </p>
                 </div>
 
-                {/* Subtle bottom accent line */}
+
                 <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-purple-500 to-pink-500 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></div>
               </motion.div>
             );
@@ -376,7 +376,7 @@ const About = () => {
         </div>
       </section>
 
-      {/* ================= SECTION 4: MEET THE CREATOR ================= */}
+
       <section className="relative z-10 py-16 max-w-5xl mx-auto">
         <div className="text-center mb-12">
           <motion.h2
@@ -400,26 +400,26 @@ const About = () => {
           transition={{ duration: 0.8 }}
           className="relative p-1 rounded-3xl bg-gradient-to-br from-purple-500/30 via-pink-500/10 to-indigo-500/30 backdrop-blur-xl shadow-2xl"
         >
-          {/* Innermost Dark Container */}
+
           <div className="bg-[#09090e]/95 rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-center gap-8 md:gap-12 relative overflow-hidden">
-            {/* Ambient inner glow */}
+
             <div className="absolute -top-24 -left-24 w-48 h-48 bg-purple-500/10 rounded-full blur-2xl"></div>
 
-            {/* Profile Avatar Frame */}
+
             <div className="relative shrink-0">
-              {/* Spinning / Glowing Gradient Ring */}
+
               <div className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 blur-sm opacity-70 animate-pulse"></div>
-              
+
               <div className="relative w-40 h-40 sm:w-48 sm:h-48 rounded-full overflow-hidden border-2 border-white/20 shadow-xl bg-neutral-900 flex items-center justify-center">
-                <img 
-                  src={myImg} 
-                  alt="Manikant Mishra" 
+                <img
+                  src={myImg}
+                  alt="Manikant Mishra"
                   className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                 />
               </div>
             </div>
 
-            {/* Profile Content */}
+
             <div className="flex-1 text-center md:text-left space-y-6">
               <div>
                 <h3 className="about-creator-name text-3xl font-black font-outfit bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-slate-300 mb-1">
@@ -434,14 +434,14 @@ const About = () => {
                 Passionate full-stack developer focused on building futuristic AI-powered web experiences with clean UI/UX and smart automation.
               </p>
 
-              {/* Styled Quote */}
+
               <div className="relative pl-6 py-1.5 border-l-2 border-pink-500 text-left bg-white/[0.02] rounded-r-lg pr-4">
                 <p className="text-sm text-slate-300 italic font-light">
                   "Nexora AI was built to help creators generate and share content faster with the power of AI."
                 </p>
               </div>
 
-              {/* Platform Links */}
+
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Explore Nexora AI</p>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
                 <Link
@@ -471,7 +471,7 @@ const About = () => {
         </motion.div>
       </section>
 
-      {/* ================= SECTION 5: TECH STACK ================= */}
+
       <section className="relative z-10 py-16 max-w-5xl mx-auto">
         <div className="text-center mb-16">
           <motion.h2
@@ -491,7 +491,7 @@ const About = () => {
           </p>
         </div>
 
-        {/* Tech Stack Grid */}
+
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
           {techStack.map((tech, idx) => (
             <motion.div

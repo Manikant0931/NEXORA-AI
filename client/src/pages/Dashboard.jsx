@@ -227,7 +227,7 @@ const Dashboard = () => {
 
   return (
     <div className="w-full space-y-7">
-      {/* Greeting Header */}
+
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -257,7 +257,7 @@ const Dashboard = () => {
         </p>
       </motion.div>
 
-      {/* Quick-Launch Feature #1 Strip */}
+
       <section
         aria-label="Quick launch"
         className="cf-card rounded-2xl p-4 sm:p-5"
@@ -317,7 +317,7 @@ const Dashboard = () => {
         </div>
       </section>
 
-      {/* 3 Real Account KPI Cards */}
+
       <motion.div
         variants={containerVariants}
         initial="hidden"
@@ -349,7 +349,7 @@ const Dashboard = () => {
         />
       </motion.div>
 
-      {/* Recent Activity Feed */}
+
       <motion.section
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -490,7 +490,7 @@ const Dashboard = () => {
         </div>
       </motion.section>
 
-      {/* Lightweight Join Room Modal */}
+
       {isJoinModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"

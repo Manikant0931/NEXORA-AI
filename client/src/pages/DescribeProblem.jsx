@@ -2,16 +2,16 @@
 import Button from '../components/ui/Button';
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, 
-  CheckSquare, 
-  Square, 
-  Workflow, 
-  Cpu, 
-  Terminal, 
-  Database, 
-  Network, 
-  FolderOpen, 
+import {
+  ArrowLeft,
+  CheckSquare,
+  Square,
+  Workflow,
+  Cpu,
+  Terminal,
+  Database,
+  Network,
+  FolderOpen,
   CloudLightning,
   Loader2,
   Lightbulb,
@@ -61,7 +61,7 @@ const DescribeProblem = () => {
     folderStructure: true,
     deploymentPlan: true
   });
-  const [outputMode, setOutputMode] = useState('both'); // 'both' | 'text' | 'visual'
+  const [outputMode, setOutputMode] = useState('both');
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [activeJob, setActiveJob] = useState(null);
@@ -250,9 +250,7 @@ const DescribeProblem = () => {
               toast.error(event.failedReason || 'Background generation failed.');
               return;
             }
-          } catch {
-            // Ignore malformed SSE fragment
-          }
+          } catch { void 0; }
         }
       }
       startPolling();
@@ -275,7 +273,7 @@ const DescribeProblem = () => {
     } catch {
       sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   useEffect(() => {
@@ -342,15 +340,15 @@ const DescribeProblem = () => {
         }
         lastError = err;
         const isNetworkError = !err.response || err.message?.includes("Network Error") || err.code === "ERR_NETWORK" || err.code === "ECONNABORTED";
-        
+
         if (isNetworkError) {
           retries--;
           console.warn(`⚠️ Network connection failed. Retrying... (${(modeToUse === 'text' ? 2 : 3) - retries}/${modeToUse === 'text' ? 2 : 3})`);
           if (retries > 0) {
-            await new Promise(resolve => setTimeout(resolve, 1500)); // wait 1.5s
+            await new Promise(resolve => setTimeout(resolve, 1500));
           }
         } else {
-          // Break immediately on non-network errors (like 400 Bad Request or 500 Server Error)
+
           break;
         }
       }
@@ -389,7 +387,7 @@ const DescribeProblem = () => {
       logApiFailure("Workflow generation request failed:", err);
 
       const isNetworkError = !err.response || err.message?.includes("Network Error") || err.code === "ERR_NETWORK" || err.code === "ECONNABORTED";
-      
+
       if (isNetworkError) {
         toast.error("Backend server not connected");
       } else {
@@ -407,7 +405,7 @@ const DescribeProblem = () => {
       autoForceRefreshDoneRef.current = true;
       runWorkflowGeneration(outputMode, { forceRefresh: true });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [location.state]);
 
   const handleGenerate = (e) => {
@@ -425,12 +423,12 @@ const DescribeProblem = () => {
 
   return (
     <div className="min-h-screen bg-[#020204] text-white relative py-12 px-4 sm:px-6 lg:px-8 font-outfit">
-      
-      {/* Background glow effects */}
+
+
       <div className="absolute top-0 left-1/4 w-[400px] h-[400px] bg-purple-600/5 rounded-full blur-[100px] pointer-events-none -z-10 animate-pulse"></div>
       <div className="absolute bottom-10 right-1/4 w-[400px] h-[400px] bg-cyan-500/5 rounded-full blur-[100px] pointer-events-none -z-10 animate-pulse"></div>
 
-      {/* Header / Back Button */}
+
       <div className="max-w-6xl mx-auto mb-10 flex items-center justify-between">
         <Button
           onClick={() => navigate('/ai/codeflow')}
@@ -449,11 +447,11 @@ const DescribeProblem = () => {
 
       {!loading ? (
         <form onSubmit={handleGenerate} className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
-          
-          {/* LEFT: Describe Prompt Textarea */}
+
+
           <div className="lg:col-span-7 space-y-6">
             <div className="p-6 sm:p-8 rounded-3xl bg-neutral-950/50 border border-white/5 backdrop-blur-xl shadow-xl flex flex-col gap-6">
-              
+
               <div className="flex items-start gap-4">
                 <div className="p-3 rounded-xl bg-purple-950/40 border border-purple-500/30 text-purple-400">
                   <Lightbulb className="w-6 h-6" />
@@ -483,10 +481,10 @@ const DescribeProblem = () => {
             </div>
           </div>
 
-          {/* RIGHT: Checklist Cards */}
+
           <div className="lg:col-span-5 space-y-6 flex flex-col justify-between">
             <div className="p-6 sm:p-8 rounded-3xl bg-neutral-950/50 border border-white/5 backdrop-blur-xl shadow-xl space-y-6 flex-1 flex flex-col justify-between">
-              
+
               <div className="space-y-4">
                 <div>
                   <h2 className="text-lg font-bold text-white tracking-wide">Generate Deliverables</h2>
@@ -495,7 +493,7 @@ const DescribeProblem = () => {
                   </p>
                 </div>
 
-                {/* Checkbox grid */}
+
                 <div className="grid grid-cols-1 gap-3 max-h-[360px] overflow-y-auto pr-1">
                   {checkboxItems.map((item) => {
                     const ItemIcon = item.icon;
@@ -506,15 +504,15 @@ const DescribeProblem = () => {
                         key={item.id}
                         onClick={() => toggleConfig(item.id)}
                         className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all duration-200 select-none ${
-                          isSelected 
-                            ? 'bg-purple-950/20 border-purple-500/30 hover:border-purple-500/50' 
+                          isSelected
+                            ? 'bg-purple-950/20 border-purple-500/30 hover:border-purple-500/50'
                             : 'bg-black/35 border-white/5 hover:border-white/10 hover:bg-neutral-900/20'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <div className={`p-2 rounded-lg border ${
-                            isSelected 
-                              ? 'bg-purple-900/30 border-purple-500/30 text-purple-400' 
+                            isSelected
+                              ? 'bg-purple-900/30 border-purple-500/30 text-purple-400'
                               : 'bg-neutral-900 border-white/5 text-slate-500'
                           }`}>
                             <ItemIcon className="w-4 h-4" />
@@ -538,7 +536,7 @@ const DescribeProblem = () => {
                 </div>
               </div>
 
-              {/* Output Mode Selector */}
+
               <div className="mt-5 space-y-2 border-t border-white/5 pt-4">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Output Format</span>
                 <div className="grid grid-cols-3 gap-2">
@@ -575,13 +573,13 @@ const DescribeProblem = () => {
                 )}
               </div>
 
-              {/* BOTTOM: Submit Button */}
+
               <Button
                 type="submit"
                 disabled={!prompt.trim() || loading}
                 className={`w-full mt-4 py-4 bg-gradient-to-r from-purple-600 via-pink-500 to-purple-600 text-white font-bold rounded-2xl shadow-lg shadow-purple-500/25 transition-all duration-300 flex items-center justify-center gap-2 border border-white/10 ${
-                  (!prompt.trim() || loading) 
-                    ? 'opacity-40 cursor-not-allowed' 
+                  (!prompt.trim() || loading)
+                    ? 'opacity-40 cursor-not-allowed'
                     : 'hover:shadow-purple-500/40 hover:scale-[1.01] active:scale-[0.99] cursor-pointer'
                 }`}
               >
@@ -618,14 +616,14 @@ const DescribeProblem = () => {
           />
         </div>
       ) : (
-        /* Futuristic Loading Overlay Screen */
+
         <div className="max-w-md mx-auto py-12 relative z-10">
           <div className="bg-neutral-950/90 border border-purple-500/30 rounded-3xl p-8 flex flex-col items-center justify-center shadow-[0_0_50px_rgba(168,85,247,0.2)] text-center backdrop-blur-xl">
-            
+
             <div className="relative mb-6">
-              {/* Rotating outer spinner */}
+
               <div className="w-24 h-24 rounded-full border-4 border-purple-500/10 border-t-purple-500 animate-spin"></div>
-              {/* Inner glowing pulsing dot */}
+
               <div className="w-12 h-12 rounded-full bg-purple-500/20 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
                 <Loader2 className="w-6 h-6 text-purple-400 animate-spin" />
               </div>

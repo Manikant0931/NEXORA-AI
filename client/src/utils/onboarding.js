@@ -16,7 +16,5 @@ export const markOnboardingCompleted = (userId) => {
   if (!key || typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(key, 'true');
-  } catch {
-    // Ignore storage write errors
-  }
+  } catch { void 0; }
 };

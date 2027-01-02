@@ -12,7 +12,7 @@ import {
 
 const workflowRouter = express.Router();
 
-// Protect all workflow history routes with verified Clerk auth middleware
+
 workflowRouter.use(auth);
 
 workflowRouter.get("/", listWorkflows);

@@ -25,12 +25,7 @@ export const resolveCreditsToAdd = (paymentEntity) => {
   return 10;
 };
 
-/**
- * Atomic, idempotent Razorpay credit top-up webhook handler.
- * Verifies x-razorpay-signature with HMAC-SHA256 + timingSafeEqual against the raw body,
- * then executes a single atomic PostgreSQL CTE transaction so duplicate payment_ids
- * can never add credits twice.
- */
+
 export const createRazorpayCreditWebhookHandler = ({
   prepareDb = async () => {
     await ensureDbReady();
@@ -93,9 +88,9 @@ export const createRazorpayCreditWebhookHandler = ({
   try {
     await prepareDb();
 
-    // Single atomic CTE (implicit PostgreSQL transaction):
-    // 1) Insert payment_id into processed_payments ON CONFLICT DO NOTHING
-    // 2) Only when inserted returned a row, add credits to user_credits
+
+
+
     const rows = await executeQuery(
       `WITH inserted AS (
          INSERT INTO processed_payments (payment_id, user_id, credits_added)

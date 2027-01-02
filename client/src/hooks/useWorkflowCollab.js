@@ -20,11 +20,7 @@ const normalizeRole = (role) => {
 };
 const isEditableRole = (role) => ['owner', 'editor', 'edit'].includes(String(role || '').toLowerCase());
 
-/**
- * Real-time multiplayer collaboration hook backed by Socket.io + Clerk JWT auth.
- * Keeps stable refs for Clerk getToken/callbacks (StrictMode-safe), auto-rejoins on
- * every reconnect/transport upgrade, and logs concise diagnostics.
- */
+
 export function useWorkflowCollab({
   workflowId,
   inviteToken = '',
@@ -101,7 +97,7 @@ export function useWorkflowCollab({
   const isValidRoom = Boolean(enabled && isSignedIn && UUID_REGEX.test(cleanWorkflowId));
   const roomKey = `workflow:${cleanWorkflowId}`;
 
-  // Prune stale remote cursors inactive > 10s so disconnected/idle pointers don't linger
+
   useEffect(() => {
     const interval = setInterval(() => {
       const now = Date.now();
@@ -305,7 +301,7 @@ export function useWorkflowCollab({
     socket.on('permission-denied', handlePermissionDenied);
     socket.on('collab-error', handleCollabError);
 
-    // If transport is already connected synchronously (rare), join immediately
+
     if (socket.connected) {
       handleConnect();
     }

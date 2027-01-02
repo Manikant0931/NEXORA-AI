@@ -90,11 +90,7 @@ const safeQuery = async (text, params = [], fallback = []) => {
   }
 };
 
-/**
- * GET /api/admin/overview
- * Fresh Clerk users + live NeonDB aggregates, AI success/fallback rate, 7-day breakdown,
- * and recent live activity preview.
- */
+
 export const getAdminOverview = async (_req, res) => {
   try {
     await ensureDbReady();
@@ -288,9 +284,7 @@ export const getAdminOverview = async (_req, res) => {
   }
 };
 
-/**
- * GET /api/admin/activity?module=&status=&userId=&search=&page=1&limit=25
- */
+
 export const getAdminActivity = async (req, res) => {
   try {
     await ensureDbReady();
@@ -372,9 +366,7 @@ export const getAdminActivity = async (req, res) => {
   }
 };
 
-/**
- * GET /api/admin/users?search=&sort=active&page=1&limit=20
- */
+
 export const getAdminUsers = async (req, res) => {
   try {
     await ensureDbReady();
@@ -514,10 +506,7 @@ export const getAdminUsers = async (req, res) => {
   }
 };
 
-/**
- * GET /api/admin/users/:userId/inspect
- * Full single-user audit dossier.
- */
+
 export const inspectAdminUser = async (req, res) => {
   const targetUserId = req.params?.userId?.trim();
   if (!targetUserId) {
@@ -657,10 +646,7 @@ export const inspectAdminUser = async (req, res) => {
   }
 };
 
-/**
- * PATCH /api/admin/users/:userId/credits
- * Body: { mode: 'add' | 'deduct' | 'set', amount: integer }
- */
+
 export const updateAdminUserCredits = async (req, res) => {
   const targetUserId = req.params?.userId?.trim();
   const { mode = "add", amount } = req.body || {};
@@ -730,10 +716,7 @@ export const updateAdminUserCredits = async (req, res) => {
   }
 };
 
-/**
- * PATCH /api/admin/users/:userId/plan
- * Body: { plan?: 'starter' | 'professional' | 'executive', banned?: boolean }
- */
+
 export const updateAdminUserPlan = async (req, res) => {
   const targetUserId = req.params?.userId?.trim();
   const { plan, banned } = req.body || {};
@@ -800,9 +783,7 @@ export const updateAdminUserPlan = async (req, res) => {
   }
 };
 
-/**
- * DELETE /api/admin/workflows/:id
- */
+
 export const deleteAdminWorkflow = async (req, res) => {
   const { id } = req.params || {};
   if (!isValidUuid(id)) {
@@ -835,9 +816,7 @@ export const deleteAdminWorkflow = async (req, res) => {
   }
 };
 
-/**
- * DELETE /api/admin/chats/:id
- */
+
 export const deleteAdminChat = async (req, res) => {
   const { id } = req.params || {};
   if (!isValidUuid(id)) {
@@ -870,9 +849,7 @@ export const deleteAdminChat = async (req, res) => {
   }
 };
 
-/**
- * Backward-compatible GET /api/admin/users-activity
- */
+
 export const getUsersAndActivity = async (_req, res) => {
   try {
     const clerkUsers = await fetchClerkUsers(100);

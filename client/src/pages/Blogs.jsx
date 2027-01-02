@@ -4,9 +4,9 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser, useClerk, useAuth } from '@clerk/clerk-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Search, Heart, MessageSquare, Bookmark, Share2, Clock, 
-  Calendar, ArrowRight, PenLine, Filter, ChevronDown, 
+import {
+  Search, Heart, MessageSquare, Bookmark, Share2, Clock,
+  Calendar, ArrowRight, PenLine, Filter, ChevronDown,
   Newspaper, Check, Loader2, ArrowUpRight, Edit3, Eye, Trash2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -112,7 +112,7 @@ const BlogCover = ({ blog, readingTime, isBookmarked, bookmarkBusy, onBookmark, 
         </div>
       )}
 
-      {/* Top Overlay: Reading Time + Bookmark + Delete */}
+
       <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
         <span className="blog-reading-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium backdrop-blur-sm">
           <Clock className="h-3 w-3 shrink-0" />
@@ -186,7 +186,7 @@ const Blogs = () => {
     return { headers: { Authorization: `Bearer ${token}` } };
   };
 
-  // State Management
+
   const [blogs, setBlogs] = useState([]);
   const categories = CategoriesList;
   const [tags, setTags] = useState([]);
@@ -195,16 +195,16 @@ const Blogs = () => {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedTag, setSelectedTag] = useState(null);
   const [sort, setSort] = useState('Latest');
-  
-  // Infinite Scroll State
+
+
   const [visibleBlogsCount, setVisibleBlogsCount] = useState(6);
   const [loadingMore, setLoadingMore] = useState(false);
   const [likesInProgress, setLikesInProgress] = useState({});
   const [bookmarksInProgress, setBookmarksInProgress] = useState({});
   const [deletingBlogId, setDeletingBlogId] = useState(null);
   const isAdmin = user?.publicMetadata?.role === 'admin';
-  
-  // Local state cache for likes and bookmarks to update UI instantly
+
+
   const [userLikes, setUserLikes] = useState({});
   const [userBookmarks, setUserBookmarks] = useState({});
 
@@ -220,7 +220,7 @@ const Blogs = () => {
     currentFiltersRef.current = { category: selectedCategory, tag: selectedTag, sort };
   }, [selectedCategory, selectedTag, sort]);
 
-  // Fetch blogs (sends optional auth token so server flags can_delete for owners/admins)
+
   const fetchBlogs = useCallback(async ({ category, tag, sort, search: searchTerm }) => {
     setLoading(true);
     try {
@@ -259,10 +259,10 @@ const Blogs = () => {
       sort,
       search: currentSearchRef.current
     });
-    setVisibleBlogsCount(6); // reset page count
+    setVisibleBlogsCount(6);
   }, [selectedCategory, selectedTag, sort, fetchBlogs]);
 
-  // Debounced search
+
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchBlogs({ ...currentFiltersRef.current, search });
@@ -270,7 +270,7 @@ const Blogs = () => {
     return () => clearTimeout(timer);
   }, [search, fetchBlogs]);
 
-  // Infinite Scroll Trigger
+
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -297,7 +297,7 @@ const Blogs = () => {
     };
   }, [blogs.length, visibleBlogsCount]);
 
-  // Handle Like Interaction
+
   const handleLike = async (blogId, e) => {
     e.stopPropagation();
     if (!user) {
@@ -336,7 +336,7 @@ const Blogs = () => {
     }
   };
 
-  // Handle Bookmark
+
   const handleBookmark = async (blogId, e) => {
     e.stopPropagation();
     if (!user) {
@@ -366,7 +366,7 @@ const Blogs = () => {
     }
   };
 
-  // Handle Share
+
   const handleShare = (blogId, title, e) => {
     e.stopPropagation();
     const blogUrl = `${window.location.origin}/ai/blog/${blogId}`;
@@ -374,7 +374,7 @@ const Blogs = () => {
     toast.success('Link copied to clipboard! 🔗');
   };
 
-  // Handle Delete (owner or admin only; enforced on server too)
+
   const handleDeleteBlog = async (blogId, e) => {
     e.stopPropagation();
     if (!user || deletingBlogId === blogId) return;
@@ -397,7 +397,7 @@ const Blogs = () => {
     }
   };
 
-  // Estimate reading time
+
   const calculateReadingTime = (content) => {
     if (!content) return '3 min read';
     const words = content.replace(/<[^>]*>/g, '').split(/\s+/).length;
@@ -407,32 +407,32 @@ const Blogs = () => {
 
   return (
     <div className="w-full relative text-white bg-transparent">
-      
-      {/* 🚀 Welcome Landing Section */}
-      <motion.section 
+
+
+      <motion.section
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="blogs-welcome-hero relative overflow-hidden p-6 md:p-10 rounded-3xl bg-gradient-to-br from-indigo-950/20 via-[#050508]/40 to-purple-950/20 border border-white/10 flex flex-col lg:flex-row items-center gap-8 mb-12 shadow-[0_12px_40px_rgba(0,0,0,0.15)]"
       >
-        {/* Glow Orb inside card */}
+
         <div className="absolute -top-12 -left-12 w-64 h-64 bg-purple-600/10 rounded-full blur-[60px] pointer-events-none"></div>
         <div className="absolute -bottom-12 -right-12 w-64 h-64 bg-pink-500/10 rounded-full blur-[60px] pointer-events-none"></div>
- 
-        {/* Left Side Content */}
+
+
         <div className="flex-1 space-y-5 text-center lg:text-left relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/10 text-purple-400 font-bold text-[10px] tracking-wider uppercase mb-1 shadow-[0_0_15px_rgba(168,85,247,0.15)]">
             Nexora AI Publishing
           </div>
-          
+
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-outfit font-black tracking-tight leading-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-purple-100 to-pink-300">
             Welcome to Nexora AI Blogging
           </h2>
-          
+
           <p className="text-sm md:text-base text-slate-400 max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
             Create, share, and explore powerful AI-generated blogs. Write rich tutorials manually, or let Gemini build draft layouts complete with thumbnail interpretation.
           </p>
- 
+
           <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
             <Button
               as={motion.button}
@@ -442,10 +442,10 @@ const Blogs = () => {
               onClick={() => navigate("/ai/create-blog/editor")}
               className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-pink-500 text-white font-semibold px-6 py-3 rounded-xl text-sm cursor-pointer shadow border border-white/10 group transition-all"
             >
-              Get Started 
+              Get Started
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Button>
- 
+
             <Button
               as={motion.button}
               variant="secondary"
@@ -464,12 +464,12 @@ const Blogs = () => {
           </div>
         </div>
 
-        {/* Right Side Illustration */}
+
         <div className="flex-1 w-full max-w-xs md:max-w-none flex justify-center items-center relative z-10">
           <svg className="w-full h-auto max-w-[280px] filter drop-shadow-[0_8px_20px_rgba(168,85,247,0.1)]" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="250" cy="250" r="160" stroke="#a855f7" strokeWidth="0.5" strokeDasharray="5 5" opacity="0.3" />
             <circle cx="250" cy="250" r="120" stroke="#ec4899" strokeWidth="1" strokeDasharray="10 5" opacity="0.4" />
-            
+
             <defs>
               <radialGradient id="illustrationGlow" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor="#ec4899" stopOpacity="0.6" />
@@ -479,7 +479,7 @@ const Blogs = () => {
             </defs>
             <circle cx="250" cy="250" r="100" fill="url(#illustrationGlow)" />
 
-            {/* Simulated browser card mockup */}
+
             <rect x="175" y="190" width="150" height="120" rx="16" fill="rgba(255, 255, 255, 0.03)" stroke="rgba(255, 255, 255, 0.15)" strokeWidth="1.5" backdrop-filter="blur(8px)" />
             <circle cx="195" cy="205" r="4" fill="#ef4444" />
             <circle cx="205" cy="205" r="4" fill="#eab308" />
@@ -490,7 +490,7 @@ const Blogs = () => {
             <rect x="195" y="252" width="95" height="5" rx="2" fill="#cbd5e1" opacity="0.6" />
             <rect x="195" y="264" width="50" height="5" rx="2" fill="#ec4899" opacity="0.7" />
 
-            {/* Node Dots */}
+
             <circle cx="250" cy="90" r="6" fill="#a855f7" />
             <circle cx="350" cy="180" r="4" fill="#ec4899" />
             <circle cx="150" cy="320" r="5" fill="#6366f1" />
@@ -499,10 +499,10 @@ const Blogs = () => {
         </div>
       </motion.section>
 
-      {/* 🧭 FEED HUB */}
+
       <section id="feed-hub" className="space-y-8">
-        
-        {/* Controls Header */}
+
+
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-white/5 pb-6">
           <div>
             <h3 className="text-2xl font-outfit font-black tracking-tight flex items-center gap-2">
@@ -510,10 +510,10 @@ const Blogs = () => {
             </h3>
             <p className="text-slate-400 text-xs mt-0.5">Filter category items, query topics, and read nested community discussions.</p>
           </div>
-          
-          {/* Search, Filter, Sort Row */}
+
+
           <div className="flex flex-col sm:flex-row gap-3 items-center w-full xl:w-auto">
-            {/* Live Search Bar */}
+
             <div className="relative flex-1 sm:flex-initial w-full sm:w-80 border border-white/10 rounded-xl flex items-center px-3.5 bg-black/40 shadow-inner focus-within:border-purple-500/50">
               <Search className="w-4 h-4 text-slate-500" />
               <input
@@ -524,10 +524,10 @@ const Blogs = () => {
                 className="w-full outline-none border-none py-2.5 px-2.5 text-xs bg-transparent placeholder-slate-500 text-slate-200"
               />
             </div>
-            
-            {/* Sorting Select */}
+
+
             <div className="relative w-full sm:w-auto flex-shrink-0">
-              <select 
+              <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
                 className="w-full sm:w-44 appearance-none outline-none font-semibold text-xs rounded-xl pl-4 pr-10 py-3 border border-white/10 bg-black text-white cursor-pointer focus:border-purple-500/50"
@@ -542,7 +542,7 @@ const Blogs = () => {
           </div>
         </div>
 
-        {/* Categories checklist wrapped grid */}
+
         <div className="w-full">
           <div className="flex flex-wrap gap-2 py-2">
             {categories.map((cat) => (
@@ -562,7 +562,7 @@ const Blogs = () => {
           </div>
         </div>
 
-        {/* Tags cloud */}
+
         {tags.length > 0 && (
           <div className="cf-divider-border flex flex-wrap items-center gap-2 border-y py-3 text-xs">
             <span className="cf-muted inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider mr-1">
@@ -594,9 +594,9 @@ const Blogs = () => {
           </div>
         )}
 
-        {/* FEED BLOG CARD LISTING */}
+
         {loading ? (
-          /* SKELETON LOADER GRID */
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
               <div key={i} className="glass border border-white/10 rounded-2xl overflow-hidden shadow-lg h-[460px] flex flex-col p-4 space-y-4">
@@ -616,24 +616,24 @@ const Blogs = () => {
             ))}
           </div>
         ) : blogs.length === 0 ? (
-          /* 🎨 MAPPED EMPTY STATE FIX */
-          <motion.div 
+
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="text-center py-16 flex flex-col items-center justify-center border border-dashed border-white/10 rounded-3xl p-8 max-w-xl mx-auto mt-8 bg-neutral-950/20"
           >
-            {/* Glowing Illustration SVG */}
+
             <div className="relative w-20 h-20 bg-purple-500/10 rounded-full border border-purple-500/25 flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(168,85,247,0.1)] animate-pulse">
               <Newspaper className="w-10 h-10 text-purple-400" />
               <div className="absolute inset-0 bg-pink-500/5 rounded-full blur-md"></div>
             </div>
-            
+
             <h3 className="text-xl font-bold text-white mb-2">No Blogs Found</h3>
-            
+
             <p className="text-slate-400 text-xs max-w-xs mb-8">
               We couldn't find any articles matching your category, tag or search term. Be the first to publish a post!
             </p>
-            
+
             <Button
               as={motion.button}
               variant="primary"
@@ -646,7 +646,7 @@ const Blogs = () => {
             </Button>
           </motion.div>
         ) : (
-          /* BLOGS GRID */
+
           <>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {blogs.slice(0, visibleBlogsCount).map((blog, index) => {
@@ -676,10 +676,10 @@ const Blogs = () => {
                       onOpen={() => navigate(blogDetailPath)}
                     />
 
-                    {/* Card Body */}
+
                     <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
                       <div className="flex-1">
-                        {/* Category Pill & Date */}
+
                         <div className="mb-2.5 flex items-center justify-between gap-2">
                           <span className="cf-version-badge inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider truncate">
                             {blog.category || 'General'}
@@ -690,7 +690,7 @@ const Blogs = () => {
                           </span>
                         </div>
 
-                        {/* Title */}
+
                         <h4
                           onClick={() => navigate(blogDetailPath)}
                           className="cf-title cursor-pointer font-outfit text-[17px] font-semibold leading-snug tracking-tight line-clamp-2 transition-opacity group-hover:opacity-80"
@@ -698,7 +698,7 @@ const Blogs = () => {
                           {blog.title}
                         </h4>
 
-                        {/* Excerpt (hidden when identical to title) */}
+
                         {excerpt && (
                           <p className="cf-muted mt-1.5 text-[13px] leading-relaxed line-clamp-2">
                             {excerpt}
@@ -706,7 +706,7 @@ const Blogs = () => {
                         )}
                       </div>
 
-                      {/* Spacious Collision-Free Footer */}
+
                       <div className="cf-divider-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
                         <div className="flex min-w-0 flex-1 items-center gap-2">
                           <AuthorAvatar src={blog.author_image} name={blog.author_name} />
@@ -756,7 +756,7 @@ const Blogs = () => {
               })}
             </div>
 
-            {/* Load More Trigger */}
+
             <div ref={loadMoreRef} className="w-full py-10 flex justify-center items-center">
               {loadingMore && (
                 <div className="flex items-center gap-2 text-purple-400 text-xs font-semibold">
@@ -773,7 +773,7 @@ const Blogs = () => {
           </>
         )}
       </section>
-      
+
     </div>
   );
 };

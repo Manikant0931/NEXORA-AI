@@ -86,12 +86,12 @@ const BlogTitles = () => {
 
   const [copiedKey, setCopiedKey] = useState(null);
   const [savedTitles, setSavedTitles] = useState([]);
-  const [viewMode, setViewMode] = useState('all'); // 'all' | 'saved'
+  const [viewMode, setViewMode] = useState('all');
 
   const [recentHistory, setRecentHistory] = useState([]);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  // Sync blog categories from backend (public endpoint)
+
   useEffect(() => {
     let active = true;
     const loadCategories = async () => {
@@ -115,7 +115,7 @@ const BlogTitles = () => {
     };
   }, []);
 
-  // Load recent saved blog-title generations from dashboard overview
+
   const loadRecentHistory = useCallback(async () => {
     try {
       const token = await getToken();
@@ -245,7 +245,7 @@ const BlogTitles = () => {
 
   return (
     <div className="w-full">
-      {/* Page Header */}
+
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -260,7 +260,7 @@ const BlogTitles = () => {
       </motion.div>
 
       <div className="flex flex-col items-start gap-5 lg:flex-row">
-        {/* Left Configuration Panel */}
+
         <motion.section
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
@@ -269,7 +269,7 @@ const BlogTitles = () => {
           aria-label="Title generator settings"
         >
           <form onSubmit={generateTitles} className="space-y-4">
-            {/* Keyword Input */}
+
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <label htmlFor="blog-title-keyword" className="cf-muted text-[11px] font-semibold uppercase tracking-wide">
@@ -293,7 +293,7 @@ const BlogTitles = () => {
               />
             </div>
 
-            {/* Category Dropdown */}
+
             <div>
               <label htmlFor="blog-title-category" className="cf-muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
                 Category
@@ -314,7 +314,7 @@ const BlogTitles = () => {
               </div>
             </div>
 
-            {/* Tone Selector */}
+
             <div>
               <span className="cf-muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
                 Style
@@ -340,7 +340,7 @@ const BlogTitles = () => {
               </div>
             </div>
 
-            {/* Title Count */}
+
             <div>
               <span className="cf-muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
                 Count
@@ -396,7 +396,7 @@ const BlogTitles = () => {
           </form>
         </motion.section>
 
-        {/* Right Output Panel */}
+
         <motion.section
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -404,7 +404,7 @@ const BlogTitles = () => {
           className="glass-card flex min-h-[540px] w-full flex-1 flex-col overflow-hidden"
           aria-label="Generated blog titles"
         >
-          {/* Output Header */}
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
@@ -469,7 +469,7 @@ const BlogTitles = () => {
             )}
           </div>
 
-          {/* Active Batch Meta */}
+
           {lastMeta && viewMode === 'all' && titles.length > 0 && !loading && (
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)] px-6 py-2.5 text-xs text-[var(--muted)]">
               <span>
@@ -482,7 +482,7 @@ const BlogTitles = () => {
             </div>
           )}
 
-          {/* Main Body */}
+
           <div className="flex-1 p-6">
             <AnimatePresence mode="wait">
               {loading ? (
@@ -600,7 +600,7 @@ const BlogTitles = () => {
                           </div>
                         </div>
 
-                        {/* One-click handoff to core Nexora writing tools */}
+
                         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
                           <button
                             type="button"
@@ -629,7 +629,7 @@ const BlogTitles = () => {
         </motion.section>
       </div>
 
-      {/* Saved History from Database */}
+
       {recentHistory.length > 0 && (
         <section className="glass-card mt-6 overflow-hidden">
           <button

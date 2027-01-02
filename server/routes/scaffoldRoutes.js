@@ -127,7 +127,7 @@ scaffoldRouter.post("/github", async (req, res) => {
     const userId = req.userId || req.auth?.userId;
     const { repoName, description, isPrivate = true, githubToken } = req.body || {};
 
-    // Never log or persist user tokens!
+
     const oauthToken = await resolveClerkGitHubToken(userId);
     const bodyToken = typeof githubToken === "string" ? githubToken.trim() : "";
     const activeToken = oauthToken || bodyToken;
@@ -149,7 +149,7 @@ scaffoldRouter.post("/github", async (req, res) => {
       files: scaffold.files
     });
 
-    // Non-sensitive audit log (NEVER log githubToken!)
+
     logUserActivity({
       userId,
       userEmail: req.userEmail,

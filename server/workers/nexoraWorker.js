@@ -296,9 +296,7 @@ export const stopNexoraWorker = async () => {
   if (workerInstance) {
     try {
       await workerInstance.close();
-    } catch {
-      // Ignore shutdown close errors
-    }
+    } catch { void 0; }
     workerInstance = null;
   }
   if (workerConnection) {

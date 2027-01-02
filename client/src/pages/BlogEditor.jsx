@@ -4,8 +4,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useUser, useClerk, useAuth } from '@clerk/clerk-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Wand2, Upload, Image as ImageIcon, FileText, Loader2, 
+import {
+  Wand2, Upload, Image as ImageIcon, FileText, Loader2,
   ArrowLeft, X, ChevronDown, Bold, Heading2, AlignLeft, List,
   PenTool, Brain, Check, RefreshCw
 } from 'lucide-react';
@@ -48,27 +48,27 @@ const BlogEditor = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Tab State: 'manual' or 'ai'
+
   const [activeTab, setActiveTab] = useState('manual');
 
-  // Form Field States
+
   const [editingId, setEditingId] = useState(null);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('Technology');
-  const [thumbnail, setThumbnail] = useState(''); // Base64 cover image
+  const [thumbnail, setThumbnail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [activeTool, setActiveTool] = useState('');
 
-  // AI Option Input States
+
   const [aiTopic, setAiTopic] = useState('');
-  const [aiImagePreview, setAiImagePreview] = useState(''); // Base64 context image
+  const [aiImagePreview, setAiImagePreview] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiStatusStep, setAiStatusStep] = useState(0);
 
   const textareaRef = useRef(null);
 
-  // AI Loading status steps interval
+
   useEffect(() => {
     let interval;
     if (aiGenerating) {
@@ -79,7 +79,7 @@ const BlogEditor = () => {
     return () => clearInterval(interval);
   }, [aiGenerating]);
 
-  // Load state if editing a post or pre-filling from Blog Title Generator
+
   useEffect(() => {
     if (location.state?.editBlog) {
       const blog = location.state.editBlog;
@@ -89,9 +89,9 @@ const BlogEditor = () => {
       setCategory(blog.category || 'Technology');
       setThumbnail(blog.thumbnail || '');
       toast.success('Loaded article for editing! ✏️');
-      setActiveTab('manual'); // force to manual editor for review
-      
-      // Clear navigation history state to prevent re-populating on refresh
+      setActiveTab('manual');
+
+
       window.history.replaceState({}, document.title);
     } else if (location.state?.prefillTitle) {
       setTitle(location.state.prefillTitle);
@@ -107,7 +107,7 @@ const BlogEditor = () => {
     }
   }, [location]);
 
-  // Handle Cover image file upload (Base64 conversion)
+
   const handleThumbnailChange = (e, target = 'thumbnail') => {
     const file = e.target.files[0];
     if (!file) return;
@@ -129,7 +129,7 @@ const BlogEditor = () => {
     reader.readAsDataURL(file);
   };
 
-  // Notion/Medium-style toolbar tagging helper
+
   const insertTag = (tagOpen, tagClose = '', toolName = '') => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -138,10 +138,10 @@ const BlogEditor = () => {
     const end = textarea.selectionEnd;
     const currentText = textarea.value;
     const selectedText = currentText.substring(start, end);
-    
+
     const replacement = tagOpen + (selectedText || 'text') + tagClose;
     const newContent = currentText.substring(0, start) + replacement + currentText.substring(end);
-    
+
     setContent(newContent);
     setActiveTool(toolName);
 
@@ -154,7 +154,7 @@ const BlogEditor = () => {
     }, 50);
   };
 
-  // Generate with AI handler
+
   const handleAiGenerate = async () => {
     if (!aiTopic.trim() && !aiImagePreview) {
       toast.error('Please enter a topic, title context, or upload an image first.');
@@ -176,20 +176,20 @@ const BlogEditor = () => {
 
       if (response.data.success) {
         const { title: gTitle, content: gContent, category: gCat } = response.data.blog;
-        
+
         setTitle(gTitle || '');
         setContent(gContent || '');
         if (gCat && CategoriesList.includes(gCat)) {
           setCategory(gCat);
         }
-        
-        // If they uploaded a context image, pre-fill it as the blog cover thumbnail
+
+
         if (aiImagePreview) {
           setThumbnail(aiImagePreview);
         }
 
         toast.success('AI Drafting complete! Loaded in editor.', { id: toastId });
-        setActiveTab('manual'); // switch back to manual tab so they can review and edit
+        setActiveTab('manual');
       } else {
         toast.error(response.data.message || 'AI Generation failed.', { id: toastId });
       }
@@ -201,7 +201,7 @@ const BlogEditor = () => {
     }
   };
 
-  // Submit and Publish post
+
   const handlePublish = async (e) => {
     e.preventDefault();
 
@@ -264,8 +264,8 @@ const BlogEditor = () => {
 
   return (
     <div className="w-full relative text-white bg-transparent">
-      
-      {/* Page Header */}
+
+
       <div className="mb-6 flex items-center justify-between gap-3">
         <button
           type="button"
@@ -280,28 +280,28 @@ const BlogEditor = () => {
         </span>
       </div>
 
-      {/* Editor Content Area */}
+
       <div className="max-w-4xl mx-auto space-y-6">
-        
-        {/* Futuristic Content Option Tabs */}
+
+
         <div className="flex bg-neutral-900/60 p-1.5 rounded-2xl border border-white/10 max-w-max">
           <Button
             onClick={() => setActiveTab('manual')}
             className={`px-5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'manual' 
-                ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md shadow-purple-500/25' 
+              activeTab === 'manual'
+                ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md shadow-purple-500/25'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <PenTool className="w-4 h-4" />
             Write Manually
           </Button>
-          
+
           <Button
             onClick={() => setActiveTab('ai')}
             className={`px-5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === 'ai' 
-                ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md shadow-purple-500/25' 
+              activeTab === 'ai'
+                ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md shadow-purple-500/25'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -310,17 +310,17 @@ const BlogEditor = () => {
           </Button>
         </div>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           className="glass-card p-6 md:p-8 bg-neutral-950/40 border border-white/10 rounded-3xl space-y-6 relative overflow-hidden"
         >
-          {/* Header Glow */}
+
           <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/5 rounded-full blur-[80px] pointer-events-none"></div>
 
           <AnimatePresence mode="wait">
-            
-            {/* OPTION 1: WRITE MANUALLY */}
+
+
             {activeTab === 'manual' && (
               <motion.div
                 key="manual-editor"
@@ -336,8 +336,8 @@ const BlogEditor = () => {
                 </div>
 
                 <form onSubmit={handlePublish} className="space-y-6">
-                  
-                  {/* Thumbnail Cover Image */}
+
+
                   <div>
                     <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Cover Image</label>
                     <div className="flex flex-col items-center justify-center border border-dashed border-white/15 hover:border-purple-500/40 rounded-2xl p-6 bg-black/40 text-center relative transition-all group min-h-[160px]">
@@ -354,9 +354,9 @@ const BlogEditor = () => {
                         </div>
                       ) : (
                         <>
-                          <input 
-                            type="file" 
-                            accept="image/*" 
+                          <input
+                            type="file"
+                            accept="image/*"
                             onChange={(e) => handleThumbnailChange(e, 'thumbnail')}
                             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                           />
@@ -368,9 +368,9 @@ const BlogEditor = () => {
                     </div>
                   </div>
 
-                  {/* Title and Category Row */}
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Blog Title */}
+
                     <div>
                       <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Blog Title</label>
                       <input
@@ -383,7 +383,7 @@ const BlogEditor = () => {
                       />
                     </div>
 
-                    {/* Category */}
+
                     <div>
                       <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Choose Blog Type</label>
                       <div className="relative">
@@ -401,22 +401,22 @@ const BlogEditor = () => {
                     </div>
                   </div>
 
-                  {/* Rich Text Editor Textarea */}
+
                   <div>
                     <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Blog Content</label>
-                    
+
                     <div className="flex flex-col border border-white/10 rounded-2xl overflow-hidden bg-black/25 focus-within:border-purple-500/40 transition-all">
-                      
-                      {/* Modern notions formatting helper */}
+
+
                       <div className="flex flex-wrap items-center gap-2 px-4 py-3 bg-[#0d0d12]/90 backdrop-blur-md border-b border-white/10">
                         <span className="text-[10px] text-slate-500 uppercase font-black tracking-widest mr-2">Formatting:</span>
-                        
+
                         <Button
-                          type="button" 
+                          type="button"
                           onClick={() => insertTag('<strong>', '</strong>', 'bold')}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:shadow-[0_0_12px_rgba(168,85,247,0.3)] hover:border-purple-500/40 cursor-pointer ${
-                            activeTool === 'bold' 
-                              ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]' 
+                            activeTool === 'bold'
+                              ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]'
                               : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
                           }`}
                         >
@@ -424,11 +424,11 @@ const BlogEditor = () => {
                         </Button>
 
                         <Button
-                          type="button" 
+                          type="button"
                           onClick={() => insertTag('<h2>', '</h2>', 'heading')}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:shadow-[0_0_12px_rgba(168,85,247,0.3)] hover:border-purple-500/40 cursor-pointer ${
-                            activeTool === 'heading' 
-                              ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]' 
+                            activeTool === 'heading'
+                              ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]'
                               : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
                           }`}
                         >
@@ -436,11 +436,11 @@ const BlogEditor = () => {
                         </Button>
 
                         <Button
-                          type="button" 
+                          type="button"
                           onClick={() => insertTag('<p>', '</p>', 'paragraph')}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:shadow-[0_0_12px_rgba(168,85,247,0.3)] hover:border-purple-500/40 cursor-pointer ${
-                            activeTool === 'paragraph' 
-                              ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]' 
+                            activeTool === 'paragraph'
+                              ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]'
                               : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
                           }`}
                         >
@@ -448,11 +448,11 @@ const BlogEditor = () => {
                         </Button>
 
                         <Button
-                          type="button" 
+                          type="button"
                           onClick={() => insertTag('<ul>\n  <li>', '</li>\n</ul>\n', 'list')}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all hover:shadow-[0_0_12px_rgba(168,85,247,0.3)] hover:border-purple-500/40 cursor-pointer ${
-                            activeTool === 'list' 
-                              ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]' 
+                            activeTool === 'list'
+                              ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]'
                               : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
                           }`}
                         >
@@ -494,7 +494,7 @@ const BlogEditor = () => {
               </motion.div>
             )}
 
-            {/* OPTION 2: GENERATE FROM AI */}
+
             {activeTab === 'ai' && (
               <motion.div
                 key="ai-generator"
@@ -513,7 +513,7 @@ const BlogEditor = () => {
                 </div>
 
                 <div className="space-y-4">
-                  {/* Topic Prompt Input */}
+
                   <div>
                     <label htmlFor="ai-blog-topic" className="cf-muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
                       Topic
@@ -528,7 +528,7 @@ const BlogEditor = () => {
                     />
                   </div>
 
-                  {/* Context Image Upload */}
+
                   <div>
                     <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Context Image Upload (Optional)</label>
                     <div className="flex flex-col items-center justify-center border border-dashed border-white/15 hover:border-purple-500/40 rounded-2xl p-6 bg-black/40 text-center relative transition-all group min-h-[160px]">
@@ -545,9 +545,9 @@ const BlogEditor = () => {
                         </div>
                       ) : (
                         <>
-                          <input 
-                            type="file" 
-                            accept="image/*" 
+                          <input
+                            type="file"
+                            accept="image/*"
                             onChange={(e) => handleThumbnailChange(e, 'ai')}
                             className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                           />
@@ -559,7 +559,7 @@ const BlogEditor = () => {
                     </div>
                   </div>
 
-                  {/* Generate Trigger */}
+
                   <button
                     type="button"
                     onClick={handleAiGenerate}
@@ -586,7 +586,7 @@ const BlogEditor = () => {
         </motion.div>
       </div>
 
-      {/* Full-screen Loading Overlay for manual submit */}
+
       {submitting && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center text-white">
           <div className="flex flex-col items-center gap-3">
@@ -598,7 +598,7 @@ const BlogEditor = () => {
         </div>
       )}
 
-      {/* Glowing AI Generation Status Overlay */}
+
       <AnimatePresence>
         {aiGenerating && (
           <motion.div
@@ -611,17 +611,17 @@ const BlogEditor = () => {
               <div className="w-20 h-20 rounded-full border-2 border-purple-500/20 border-t-purple-500 border-r-purple-500 animate-spin flex items-center justify-center shadow-[0_0_50px_rgba(168,85,247,0.25)]">
                 <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
               </div>
-              
+
               <h3 className="text-lg font-outfit font-black tracking-wide mt-6 bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-400 bg-clip-text text-transparent">
                 Nexora AI Co-Writer
               </h3>
-              
+
               <p className="text-slate-300 text-xs mt-3 font-semibold min-h-[40px] flex items-center justify-center leading-relaxed">
                 {AI_STATUS_MESSAGES[aiStatusStep]}
               </p>
 
               <div className="w-32 h-0.5 bg-white/5 rounded-full overflow-hidden mt-6 relative">
-                <motion.div 
+                <motion.div
                   initial={{ left: '-100%' }}
                   animate={{ left: '100%' }}
                   transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}

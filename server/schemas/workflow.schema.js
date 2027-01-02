@@ -51,11 +51,7 @@ export const workflowTechStackDetailSchema = z.object({
   rating: z.number().int().min(1).max(5).default(5)
 });
 
-/**
- * Strict Zod schema adapted to match the existing React Flow frontend contract
- * consumed by DescribeProblem.jsx, Flowchart.jsx, buildFlowElements.js, and
- * formatTextFlow.js ({ root, techStack, techStackDetails, bashCommand }).
- */
+
 export const workflowSchema = z
   .object({
     root: z.object({
@@ -98,10 +94,7 @@ export const workflowSchema = z
     });
   });
 
-/**
- * Safely strips markdown code fences (```json ... ```) and any surrounding
- * prose before JSON.parse(). Does not attempt to repair malformed JSON syntax.
- */
+
 export const extractJsonFromAiResponse = (rawText) => {
   if (typeof rawText !== "string") return "";
 
@@ -113,7 +106,7 @@ export const extractJsonFromAiResponse = (rawText) => {
     return fencedMatch[1].trim();
   }
 
-  // Handle unclosed markdown code fence so JSON.parse reports a clean error
+
   if (/^```(?:json)?/i.test(trimmed)) {
     return trimmed
       .replace(/^```(?:json)?\s*/i, "")
@@ -134,10 +127,7 @@ export const extractJsonFromAiResponse = (rawText) => {
   return trimmed;
 };
 
-/**
- * Extracts JSON, parses it, and validates it strictly against workflowSchema.
- * Returns normalized data on success or flattened Zod error details on failure.
- */
+
 export const validateWorkflowResponse = (rawContent) => {
   const extracted = extractJsonFromAiResponse(rawContent);
   if (!extracted) {

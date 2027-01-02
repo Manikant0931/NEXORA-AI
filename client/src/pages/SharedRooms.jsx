@@ -35,7 +35,7 @@ const SharedRooms = () => {
   const outletContext = useOutletContext() || {};
   const { refreshSharedLiveCount } = outletContext;
 
-  const [tab, setTab] = useState('owned'); // 'owned' | 'joined'
+  const [tab, setTab] = useState('owned');
   const [sharedByMe, setSharedByMe] = useState([]);
   const [joinedRooms, setJoinedRooms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -112,7 +112,7 @@ const SharedRooms = () => {
 
   return (
     <div className="w-full space-y-6">
-      {/* Header Row with Inline Join-by-Link */}
+
       <header className="cf-divider-border flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <h1 className="cf-title text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -156,7 +156,7 @@ const SharedRooms = () => {
         </form>
       </header>
 
-      {/* Segmented Filter Tabs */}
+
       <div className="flex items-center justify-between gap-3">
         <div className="cf-segmented inline-flex items-center gap-1 rounded-xl p-1" role="tablist" aria-label="Shared rooms filter">
           <button
@@ -204,7 +204,7 @@ const SharedRooms = () => {
         </div>
       </div>
 
-      {/* Room List Card */}
+
       <section className="cf-card rounded-2xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-14 text-xs cf-muted">
@@ -293,7 +293,7 @@ const SharedRooms = () => {
                     </div>
                   </div>
 
-                  {/* Uniform h-8 zero-wrap actions */}
+
                   <div className="flex flex-wrap items-center gap-2 shrink-0 lg:flex-nowrap">
                     <button
                       type="button"

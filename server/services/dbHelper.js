@@ -15,7 +15,7 @@ const DB_FILE_PATH = path.join(__dirname, '..', 'data', 'blogs_db.json');
 let usePostgres = false;
 const isProduction = process.env.NODE_ENV === 'production';
 
-// Fallback JSON-based database in-memory cache
+
 let jsonDb = {
   categories: [
     { id: 1, name: 'Technology' },
@@ -46,7 +46,7 @@ let jsonDb = {
 };
 let lastSavedJsonDb = null;
 
-// Initialize JSON database
+
 const loadJsonDb = () => {
   try {
     const dir = path.dirname(DB_FILE_PATH);
@@ -84,7 +84,7 @@ const saveJsonDb = () => {
   }
 };
 
-// Initialize Database (attempt PG with quick retry, fallback to JSON in dev only)
+
 export const initDb = async () => {
   try {
     console.log('🔌 Connecting to Neon PostgreSQL...');
@@ -112,7 +112,7 @@ export const initDb = async () => {
     }
     console.log('✅ Connected to Neon PostgreSQL successfully!');
 
-    // Create tables
+
     await sql`
       CREATE TABLE IF NOT EXISTS creations (
         id SERIAL PRIMARY KEY,
@@ -248,11 +248,11 @@ export const initDb = async () => {
     await initCreditsTables();
     await initAdminTables();
 
-    // Seed default categories
+
     const countCats = await sql`SELECT count(*) FROM blog_categories`;
     if (parseInt(countCats[0].count) === 0) {
       await sql`
-        INSERT INTO blog_categories (name) VALUES 
+        INSERT INTO blog_categories (name) VALUES
         ('Technology'),
         ('Health'),
         ('Insurance'),
@@ -287,7 +287,7 @@ export const initDb = async () => {
   }
 };
 
-// Start initialization immediately (skipped only for lazy retries after failures)
+
 if (!isProduction) {
   loadJsonDb();
 }
@@ -301,7 +301,7 @@ export const ensureDbReady = async () => {
   }
   await activeInitPromise;
   if (!usePostgres) {
-    // Allow subsequent requests to retry connecting after a transient failure
+
     activeInitPromise = null;
   }
 };
@@ -315,9 +315,9 @@ export const requirePersistentDatabase = () => {
   }
 };
 
-// High level db helper operations
+
 const dbHelperOperations = {
-  // --- CATEGORIES ---
+
   categories: {
     getAll: async () => {
       if (usePostgres) {
@@ -350,7 +350,7 @@ const dbHelperOperations = {
     }
   },
 
-  // --- BLOGS ---
+
   blogs: {
     getAll: async ({ category, sort, search, tag }) => {
       if (usePostgres) {
@@ -366,7 +366,7 @@ const dbHelperOperations = {
           query = sql`${query} AND ${tag} = ANY(tags)`;
         }
 
-        // Apply sorting
+
         if (sort === 'Most liked') {
           query = sql`${query} ORDER BY likes_count DESC, created_at DESC`;
         } else if (sort === 'Trending') {
@@ -374,7 +374,7 @@ const dbHelperOperations = {
         } else if (sort === 'Most viewed') {
           query = sql`${query} ORDER BY views_count DESC`;
         } else {
-          // Default: Latest
+
           query = sql`${query} ORDER BY created_at DESC`;
         }
         return await query;
@@ -386,9 +386,9 @@ const dbHelperOperations = {
         }
         if (search) {
           const term = search.toLowerCase();
-          results = results.filter(b => 
-            (b.title || '').toLowerCase().includes(term) || 
-            (b.description || '').toLowerCase().includes(term) || 
+          results = results.filter(b =>
+            (b.title || '').toLowerCase().includes(term) ||
+            (b.description || '').toLowerCase().includes(term) ||
             (b.content || '').toLowerCase().includes(term)
           );
         }
@@ -396,7 +396,7 @@ const dbHelperOperations = {
           results = results.filter(b => b.tags && b.tags.includes(tag));
         }
 
-        // Sorting
+
         if (sort === 'Most liked') {
           results.sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0) || new Date(b.created_at) - new Date(a.created_at));
         } else if (sort === 'Trending') {
@@ -431,9 +431,9 @@ const dbHelperOperations = {
       const cleanTags = Array.isArray(tags) ? tags : [];
       if (usePostgres) {
         const res = await sql`
-          INSERT INTO blogs 
+          INSERT INTO blogs
           (title, thumbnail, description, content, category, tags, author_id, author_name, author_image)
-          VALUES 
+          VALUES
           (${title}, ${thumbnail}, ${description}, ${content}, ${category}, ${cleanTags}, ${author_id}, ${author_name}, ${author_image})
           RETURNING *
         `;
@@ -470,8 +470,8 @@ const dbHelperOperations = {
 
       if (usePostgres) {
         const res = await sql`
-          UPDATE blogs 
-          SET title = ${title}, thumbnail = ${thumbnail}, description = ${description}, 
+          UPDATE blogs
+          SET title = ${title}, thumbnail = ${thumbnail}, description = ${description},
               content = ${content}, category = ${category}, tags = ${cleanTags}
           WHERE id = ${idInt}
           RETURNING *
@@ -526,7 +526,7 @@ const dbHelperOperations = {
     }
   },
 
-  // --- LIKES ---
+
   likes: {
     toggle: async (blogId, userId) => {
       const blogIdInt = parseInt(blogId);
@@ -573,7 +573,7 @@ const dbHelperOperations = {
     }
   },
 
-  // --- BOOKMARKS ---
+
   bookmarks: {
     toggle: async (blogId, userId) => {
       const blogIdInt = parseInt(blogId);
@@ -629,7 +629,7 @@ const dbHelperOperations = {
     }
   },
 
-  // --- COMMENTS ---
+
   comments: {
     getByBlogId: async (blogId) => {
       const blogIdInt = parseInt(blogId);
@@ -646,9 +646,9 @@ const dbHelperOperations = {
 
       if (usePostgres) {
         const res = await sql`
-          INSERT INTO blog_comments 
+          INSERT INTO blog_comments
           (blog_id, parent_id, user_id, author_name, author_image, content)
-          VALUES 
+          VALUES
           (${blogIdInt}, ${parentIdInt}, ${user_id}, ${author_name}, ${author_image}, ${content})
           RETURNING *
         `;
@@ -678,15 +678,15 @@ const dbHelperOperations = {
     delete: async (commentId) => {
       const commentIdInt = parseInt(commentId);
       if (usePostgres) {
-        // Fetch comment to get blog_id for decrementing count
+
         const comment = await sql`SELECT blog_id FROM blog_comments WHERE id = ${commentIdInt}`;
         if (comment.length > 0) {
           const blogId = comment[0].blog_id;
-          // Delete replies recursively (PostgreSQL cascade takes care if schema has it, or we do it manual. 
-          // Our REFERENCES clause has ON DELETE CASCADE for parent_id in postgres comments.)
+
+
           await sql`DELETE FROM blog_comments WHERE id = ${commentIdInt}`;
-          
-          // Re-calculate comment count
+
+
           const newCount = await sql`SELECT count(*) FROM blog_comments WHERE blog_id = ${blogId}`;
           await sql`UPDATE blogs SET comments_count = ${parseInt(newCount[0].count)} WHERE id = ${blogId}`;
         }
@@ -695,8 +695,8 @@ const dbHelperOperations = {
         const comment = jsonDb.comments.find(c => c.id === commentIdInt);
         if (comment) {
           const blogId = comment.blog_id;
-          
-          // Helper to recursively get comment ids to delete
+
+
           const getReplyIds = (parentId) => {
             const replies = jsonDb.comments.filter(c => c.parent_id === parentId);
             let ids = replies.map(r => r.id);
@@ -709,7 +709,7 @@ const dbHelperOperations = {
           const idsToDelete = [commentIdInt, ...getReplyIds(commentIdInt)];
           jsonDb.comments = jsonDb.comments.filter(c => !idsToDelete.includes(c.id));
 
-          // Update blog comments count
+
           const blog = jsonDb.blogs.find(b => b.id === blogId);
           if (blog) {
             blog.comments_count = jsonDb.comments.filter(c => c.blog_id === blogId).length;
@@ -721,7 +721,7 @@ const dbHelperOperations = {
     }
   },
 
-  // --- RATINGS & REVIEWS ---
+
   ratings: {
     getByBlogId: async (blogId) => {
       const blogIdInt = parseInt(blogId);
@@ -736,23 +736,23 @@ const dbHelperOperations = {
       const { user_id, rating, review } = ratingData;
 
       if (usePostgres) {
-        // Insert or update rating
+
         await sql`
           INSERT INTO blog_ratings (blog_id, user_id, rating, review)
           VALUES (${blogIdInt}, ${user_id}, ${rating}, ${review})
-          ON CONFLICT (blog_id, user_id) 
+          ON CONFLICT (blog_id, user_id)
           DO UPDATE SET rating = ${rating}, review = ${review}, created_at = CURRENT_TIMESTAMP
         `;
 
-        // Update average rating on blog
+
         const stats = await sql`
-          SELECT COALESCE(AVG(rating), 0) as avg_rating, COUNT(*) as rating_count 
-          FROM blog_ratings 
+          SELECT COALESCE(AVG(rating), 0) as avg_rating, COUNT(*) as rating_count
+          FROM blog_ratings
           WHERE blog_id = ${blogIdInt}
         `;
         const avg = parseFloat(stats[0].avg_rating).toFixed(2);
         const count = parseInt(stats[0].rating_count);
-        
+
         await sql`UPDATE blogs SET rating = ${avg}, rating_count = ${count} WHERE id = ${blogIdInt}`;
         return { rating: avg, rating_count: count };
       } else {
@@ -773,7 +773,7 @@ const dbHelperOperations = {
           });
         }
 
-        // Update blog average
+
         const blogRatings = jsonDb.ratings.filter(r => r.blog_id === blogIdInt);
         const avg = blogRatings.reduce((sum, r) => sum + r.rating, 0) / (blogRatings.length || 1);
         const blog = jsonDb.blogs.find(b => b.id === blogIdInt);
@@ -787,7 +787,7 @@ const dbHelperOperations = {
     }
   },
 
-  // --- NEWSLETTER SUBSCRIBERS ---
+
   subscribers: {
     subscribe: async (email) => {
       if (usePostgres) {
@@ -809,7 +809,7 @@ const dbHelperOperations = {
       } else {
         const existing = jsonDb.subscribers.find(s => s.email === email);
         if (existing) return existing;
-        
+
         const id = jsonDb.subscribers.length > 0 ? Math.max(...jsonDb.subscribers.map(s => s.id)) + 1 : 1;
         const newSub = { id, email, created_at: new Date().toISOString() };
         jsonDb.subscribers.push(newSub);
@@ -968,7 +968,7 @@ const dbHelperOperations = {
     }
   },
 
-  // --- ADMIN STATS ---
+
   stats: {
     getAdminStats: async () => {
       if (usePostgres) {
@@ -976,8 +976,8 @@ const dbHelperOperations = {
         const commentsCount = await sql`SELECT count(*) FROM blog_comments`;
         const subscribersCount = await sql`SELECT count(*) FROM blog_subscribers`;
         const totalViews = await sql`SELECT COALESCE(SUM(views_count), 0) as views FROM blogs`;
-        
-        // Return unique users who have blogged
+
+
         const activeUsersCount = await sql`SELECT COUNT(DISTINCT author_id) FROM blogs`;
 
         return {
@@ -1000,8 +1000,8 @@ const dbHelperOperations = {
         };
       }
     },
-    
-    // Admin raw cleanups
+
+
     getAllCommentsGlobal: async () => {
       if (usePostgres) {
         return await sql`

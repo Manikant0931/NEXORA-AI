@@ -8,7 +8,7 @@ import { ArrowRight, Play, Terminal, Cpu, Shield, Workflow, Code, GitBranch, Dat
 const Showcase = () => {
   const navigate = useNavigate();
 
-  // Floating mockup code lines
+
   const codeSnippet = `// Nexora AI Synthesized Architecture
 const NexoraApp = async () => {
   const workflow = await AI.generateWorkflow({
@@ -16,7 +16,7 @@ const NexoraApp = async () => {
     scale: "Production",
     database: "PostgreSQL"
   });
-  
+
   await workflow.initializeEnv();
   await workflow.deployToCloud();
   console.log("System stable • v2.0.0");
@@ -24,14 +24,14 @@ const NexoraApp = async () => {
 
   return (
     <section id="explore" className="home-section-muted relative z-10 w-full px-4 py-14 font-outfit overflow-hidden sm:px-6 lg:py-16">
-      
-      {/* Ambient background glows */}
+
+
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[140px] pointer-events-none -z-10"></div>
       <div className="absolute top-1/2 right-0 w-[400px] h-[400px] bg-cyan-600/10 rounded-full blur-[140px] pointer-events-none -z-10 animate-pulse"></div>
 
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-        
-        {/* Left Side: Dynamic Copywriting */}
+
+
         <div className="lg:col-span-6 space-y-8 text-center lg:text-left">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -53,7 +53,7 @@ const NexoraApp = async () => {
             >
               Visual Blueprints
             </motion.h2>
-            
+
             <motion.h3
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -78,7 +78,7 @@ const NexoraApp = async () => {
             Generate interactive dependency graphs, service schemas, and deployment checklists tailored to your stack.
           </motion.p>
 
-          {/* Action Buttons */}
+
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -102,10 +102,10 @@ const NexoraApp = async () => {
           </motion.div>
         </div>
 
-        {/* Right Side: High Fidelity Digital Dashboard Mockup & Holograms */}
+
         <div className="lg:col-span-6 relative flex justify-center py-8">
-          
-          {/* Orbiting particle ring */}
+
+
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none -z-10">
             <div className="w-[380px] h-[380px] border border-dashed border-purple-500/10 rounded-full animate-[spin_30s_linear_infinite]"></div>
             <div className="absolute w-[440px] h-[440px] border border-dashed border-cyan-500/5 rounded-full animate-[spin_40s_linear_infinite_reverse]"></div>
@@ -118,13 +118,13 @@ const NexoraApp = async () => {
             transition={{ duration: 0.8 }}
             className="relative w-full max-w-[480px]"
           >
-            {/* Ambient Radial Gradient behind Robot */}
+
             <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-pink-500/0 to-cyan-500/5 rounded-3xl blur-3xl -z-10"></div>
 
-            {/* Dashboard Wrapper */}
+
             <div className="w-full border border-white/10 rounded-3xl bg-[#090718]/40 backdrop-blur-xl p-5 flex flex-col justify-between overflow-hidden shadow-2xl relative hover:border-purple-500/30 transition-all duration-300 hover:scale-[1.035] hover:-translate-y-1">
-              
-              {/* Fake Dashboard Header */}
+
+
               <div className="flex justify-between items-center border-b border-white/5 pb-3.5 mb-4">
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 flex items-center gap-1.5 font-mono">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></div>
@@ -133,19 +133,19 @@ const NexoraApp = async () => {
                 <span className="text-[9px] font-mono text-purple-400 bg-purple-950/20 px-2 py-0.5 rounded border border-purple-500/20">STABLE CLOUD</span>
               </div>
 
-              {/* Graphic Hologram Nodes Map */}
+
               <div className="relative py-4 flex flex-col items-center justify-center gap-4 bg-black/25 rounded-2xl border border-white/5 mb-4 p-4">
-                
-                {/* Center Core Node */}
+
+
                 <div className="w-14 h-14 rounded-2xl border border-white/10 bg-white/[0.04] z-10 flex items-center justify-center">
                   <div className="w-full h-full rounded-2xl bg-neutral-950 flex items-center justify-center text-slate-300">
                     <Cpu className="w-6 h-6" aria-hidden="true" />
                   </div>
                 </div>
 
-                {/* Connected Orbit Nodes */}
+
                 <div className="flex gap-16 justify-center mt-2">
-                  {/* Database Node */}
+
                   <div className="flex flex-col items-center text-center">
                     <div className="w-9 h-9 rounded-xl border border-white/10 bg-neutral-950/60 flex items-center justify-center text-slate-400 shadow-md">
                       <Database className="w-4 h-4" aria-hidden="true" />
@@ -153,7 +153,7 @@ const NexoraApp = async () => {
                     <span className="text-[8px] font-mono text-slate-400 mt-1 uppercase font-bold">SQL Database</span>
                   </div>
 
-                  {/* API Controller Node */}
+
                   <div className="flex flex-col items-center text-center">
                     <div className="w-9 h-9 rounded-xl border border-white/10 bg-neutral-950/60 flex items-center justify-center text-slate-400 shadow-md">
                       <Server className="w-4 h-4" aria-hidden="true" />
@@ -161,7 +161,7 @@ const NexoraApp = async () => {
                     <span className="text-[8px] font-mono text-slate-400 mt-1 uppercase font-bold">Express API</span>
                   </div>
 
-                  {/* Vercel Cloud Node */}
+
                   <div className="flex flex-col items-center text-center">
                     <div className="w-9 h-9 rounded-xl border border-white/10 bg-neutral-950/60 flex items-center justify-center text-slate-400 shadow-md">
                       <Cloud className="w-4 h-4" aria-hidden="true" />
@@ -170,20 +170,20 @@ const NexoraApp = async () => {
                   </div>
                 </div>
 
-                {/* SVG glowing connection paths */}
+
                 <svg className="absolute inset-0 w-full h-full -z-10 pointer-events-none opacity-40" viewBox="0 0 100 100" preserveAspectRatio="none">
                   <path d="M 50,30 L 25,65 M 50,30 L 50,65 M 50,30 L 75,65" stroke="rgba(168, 85, 247, 0.4)" strokeWidth="0.75" fill="none" />
                 </svg>
               </div>
 
-              {/* Floating Code Widget */}
+
               <div className="relative rounded-2xl bg-neutral-950/80 border border-white/5 p-4 font-mono text-[9px] text-purple-300/80 text-left shadow-lg overflow-hidden group">
                 <div className="absolute top-1 right-2 text-[7px] text-slate-500">plan_compiler.js</div>
                 <pre className="custom-scrollbar overflow-x-auto leading-relaxed whitespace-pre-wrap">{codeSnippet}</pre>
               </div>
             </div>
 
-            {/* Float Cards around Dashboard */}
+
             <motion.div
               animate={{ y: [0, -10, 0] }}
               transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}

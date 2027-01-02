@@ -168,7 +168,7 @@ const UserInspectorDrawer = ({
         className="flex-1 cursor-default"
       />
       <aside className="cf-modal flex h-full w-full max-w-2xl flex-col border-l shadow-2xl overflow-hidden">
-        {/* Drawer Header */}
+
         <div className="cf-divider-border flex items-start justify-between gap-4 border-b px-5 py-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             {profile?.imageUrl ? (
@@ -212,7 +212,7 @@ const UserInspectorDrawer = ({
           </button>
         </div>
 
-        {/* Sub-Tabs */}
+
         <div className="cf-divider-border border-b px-4 py-2 overflow-x-auto shrink-0">
           <div className="cf-segmented inline-flex items-center gap-0.5 p-1 rounded-xl">
             {SUB_TABS.map(({ id, label, Icon }) => {
@@ -234,7 +234,7 @@ const UserInspectorDrawer = ({
           </div>
         </div>
 
-        {/* Drawer Content */}
+
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 gap-2 cf-muted">
@@ -245,7 +245,7 @@ const UserInspectorDrawer = ({
             <p className="cf-muted text-sm py-8 text-center">No dossier data available.</p>
           ) : (
             <>
-              {/* Summary Strip */}
+
               <div className="grid grid-cols-3 gap-3">
                 <div className="cf-card rounded-xl p-3">
                   <span className="cf-muted text-[10px] uppercase font-semibold tracking-wider block">Credits</span>
@@ -261,7 +261,7 @@ const UserInspectorDrawer = ({
                 </div>
               </div>
 
-              {/* TIMELINE */}
+
               {subTab === 'timeline' && (
                 <div className="space-y-2">
                   {(dossier.timeline || []).length === 0 ? (
@@ -307,7 +307,7 @@ const UserInspectorDrawer = ({
                 </div>
               )}
 
-              {/* CHATS */}
+
               {subTab === 'chats' && (
                 <div className="space-y-3">
                   {(dossier.chats || []).length === 0 ? (
@@ -348,7 +348,7 @@ const UserInspectorDrawer = ({
                 </div>
               )}
 
-              {/* CODEFLOWS */}
+
               {subTab === 'codeflows' && (
                 <div className="space-y-2.5">
                   {(dossier.workflows || []).length === 0 ? (
@@ -383,7 +383,7 @@ const UserInspectorDrawer = ({
                 </div>
               )}
 
-              {/* MEDIA & RESUMES */}
+
               {subTab === 'media' && (
                 <div className="space-y-5 text-xs">
                   <div>
@@ -427,10 +427,10 @@ const UserInspectorDrawer = ({
                 </div>
               )}
 
-              {/* QUICK CONTROLS */}
+
               {subTab === 'controls' && (
                 <div className="space-y-5 text-xs">
-                  {/* Copy userId */}
+
                   <div className="cf-card rounded-xl p-4 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <span className="cf-muted text-[10px] font-semibold uppercase tracking-wider block">Clerk User ID</span>
@@ -446,7 +446,7 @@ const UserInspectorDrawer = ({
                     </button>
                   </div>
 
-                  {/* Credit Controls */}
+
                   <div className="cf-card rounded-xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="cf-title font-semibold flex items-center gap-1.5">
@@ -507,7 +507,7 @@ const UserInspectorDrawer = ({
                     </div>
                   </div>
 
-                  {/* Plan & Suspension Controls */}
+
                   <div className="cf-card rounded-xl p-4 space-y-3">
                     <span className="cf-title font-semibold flex items-center gap-1.5">
                       <CreditCard className="h-4 w-4 cf-muted" /> Plan &amp; Account Status
@@ -556,7 +556,7 @@ const UserInspectorDrawer = ({
                     </div>
                   </div>
 
-                  {/* Payment History */}
+
                   <div className="cf-card rounded-xl p-4 space-y-2">
                     <span className="cf-title font-semibold block">Payment History</span>
                     {(dossier.payments?.subscriptions || []).length === 0 &&

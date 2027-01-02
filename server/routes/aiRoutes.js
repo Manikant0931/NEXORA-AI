@@ -4,10 +4,10 @@ import { aiRateLimiter } from "../middlewares/aiRateLimit.js";
 import { heavyAiRateLimiter, chatResumeRateLimiter } from "../middlewares/rateLimiter.js";
 import { CREDIT_COSTS, requireCredits } from "../middlewares/creditsMiddleware.js";
 import { upload } from "../middlewares/upload.js";
-import { 
-  generateArticle, 
+import {
+  generateArticle,
   generateBlogTitles,
-  generatePlan, 
+  generatePlan,
   generateWorkflow,
   generateImage,
   getCommunityCreations,
@@ -30,11 +30,11 @@ aiRouter.post('/generate-blog-titles', auth, aiRateLimiter, generateBlogTitles);
 aiRouter.post('/generate-plan', auth, aiRateLimiter, generatePlan);
 aiRouter.post('/generate-workflow', auth, aiRateLimiter, generateWorkflow);
 
-// Heavy AI endpoints (5 req/min per user, 2 credits each)
+
 aiRouter.post('/generate-image', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.image), generateImage);
 aiRouter.post('/remove-background', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.removeBackground), upload.single('image'), removeBackground);
 
-// Chat & Resume endpoints (15 req/min per user, 1 credit each)
+
 aiRouter.post('/review-resume', auth, chatResumeRateLimiter, requireCredits(CREDIT_COSTS.resume), upload.single('file'), reviewResume);
 aiRouter.post('/modify-resume', auth, aiRateLimiter, modifyResume);
 aiRouter.post('/generate-resume', auth, chatResumeRateLimiter, requireCredits(CREDIT_COSTS.resume), generateResume);

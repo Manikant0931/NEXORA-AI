@@ -90,7 +90,7 @@ const OnboardingLaunchpad = ({ userId, firstName, onComplete }) => {
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {/* Card 1: Architect from Idea */}
+
             <div className="flex flex-col justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -119,7 +119,7 @@ const OnboardingLaunchpad = ({ userId, firstName, onComplete }) => {
               </div>
             </div>
 
-            {/* Card 2: Reverse-Engineer a GitHub Repo (Featured) */}
+
             <form
               onSubmit={handleAnalyzeRepo}
               className="flex flex-col justify-between rounded-xl border border-zinc-300 bg-white p-5 shadow-xs dark:border-zinc-700 dark:bg-[#09090B]"
@@ -184,7 +184,7 @@ const OnboardingLaunchpad = ({ userId, firstName, onComplete }) => {
               </div>
             </form>
 
-            {/* Card 3: Join a Collab Room */}
+
             <form
               onSubmit={handleJoinRoom}
               className="flex flex-col justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60"

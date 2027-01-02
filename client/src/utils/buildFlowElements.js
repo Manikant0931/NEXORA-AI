@@ -9,7 +9,7 @@ export const buildFlowElements = (workflowData, direction = 'vertical', options 
   const phases = Array.isArray(workflowData.root?.children) ? workflowData.root.children : [];
   const phaseCount = Math.max(phases.length, 1);
 
-  // Compact, centered spacing so graphs stay crisp and readable at initial zoom
+
   const phaseSpacingX = 285;
   const taskSpacingY = 104;
 
@@ -21,7 +21,7 @@ export const buildFlowElements = (workflowData, direction = 'vertical', options 
   const rootX = isVertical ? ((phaseCount - 1) * phaseSpacingX) / 2 : 0;
   const rootY = isVertical ? 0 : ((phaseCount - 1) * phaseSpacingY) / 2;
 
-  // ROOT (ARCHITECTURE HUB) NODE
+
   nodes.push({
     id: 'root',
     type: 'workflowNode',
@@ -45,7 +45,7 @@ export const buildFlowElements = (workflowData, direction = 'vertical', options 
       phaseY = phaseIndex * phaseSpacingY;
     }
 
-    // PHASE NODE
+
     nodes.push({
       id: phase.id,
       type: 'phaseNode',
@@ -60,7 +60,7 @@ export const buildFlowElements = (workflowData, direction = 'vertical', options 
       }
     });
 
-    // ROOT -> PHASE EDGE (solid, visible, crisp arrowhead)
+
     edges.push({
       id: `e-root-${phase.id}`,
       source: 'root',
@@ -78,7 +78,7 @@ export const buildFlowElements = (workflowData, direction = 'vertical', options 
       }
     });
 
-    // TASK NODES
+
     phase.children?.forEach((task, taskIndex) => {
       const taskId = `${phase.id}-${task.id}`;
 
@@ -116,7 +116,7 @@ export const buildFlowElements = (workflowData, direction = 'vertical', options 
         }
       });
 
-      // PHASE -> TASK EDGE (clearly visible in BOTH light & dark modes with arrowhead)
+
       const taskEdgeColor = isLight ? (phase.color || '#52525b') : (phase.color || '#a1a1aa');
       edges.push({
         id: `e-${phase.id}-${taskId}`,
@@ -140,11 +140,7 @@ export const buildFlowElements = (workflowData, direction = 'vertical', options 
   return { nodes, edges };
 };
 
-/**
- * Normalizes a server-generated Reverse CodeFlow repository graph for the
- * active React Flow theme and layout orientation while preserving real
- * inter-layer and key-module AST dependency edges.
- */
+
 export const layoutRepoGraph = (graph, direction = 'vertical', options = {}) => {
   const { isLight = true } = options;
   const rawNodes = Array.isArray(graph?.nodes) ? graph.nodes : [];

@@ -50,8 +50,8 @@ const Community = () => {
       SAMPLE_CREATIONS.map((item) => [item.id, { liked: false, count: item.likesCount }])
     )
   );
-  const [scope, setScope] = useState('all'); // 'all' | 'mine' | 'samples'
-  const [sort, setSort] = useState('newest'); // 'newest' | 'popular'
+  const [scope, setScope] = useState('all');
+  const [sort, setSort] = useState('newest');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -123,8 +123,8 @@ const Community = () => {
         : filtered;
     }
 
-    // If the database has no live image creations yet on "All" without search,
-    // show clearly labeled starter samples below or in the grid so the page explains itself.
+
+
     if (scope === 'all' && !search.trim() && creations.length === 0 && !loading && !error) {
       return SAMPLE_CREATIONS.map((item) => {
         const likeState = sampleLikes[item.id] || { liked: false, count: item.likesCount };
@@ -232,7 +232,7 @@ const Community = () => {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 font-outfit">
-      {/* Header */}
+
       <header className="cf-divider-border flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="cf-title text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -253,7 +253,7 @@ const Community = () => {
         </button>
       </header>
 
-      {/* Controls Bar */}
+
       <div className="cf-card flex flex-col gap-2.5 rounded-2xl p-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-center justify-between gap-2 xl:contents">
           <div className="cf-segmented inline-flex shrink-0 items-center gap-0.5 rounded-xl p-1 xl:order-1">
@@ -321,7 +321,7 @@ const Community = () => {
         </div>
       </div>
 
-      {/* Transparent Status Banner when showing starter samples */}
+
       {showingFallbackSamples && (
         <div className="cf-divider-border flex flex-col gap-2 rounded-xl border bg-amber-500/[0.08] px-4 py-2.5 text-xs text-amber-700 dark:text-amber-200 sm:flex-row sm:items-center sm:justify-between">
           <span>Showing starter sample previews until your first generated image is saved.</span>
@@ -335,7 +335,7 @@ const Community = () => {
         </div>
       )}
 
-      {/* Main Content */}
+
       <div className="rounded-2xl border border-white/[0.08] bg-[var(--surface)] p-4 sm:p-5">
         {loading ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -482,7 +482,7 @@ const Community = () => {
         )}
       </div>
 
-      {/* Preview Modal */}
+
       {selectedItem && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"

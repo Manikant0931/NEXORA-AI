@@ -1,9 +1,9 @@
 
 import Button from './ui/Button';
 import React, { useState } from 'react';
-import { 
-  Send, 
-  ShieldAlert, 
+import {
+  Send,
+  ShieldAlert,
   ChevronRight,
   RefreshCw
 } from 'lucide-react';
@@ -41,32 +41,32 @@ const Footer = () => {
 
   return (
     <footer className="relative w-full bg-[var(--background)] text-gray-400 overflow-hidden font-outfit">
-      
-      {/* 🌌 Cyber Grid Backdrop & Particles */}
+
+
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#0f0f1d_1px,transparent_1px),linear-gradient(to_bottom,#0f0f1d_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_80%,transparent_100%)] pointer-events-none -z-10"></div>
-      
-      {/* Ambient Pulsing Glow Orbs */}
+
+
       <div className="absolute top-0 left-1/4 w-[350px] h-[350px] bg-purple-500/10 rounded-full blur-[100px] pointer-events-none -z-10 animate-pulse"></div>
       <div className="absolute bottom-0 right-1/4 w-[350px] h-[350px] bg-cyan-500/5 rounded-full blur-[100px] pointer-events-none -z-10 animate-pulse"></div>
 
       <div className="max-w-7xl mx-auto px-6 md:px-12 lg:px-16 pt-20 pb-8 relative z-10">
-        
-        {/* Main Grid Section */}
+
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 pb-16">
-          
-          {/* Logo & Branding Column */}
+
+
           <div className="lg:col-span-4 space-y-6 pl-10">
             <div className="flex items-center gap-3">
               <Brand />
               <span className="text-[9px] font-mono text-purple-400 uppercase tracking-widest">Developer workspace</span>
             </div>
-            
+
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-light">
               Built for engineers and creators shipping software, docs, and media together.
             </p>
           </div>
 
-          {/* Quick Links Column */}
+
           <div className="lg:col-span-2 space-y-5">
             <h3 className="text-xs font-bold text-slate-200 uppercase tracking-widest font-mono">AI Tools Suite</h3>
             <ul className="space-y-2.5 text-xs sm:text-sm">
@@ -78,7 +78,7 @@ const Footer = () => {
                 { name: "Write Articles", href: "/ai/write-article" }
               ].map((link, idx) => (
                 <li key={idx}>
-                  <Link 
+                  <Link
                     to={link.href}
                     className="hover:text-purple-400 hover:underline transition-colors flex items-center gap-1 group font-light"
                   >
@@ -90,7 +90,7 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Developer Resources Column */}
+
           <div className="lg:col-span-2 space-y-5">
             <h3 className="text-xs font-bold text-slate-200 uppercase tracking-widest font-mono">Resources</h3>
             <ul className="space-y-2.5 text-xs sm:text-sm">
@@ -116,13 +116,13 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Newsletter Column */}
+
           <div className="lg:col-span-4 space-y-5">
             <h3 className="text-xs font-bold text-slate-200 uppercase tracking-widest font-mono">Neural Insider Newsletter</h3>
             <p className="text-xs sm:text-sm text-slate-400 font-light leading-relaxed">
               Join the list to hear about Nexora AI product updates.
             </p>
-            
+
             <form onSubmit={handleSubscribe} className="space-y-3 pt-2">
               <div className="flex items-center gap-2 max-w-sm rounded-xl border border-white/10 bg-black/40 p-1.5 focus-within:border-purple-500/50 focus-within:ring-2 focus-within:ring-purple-500/10 transition-all">
                 <input
@@ -161,7 +161,7 @@ const Footer = () => {
 
         </div>
 
-        {/* Bottom Bar Section */}
+
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-xs text-slate-500">
           <span className="sm:pl-12">{new Date().getFullYear()} © Nexora AI. All rights reserved.</span>
 
