@@ -5,7 +5,6 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import {
   Code2,
-  Compass,
   Cpu,
   Database,
   ExternalLink,
@@ -82,39 +81,6 @@ const workflowSteps = [
     subtitle: 'Creator & Community Suite',
     desc: 'Draft SEO articles, generate blog titles and images, remove backgrounds, review resumes against job roles, and publish straight to the Explore feed.',
     icon: PenTool
-  }
-];
-
-const features = [
-  {
-    title: 'AI CodeFlow Planner',
-    desc: 'Zod-validated 10-stage interactive SDLC graphs on React Flow with node editing, custom tasks, PNG snapshots, and Markdown specs.',
-    icon: Workflow
-  },
-  {
-    title: 'GitHub Repo AST Analyzer',
-    desc: 'Static Babel AST parsing extracts real dependency edges, Express routes, tech stack manifests, circular dependencies, and hub coupling.',
-    icon: GitBranch
-  },
-  {
-    title: 'Real-Time Multiplayer Rooms',
-    desc: 'Clerk JWT-authenticated Socket.io collaboration with live cursors, role-based access links, instant revocation, and room management.',
-    icon: Radio
-  },
-  {
-    title: 'Deterministic Scaffold Export',
-    desc: 'Synthesizes runnable server/ + client/ + Docker + SQL starters with live code preview, streaming ZIP download, and 1-click atomic GitHub push.',
-    icon: Package
-  },
-  {
-    title: 'Semantic Cache & Job Queue',
-    desc: 'NeonDB pgvector HNSW similarity cache paired with BullMQ/Redis async worker tracking, SSE streaming, and performance telemetry.',
-    icon: Zap
-  },
-  {
-    title: 'Creator & Career Suite',
-    desc: 'Article writer, blog title generator, image generator, background remover, ATS resume reviewer, AI chat assistant, and community blogs.',
-    icon: Compass
   }
 ];
 
@@ -218,44 +184,6 @@ const About = () => {
           </div>
         </section>
 
-        {/* Core Capabilities */}
-        <section className="border-t border-zinc-200/80 py-16 dark:border-zinc-800/80">
-          <div className="mb-12 text-center">
-            <h2 className="text-3xl font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white sm:text-4xl">
-              Core platform features
-            </h2>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400 sm:text-base">
-              Everything shipped across the latest engineering and creator updates.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature, idx) => {
-              const FeatureIcon = feature.icon;
-              return (
-                <motion.div
-                  key={feature.title}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ duration: 0.35, delay: idx * 0.04 }}
-                  className="cf-card rounded-2xl border border-zinc-200/80 bg-white p-6 transition hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-zinc-700"
-                >
-                  <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
-                    <FeatureIcon className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-base font-semibold text-zinc-950 dark:text-zinc-100">
-                    {feature.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                    {feature.desc}
-                  </p>
-                </motion.div>
-              );
-            })}
-          </div>
-        </section>
-
         {/* Meet the Creator */}
         <section className="border-t border-zinc-200/80 py-16 dark:border-zinc-800/80">
           <div className="mb-10 text-center">
@@ -269,62 +197,78 @@ const About = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.4 }}
-            className="cf-card mx-auto flex max-w-4xl flex-col items-center gap-8 rounded-2xl border border-zinc-200/80 bg-white p-7 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/70 sm:p-10 md:flex-row md:gap-10"
+            className="cf-card mx-auto max-w-3xl overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.06)] dark:border-zinc-800 dark:bg-zinc-900/75 dark:shadow-[0_16px_48px_rgba(0,0,0,0.35)]"
           >
-            <div className="relative shrink-0">
-              <div className="h-36 w-36 overflow-hidden rounded-full border-2 border-zinc-200 bg-zinc-100 ring-4 ring-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:ring-zinc-900 sm:h-44 sm:w-44">
-                <img
-                  src={myImg}
-                  alt="Manikant Mishra"
-                  className="h-full w-full object-cover"
-                />
+            <div className="flex flex-col items-center gap-6 p-6 sm:flex-row sm:items-start sm:gap-8 sm:p-8">
+              <div className="shrink-0">
+                <div className="h-32 w-32 overflow-hidden rounded-2xl border border-zinc-200/90 bg-zinc-950 shadow-md dark:border-zinc-700/80 sm:h-36 sm:w-36">
+                  <img
+                    src={myImg}
+                    alt="Manikant Mishra"
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-4 text-center sm:text-left">
+                <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h3 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                      Manikant Mishra
+                    </h3>
+                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                      Creator &amp; Full-Stack Engineer
+                    </p>
+                  </div>
+
+                  {/* Social Links */}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <a
+                      href={OWNER_LINKEDIN_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Manikant Mishra on LinkedIn"
+                      className="cf-charcoal-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition"
+                    >
+                      <LinkedInIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>LinkedIn</span>
+                      <ExternalLink className="h-3 w-3 opacity-75" />
+                    </a>
+                    <a
+                      href={OWNER_X_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Manikant Mishra on X"
+                      className="cf-control-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition"
+                    >
+                      <XIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>X</span>
+                      <ExternalLink className="h-3 w-3 opacity-75" />
+                    </a>
+                  </div>
+                </div>
+
+                <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                  Full-stack developer building reliable AI engineering tools, static code analyzers, real-time collaborative workspaces, and calm product interfaces.
+                </p>
+
+                <blockquote className="border-l-2 border-zinc-300 pl-3.5 text-left text-[13px] leading-relaxed italic text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+                  “Nexora AI combines deterministic engineering workflows with practical AI utilities so builders can go from rough idea to runnable code faster.”
+                </blockquote>
               </div>
             </div>
 
-            <div className="flex-1 space-y-5 text-center md:text-left">
-              <div>
-                <h3 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                  Manikant Mishra
-                </h3>
-                <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
-                  Creator &amp; Full-Stack Engineer
-                </p>
-              </div>
-
-              <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300 sm:text-base">
-                Full-stack developer building reliable AI engineering tools, static code analyzers, real-time collaborative workspaces, and calm product interfaces.
-              </p>
-
-              <blockquote className="border-l-2 border-zinc-300 pl-4 text-sm italic text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-                “Nexora AI combines deterministic engineering workflows with practical AI utilities so builders can go from rough idea to runnable code faster.”
-              </blockquote>
-
-              {/* Social Links */}
-              <div className="flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
-                <a
-                  href={OWNER_LINKEDIN_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="cf-charcoal-btn inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-medium whitespace-nowrap transition"
-                >
-                  <LinkedInIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>LinkedIn</span>
-                  <ExternalLink className="h-3 w-3 opacity-75" />
-                </a>
-                <a
-                  href={OWNER_X_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="cf-control-btn inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-medium whitespace-nowrap transition"
-                >
-                  <XIcon className="h-3.5 w-3.5 shrink-0" />
-                  <span>@manikant58605</span>
-                  <ExternalLink className="h-3 w-3 opacity-75" />
-                </a>
-              </div>
-
-              {/* Platform Links */}
-              <div className="flex flex-wrap items-center justify-center gap-2.5 border-t border-zinc-200/80 pt-4 dark:border-zinc-800 md:justify-start">
+            {/* Footer Platform Links */}
+            <div className="cf-divider-border flex flex-wrap items-center justify-center gap-2.5 border-t bg-zinc-50/70 px-6 py-3.5 dark:bg-zinc-950/40 sm:justify-between sm:px-8">
+              <a
+                href={OWNER_X_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden text-[11px] font-mono font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white sm:inline"
+              >
+                @manikant58605
+              </a>
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link
                   to="/documentation"
                   className="about-platform-link inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap"
