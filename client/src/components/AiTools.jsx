@@ -11,21 +11,17 @@ const AiTools = ({ onOpenChat }) => {
 
   const toolsList = [
     {
-      title: 'Workflow Generator',
-      description: 'Turn a project brief into an interactive React Flow diagram with step-by-step milestones.',
+      title: 'CodeFlow & Repo AST',
+      description: 'Generate 10-stage SDLC blueprints, reverse-engineer GitHub repos, collaborate live, and export starter code.',
       Icon: Workflow,
       color: '#4f8bd0',
-      shadowColor: 'rgba(79, 139, 208, 0.22)',
-      bgGradient: 'from-blue-500/10 to-slate-500/5',
-      path: '/ai/describe-problem'
+      path: '/ai/codeflow'
     },
     {
       title: 'Image Generator',
       description: 'Create polished illustrations and artwork from a short text prompt.',
       Icon: Image,
       color: '#78a8df',
-      shadowColor: 'rgba(120, 168, 223, 0.22)',
-      bgGradient: 'from-blue-400/10 to-slate-500/5',
       path: '/ai/generate-images'
     },
     {
@@ -33,42 +29,34 @@ const AiTools = ({ onOpenChat }) => {
       description: 'Remove image backgrounds and export clean, transparent PNGs.',
       Icon: Layers,
       color: '#5d9bb8',
-      shadowColor: 'rgba(249, 115, 22, 0.4)',
-      bgGradient: 'from-orange-500/10 to-red-500/5',
       path: '/ai/remove-background'
     },
     {
       title: 'Resume Reviewer',
-      description: 'Compare a resume with a target role, assess its ATS readiness, and get actionable editing suggestions.',
+      description: 'Compare a resume with a target role, assess ATS readiness, and refine content.',
       Icon: FileText,
       color: '#5599b8',
-      shadowColor: 'rgba(85, 153, 184, 0.22)',
-      bgGradient: 'from-cyan-500/10 to-blue-500/5',
       path: '/ai/review-resume'
     },
     {
       title: 'Blog Writer',
-      description: 'Draft clear, search-friendly articles in less time.',
+      description: 'Draft clear, search-friendly articles and publish directly to the Explore feed.',
       Icon: SquarePen,
       color: '#5d9bb8',
-      shadowColor: 'rgba(93, 155, 184, 0.22)',
-      bgGradient: 'from-cyan-500/10 to-slate-500/5',
       path: '/ai/write-article'
     },
     {
-      title: 'Chat Assistant',
-      description: 'Ask coding questions, compare technology choices, and get guidance as you work.',
+      title: 'AI Chat Assistant',
+      description: 'Ask coding questions, compare stack choices, and stream contextual guidance as you build.',
       Icon: MessageSquare,
       color: '#3b78c8',
-      shadowColor: 'rgba(59, 120, 200, 0.22)',
-      bgGradient: 'from-blue-500/10 to-slate-500/5',
       isChatTrigger: true
     }
   ];
 
   const handleToolClick = (tool) => {
     if (!user) {
-      toast.error("Please sign in or register to explore our premium AI tools!");
+      toast.error('Please sign in or register to explore Nexora AI tools.');
       return;
     }
 
@@ -81,39 +69,36 @@ const AiTools = ({ onOpenChat }) => {
 
   return (
     <section id="features" className="relative w-full px-4 py-14 font-outfit sm:px-6 lg:py-16">
-
-      <div className="absolute top-1/2 left-0 w-[40rem] h-[40rem] bg-purple-900/5 rounded-full filter blur-[120px] -z-10 pointer-events-none animate-pulse"></div>
-
       <div className="relative z-10 mx-auto max-w-6xl">
         <div className="mb-8 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-300/15 bg-violet-300/[0.06] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-200"
-        >
-          Tools for every stage
-        </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mb-4 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+          >
+            Full workspace suite
+          </motion.div>
 
-        <motion.h2
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.1 }}
-          className='mb-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl'
-        >
-          Plan, create, and refine
-        </motion.h2>
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.08 }}
+            className="mb-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl"
+          >
+            Plan, create, and refine
+          </motion.h2>
 
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.2 }}
-          className='mx-auto max-w-2xl text-sm leading-6 text-slate-400 sm:text-base'
-        >
-          Six focused utilities for engineering, writing, visuals, and career prep.
-        </motion.p>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.14 }}
+            className="mx-auto max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400 sm:text-base"
+          >
+            Six focused tools for architecture, content, visuals, and career preparation—all inside one workspace.
+          </motion.p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -121,50 +106,31 @@ const AiTools = ({ onOpenChat }) => {
             const ToolIcon = tool.Icon;
             return (
               <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 30 }}
+                key={tool.title}
+                initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-50px' }}
-                transition={{ duration: 0.5, delay: index * 0.05 }}
-                whileHover={{ y: -4, scale: 1.035, transition: { duration: 0.2 } }}
+                transition={{ duration: 0.4, delay: index * 0.04 }}
+                whileHover={{ y: -3, transition: { duration: 0.18 } }}
                 onClick={() => handleToolClick(tool)}
-                className="group relative flex min-h-[230px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11151d] p-6 transition-colors duration-200 hover:border-white/[0.16] hover:bg-[#151a24] sm:p-7"
+                className="cf-card group relative flex min-h-[210px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-6 transition-colors duration-200 hover:border-zinc-300 dark:border-zinc-800 dark:bg-[#11151d] dark:hover:border-zinc-700 sm:p-7"
               >
-
-                <div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
-                  style={{
-                    background: `radial-gradient(circle 120px at center, ${tool.color}15, transparent)`
-                  }}
-                />
-
                 <div>
-
                   <div
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] transition-all duration-200 group-hover:scale-105"
-                    style={{
-                      background: `linear-gradient(135deg, ${tool.color}25, ${tool.color}05)`,
-                      borderColor: `${tool.color}30`,
-                      boxShadow: `0 2px 12px ${tool.color}12`
-                    }}
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
+                    style={{ color: tool.color }}
                   >
-                    <ToolIcon className="w-6 h-6" style={{ color: tool.color }} />
+                    <ToolIcon className="h-5 w-5" />
                   </div>
 
-                  <h3 className='mb-2 mt-5 text-base font-semibold tracking-tight text-slate-100 transition-colors'>
+                  <h3 className="mb-2 mt-5 text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-100">
                     {tool.title}
                   </h3>
 
-                  <p className='text-xs leading-6 text-slate-400 sm:text-sm'>
+                  <p className="text-xs leading-6 text-zinc-600 dark:text-zinc-400 sm:text-sm">
                     {tool.description}
                   </p>
                 </div>
-
-
-                <div
-                  className="absolute bottom-0 left-0 right-0 h-[2px] transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center"
-                  style={{ backgroundColor: tool.color }}
-                />
               </motion.div>
             );
           })}

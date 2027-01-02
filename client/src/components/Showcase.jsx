@@ -1,208 +1,156 @@
-
 import Button from './ui/Button';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Play, Terminal, Cpu, Shield, Workflow, Code, GitBranch, Database, Server, Cloud } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Database,
+  FileCode2,
+  GitCommitHorizontal,
+  Package,
+  Zap
+} from 'lucide-react';
+
+const capabilities = [
+  '16-file Express + PostgreSQL + React/Vite starter workspace',
+  'Zero-temp streaming ZIP download & 1-click atomic GitHub push',
+  'pgvector semantic cache & BullMQ/Redis async job pipeline'
+];
+
+const scaffoldFiles = [
+  { path: 'README.md', detail: 'Mermaid diagram & API table', tag: 'Docs' },
+  { path: 'docker-compose.yml', detail: 'Postgres 16 + server + client', tag: 'Infra' },
+  { path: 'server/db/schema.sql', detail: 'CREATE TABLE statements', tag: 'SQL' },
+  { path: 'server/routes/generatedRoutes.js', detail: 'REST stubs mounted cleanly', tag: 'API' },
+  { path: 'server/index.js', detail: 'Express + CORS + /api/health', tag: 'Node' },
+  { path: 'client/src/App.jsx', detail: 'React + Vite + Tailwind shell', tag: 'UI' }
+];
 
 const Showcase = () => {
   const navigate = useNavigate();
 
-
-  const codeSnippet = `// Nexora AI Synthesized Architecture
-const NexoraApp = async () => {
-  const workflow = await AI.generateWorkflow({
-    prompt: "Modern Express Microservice",
-    scale: "Production",
-    database: "PostgreSQL"
-  });
-
-  await workflow.initializeEnv();
-  await workflow.deployToCloud();
-  console.log("System stable • v2.0.0");
-};`;
-
   return (
-    <section id="explore" className="home-section-muted relative z-10 w-full px-4 py-14 font-outfit overflow-hidden sm:px-6 lg:py-16">
+    <section
+      id="explore"
+      className="relative w-full border-b border-zinc-200/80 bg-zinc-50/70 px-5 py-20 dark:border-zinc-800/80 dark:bg-zinc-950/50 sm:px-8 lg:px-12 lg:py-24"
+    >
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.4 }}
+          className="space-y-6"
+        >
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-700 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+            <Package className="h-3.5 w-3.5" />
+            Scaffold &amp; Cache Engine
+          </span>
 
+          <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.04em] text-zinc-950 dark:text-white sm:text-4xl lg:text-[2.65rem]">
+            Ship runnable code in one click.
+          </h2>
 
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[140px] pointer-events-none -z-10"></div>
-      <div className="absolute top-1/2 right-0 w-[400px] h-[400px] bg-cyan-600/10 rounded-full blur-[140px] pointer-events-none -z-10 animate-pulse"></div>
+          <p className="max-w-xl text-base leading-7 text-zinc-600 dark:text-zinc-400">
+            Every validated CodeFlow blueprint compiles deterministically into a clean full-stack starter repository—with live file preview, streaming ZIP export, and atomic GitHub commits. Semantic vector caching keeps repeated generations fast.
+          </p>
 
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
+          <ul className="space-y-2.5 pt-1">
+            {capabilities.map((item) => (
+              <li
+                key={item}
+                className="flex items-center gap-2.5 text-sm font-medium text-zinc-800 dark:text-zinc-200"
+              >
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-zinc-300 bg-white text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                  <Check className="h-3 w-3" />
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
 
-
-        <div className="lg:col-span-6 space-y-8 text-center lg:text-left">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-950/20 text-purple-300 text-xs font-semibold uppercase tracking-widest"
-          >
-            <Workflow className="w-3.5 h-3.5 text-purple-400" />
-            System design
-          </motion.div>
-
-          <div className="space-y-4">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="text-xs sm:text-sm font-bold uppercase tracking-widest text-cyan-400 font-mono"
-            >
-              Visual Blueprints
-            </motion.h2>
-
-            <motion.h3
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-tight tracking-tight"
-            >
-              Architect. Build.{' '}
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 drop-shadow-[0_0_30px_rgba(168,85,247,0.35)]">
-                Scale.
-              </span>
-            </motion.h3>
-          </div>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.3 }}
-            className="text-base sm:text-lg text-slate-300 leading-relaxed font-light max-w-xl mx-auto lg:mx-0"
-          >
-            Generate interactive dependency graphs, service schemas, and deployment checklists tailored to your stack.
-          </motion.p>
-
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.4 }}
-            className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4"
-          >
+          <div className="flex flex-wrap items-center gap-3 pt-2">
             <Button
-              onClick={() => navigate('/ai')}
-              className="site-primary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
-            >
-              Start a blueprint
-              <ArrowRight className="w-4.5 h-4.5" />
-            </Button>
-            <Button
+              type="button"
               onClick={() => navigate('/ai/codeflow')}
-              className="site-secondary-button flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition sm:w-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
+              className="cf-charcoal-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold whitespace-nowrap transition"
             >
               Try CodeFlow
+              <ArrowRight className="h-4 w-4" />
             </Button>
-          </motion.div>
-        </div>
-
-
-        <div className="lg:col-span-6 relative flex justify-center py-8">
-
-
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none -z-10">
-            <div className="w-[380px] h-[380px] border border-dashed border-purple-500/10 rounded-full animate-[spin_30s_linear_infinite]"></div>
-            <div className="absolute w-[440px] h-[440px] border border-dashed border-cyan-500/5 rounded-full animate-[spin_40s_linear_infinite_reverse]"></div>
+            <Button
+              type="button"
+              onClick={() => navigate('/codeflow')}
+              className="cf-control-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold whitespace-nowrap transition"
+            >
+              Explore Blueprints
+            </Button>
           </div>
+        </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="relative w-full max-w-[480px]"
-          >
-
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-pink-500/0 to-cyan-500/5 rounded-3xl blur-3xl -z-10"></div>
-
-
-            <div className="w-full border border-white/10 rounded-3xl bg-[#090718]/40 backdrop-blur-xl p-5 flex flex-col justify-between overflow-hidden shadow-2xl relative hover:border-purple-500/30 transition-all duration-300 hover:scale-[1.035] hover:-translate-y-1">
-
-
-              <div className="flex justify-between items-center border-b border-white/5 pb-3.5 mb-4">
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500 flex items-center gap-1.5 font-mono">
-                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></div>
-                  AI Architecture Map
+        <motion.div
+          initial={{ opacity: 0, y: 20, scale: 0.98 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.45, delay: 0.08 }}
+          className="relative mx-auto w-full max-w-xl lg:ml-auto"
+        >
+          <div className="cf-card overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] dark:border-zinc-800 dark:bg-[#09090B] dark:shadow-[0_24px_70px_rgba(0,0,0,0.42)]">
+            <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 px-5 py-3.5 dark:border-zinc-800">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+                  <Package className="h-4 w-4" />
                 </span>
-                <span className="text-[9px] font-mono text-purple-400 bg-purple-950/20 px-2 py-0.5 rounded border border-purple-500/20">STABLE CLOUD</span>
-              </div>
-
-
-              <div className="relative py-4 flex flex-col items-center justify-center gap-4 bg-black/25 rounded-2xl border border-white/5 mb-4 p-4">
-
-
-                <div className="w-14 h-14 rounded-2xl border border-white/10 bg-white/[0.04] z-10 flex items-center justify-center">
-                  <div className="w-full h-full rounded-2xl bg-neutral-950 flex items-center justify-center text-slate-300">
-                    <Cpu className="w-6 h-6" aria-hidden="true" />
-                  </div>
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    nexora-starter-app.zip
+                  </p>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Deterministic scaffold output
+                  </p>
                 </div>
-
-
-                <div className="flex gap-16 justify-center mt-2">
-
-                  <div className="flex flex-col items-center text-center">
-                    <div className="w-9 h-9 rounded-xl border border-white/10 bg-neutral-950/60 flex items-center justify-center text-slate-400 shadow-md">
-                      <Database className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <span className="text-[8px] font-mono text-slate-400 mt-1 uppercase font-bold">SQL Database</span>
-                  </div>
-
-
-                  <div className="flex flex-col items-center text-center">
-                    <div className="w-9 h-9 rounded-xl border border-white/10 bg-neutral-950/60 flex items-center justify-center text-slate-400 shadow-md">
-                      <Server className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <span className="text-[8px] font-mono text-slate-400 mt-1 uppercase font-bold">Express API</span>
-                  </div>
-
-
-                  <div className="flex flex-col items-center text-center">
-                    <div className="w-9 h-9 rounded-xl border border-white/10 bg-neutral-950/60 flex items-center justify-center text-slate-400 shadow-md">
-                      <Cloud className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <span className="text-[8px] font-mono text-slate-400 mt-1 uppercase font-bold">Vercel Deploy</span>
-                  </div>
-                </div>
-
-
-                <svg className="absolute inset-0 w-full h-full -z-10 pointer-events-none opacity-40" viewBox="0 0 100 100" preserveAspectRatio="none">
-                  <path d="M 50,30 L 25,65 M 50,30 L 50,65 M 50,30 L 75,65" stroke="rgba(168, 85, 247, 0.4)" strokeWidth="0.75" fill="none" />
-                </svg>
               </div>
-
-
-              <div className="relative rounded-2xl bg-neutral-950/80 border border-white/5 p-4 font-mono text-[9px] text-purple-300/80 text-left shadow-lg overflow-hidden group">
-                <div className="absolute top-1 right-2 text-[7px] text-slate-500">plan_compiler.js</div>
-                <pre className="custom-scrollbar overflow-x-auto leading-relaxed whitespace-pre-wrap">{codeSnippet}</pre>
-              </div>
+              <span className="shrink-0 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                16 files
+              </span>
             </div>
 
+            <div className="divide-y divide-zinc-200/70 px-5 py-2 dark:divide-zinc-800/80">
+              {scaffoldFiles.map((file) => (
+                <div key={file.path} className="flex items-center gap-3 py-2.5">
+                  <FileCode2 className="h-4 w-4 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-mono text-[11.5px] font-medium text-zinc-900 dark:text-zinc-100">
+                      {file.path}
+                    </p>
+                    <p className="truncate text-[10.5px] text-zinc-500 dark:text-zinc-400">
+                      {file.detail}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                    {file.tag}
+                  </span>
+                </div>
+              ))}
+            </div>
 
-            <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
-              className="absolute -top-4 -left-8 p-2.5 bg-neutral-950/90 border border-white/10 rounded-xl backdrop-blur-md shadow-xl text-[10px] flex items-center gap-1.5 font-semibold text-white pointer-events-none"
-            >
-              <Workflow className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
-              <span>Planning System Active</span>
-            </motion.div>
-            <motion.div
-              animate={{ y: [0, 10, 0] }}
-              transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut', delay: 1.5 }}
-              className="absolute -bottom-4 -right-4 p-2.5 bg-neutral-950/90 border border-white/10 rounded-xl backdrop-blur-md shadow-xl text-[10px] flex items-center gap-1.5 font-semibold text-white pointer-events-none"
-            >
-              <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-              <span>ATS score: 98%</span>
-            </motion.div>
-          </motion.div>
-        </div>
-
+            <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200/80 px-5 py-3.5 dark:border-zinc-800">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                <GitCommitHorizontal className="h-3.5 w-3.5" />
+                1 Atomic Commit
+              </span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                <Database className="h-3.5 w-3.5" />
+                pgvector Cache
+              </span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                <Zap className="h-3.5 w-3.5" />
+                Zero LLM Export
+              </span>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
