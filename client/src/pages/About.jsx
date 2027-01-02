@@ -238,11 +238,11 @@ const About = () => {
                       href={OWNER_X_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label="Manikant Mishra on X"
-                      className="cf-control-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition"
+                      aria-label="Manikant Mishra on X (@manikant58605)"
+                      title="@manikant58605 on X"
+                      className="about-platform-link inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition"
                     >
                       <XIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span>X</span>
                       <ExternalLink className="h-3 w-3 opacity-75" />
                     </a>
                   </div>
