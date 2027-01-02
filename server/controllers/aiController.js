@@ -15,6 +15,14 @@ import { generateValidatedWorkflow, streamChatCompletion } from "../services/aiS
 import { deriveWorkflowTitle, saveWorkflowRecord } from "./workflowController.js";
 import { logUserActivity, saveChatMessage } from "../services/activityLogger.js";
 import { CREDIT_COSTS } from "../middlewares/creditsMiddleware.js";
+import { isRedisConfigured } from "../configs/redis.js";
+import { enqueueNexoraJob } from "../queues/nexoraQueue.js";
+import {
+  findSemanticMatch,
+  generateEmbedding,
+  recordGenerationTelemetry,
+  storeSemanticCache
+} from "../services/semanticCacheService.js";
 import { createRequire } from "module";
 
 const initSseResponse = (res) => {
@@ -436,10 +444,11 @@ You must output a single JSON object. Do not include any markdown styling, code 
 export const createWorkflow = async (req, res) => {
   const wantsStream = req.query?.stream === 'true' || req.body?.stream === true;
   let disconnectCleanup = null;
+  const startedAt = Date.now();
 
   try {
     const { userId } = req;
-    const { userPrompt, prompt, configs, outputMode = 'both' } = req.body || {};
+    const { userPrompt, prompt, configs, outputMode = 'both', forceRefresh = false } = req.body || {};
     const finalPrompt = userPrompt || prompt;
 
     if (!userId) {
@@ -454,6 +463,75 @@ export const createWorkflow = async (req, res) => {
     if (!await consumeAiUsage(req, res)) return;
 
     const cleanPrompt = finalPrompt.trim();
+
+    // 1. Semantic pgvector cache lookup (skipped on forceRefresh or test mode)
+    let promptEmbedding = null;
+    if (!forceRefresh && !wantsStream && process.env.NODE_ENV !== "test") {
+      promptEmbedding = await generateEmbedding(cleanPrompt);
+      if (promptEmbedding) {
+        const match = await findSemanticMatch(promptEmbedding, 0.90);
+        if (match?.workflowData) {
+          const clonedData = structuredClone(match.workflowData);
+          const savedClone = await saveWorkflowRecord({
+            userId,
+            title: deriveWorkflowTitle(clonedData, cleanPrompt),
+            prompt: cleanPrompt,
+            workflowData: clonedData,
+            version: 1
+          });
+          const durationMs = Math.max(0, Date.now() - startedAt);
+          recordGenerationTelemetry({
+            userId,
+            jobType: "generate-codeflow",
+            cacheHit: true,
+            similarity: match.similarity,
+            provider: "pgvector-cache",
+            durationMs,
+            status: "success"
+          }).catch(() => {});
+
+          res.set("X-Cache", "HIT");
+          return res.status(200).json({
+            success: true,
+            cacheHit: true,
+            similarity: match.similarity,
+            durationMs,
+            id: savedClone?.id || null,
+            workflowId: savedClone?.id || null,
+            version: savedClone?.version ?? 1,
+            created_at: savedClone?.created_at || null,
+            workflow: clonedData,
+            plan: clonedData
+          });
+        }
+      }
+    }
+
+    // 2. BullMQ async queue path when Redis is configured (non-streaming requests)
+    if (!wantsStream && isRedisConfigured()) {
+      try {
+        const job = await enqueueNexoraJob("generate-codeflow", {
+          userId,
+          prompt: cleanPrompt,
+          configs,
+          outputMode,
+          embedding: promptEmbedding,
+          userEmail: req.userEmail,
+          userName: req.userName
+        });
+        if (job?.id) {
+          res.set("X-Cache", "MISS");
+          return res.status(202).json({
+            success: true,
+            async: true,
+            jobId: String(job.id),
+            status: "queued"
+          });
+        }
+      } catch (queueErr) {
+        console.warn("[Queue] enqueue failed, falling back to sync:", queueErr?.code || queueErr?.name || "UNKNOWN_ERROR");
+      }
+    }
 
     if (wantsStream) {
       initSseResponse(res);
@@ -559,6 +637,7 @@ export const createWorkflow = async (req, res) => {
       outputMode
     });
 
+    res.set('X-Cache', 'MISS');
     res.set('X-AI-Provider', result.meta?.provider || 'none');
     res.set('X-AI-Retries', String(result.meta?.retries ?? 0));
 
@@ -595,6 +674,21 @@ export const createWorkflow = async (req, res) => {
       version: 1
     });
 
+    if (process.env.NODE_ENV !== "test") {
+      const vec = promptEmbedding || await generateEmbedding(cleanPrompt);
+      if (vec) {
+        storeSemanticCache(cleanPrompt, vec, result.data).catch(() => {});
+      }
+      recordGenerationTelemetry({
+        userId,
+        jobType: "generate-codeflow",
+        cacheHit: false,
+        provider: result.meta?.provider || "none",
+        durationMs: Math.max(0, Date.now() - startedAt),
+        status: "success"
+      }).catch(() => {});
+    }
+
     logUserActivity({
       userId,
       userEmail: req.userEmail,
@@ -614,7 +708,10 @@ export const createWorkflow = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      cacheHit: false,
+      durationMs: Math.max(0, Date.now() - startedAt),
       id: saved?.id,
+      workflowId: saved?.id,
       version: saved?.version ?? 1,
       created_at: saved?.created_at,
       workflow: result.data,

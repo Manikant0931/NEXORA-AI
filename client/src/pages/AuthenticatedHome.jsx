@@ -224,7 +224,7 @@ const AuthenticatedHome = () => {
 
   return (
     <div className="authenticated-home-canvas min-h-screen pt-16">
-      <div className="mx-auto max-w-6xl space-y-6 px-5 pb-24 pt-9 sm:px-8 sm:pt-11 lg:pr-20">
+      <div className="mx-auto max-w-6xl space-y-6 px-5 pb-20 pt-9 sm:px-6 sm:pt-11 lg:px-8">
         {/* Top Greeting Row */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

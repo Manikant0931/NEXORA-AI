@@ -46,7 +46,9 @@ import {
   Scan,
   Share2,
   Eye,
-  Lock
+  Lock,
+  Package,
+  Github
 } from 'lucide-react';
 import { useAuth } from '@clerk/clerk-react';
 import { toPng } from 'html-to-image';
@@ -56,6 +58,7 @@ import SavedWorkflowsPanel from "../components/SavedWorkflowsPanel";
 import RepoInsightsPanel from "../components/RepoInsightsPanel";
 import LiveCursors from "../components/LiveCursors";
 import ShareRoomModal from "../components/ShareRoomModal";
+import ScaffoldExportModal from "../components/ScaffoldExportModal";
 import { useWorkflowCollab } from "../hooks/useWorkflowCollab";
 import ThemeContext from "../config/ThemeContext";
 import api, { logApiFailure } from "../config/api";
@@ -482,9 +485,21 @@ const Flowchart = () => {
       : location.state?.workflowVersion || storedMeta.version || (location.state?.workflowId || storedMeta.id ? 1 : null)
   );
   const [accessRole, setAccessRole] = useState(routeWorkflowId ? null : 'owner');
+  const [cacheMeta, setCacheMeta] = useState(() => {
+    if (routeWorkflowId) return null;
+    if (location.state?.cacheMeta) return location.state.cacheMeta;
+    try {
+      const raw = localStorage.getItem('quickai_flowchart_cache_meta');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
   const [isLoadingSharedRoom, setIsLoadingSharedRoom] = useState(Boolean(routeWorkflowId));
   const [accessError, setAccessError] = useState(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isScaffoldOpen, setIsScaffoldOpen] = useState(false);
+  const [scaffoldTab, setScaffoldTab] = useState('zip');
   const [isSavingWorkflow, setIsSavingWorkflow] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -1838,6 +1853,42 @@ const Flowchart = () => {
                     <span className="cf-muted block text-[11px] leading-snug mt-0.5">Raw schema configuration</span>
                   </span>
                 </button>
+                <div className="cf-divider-border my-1 border-t" />
+                <div className="cf-muted px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">
+                  Runnable Code
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsExportOpen(false);
+                    setScaffoldTab('zip');
+                    setIsScaffoldOpen(true);
+                  }}
+                  className="cf-dropdown-item w-full flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition cursor-pointer"
+                >
+                  <Package className="w-4 h-4 mt-0.5 shrink-0 cf-muted" />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium leading-tight">Download Runnable ZIP</span>
+                    <span className="cf-muted block text-[11px] leading-snug mt-0.5">Preview files &amp; stream starter ZIP</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsExportOpen(false);
+                    setScaffoldTab('github');
+                    setIsScaffoldOpen(true);
+                  }}
+                  className="cf-dropdown-item w-full flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition cursor-pointer"
+                >
+                  <Github className="w-4 h-4 mt-0.5 shrink-0 cf-muted" />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium leading-tight">Push to GitHub Repo</span>
+                    <span className="cf-muted block text-[11px] leading-snug mt-0.5">1-click atomic initial commit</span>
+                  </span>
+                </button>
               </div>
             )}
           </div>
@@ -1877,6 +1928,43 @@ const Flowchart = () => {
         <div className="cf-divider-border flex h-8 shrink-0 items-center justify-center gap-2 border-b bg-zinc-900/95 px-4 text-[11.5px] font-medium text-zinc-200 dark:bg-zinc-900">
           <Eye className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
           <span className="whitespace-nowrap">View-Only Mode — Viewing live session</span>
+        </div>
+      )}
+
+      {/* Subtle Semantic Cache / Fresh Build Status Pill */}
+      {!routeWorkflowId && cacheMeta && (
+        <div className="cf-divider-border flex h-8 shrink-0 items-center justify-between gap-3 border-b px-4 text-[11px]">
+          {cacheMeta.cacheHit ? (
+            <span className="cf-title font-medium whitespace-nowrap">
+              ⚡ Cache Hit • {Math.round((cacheMeta.similarity || 0.9) * 100)}% match • {cacheMeta.durationMs ?? 0}ms
+            </span>
+          ) : (
+            <span className="cf-muted font-medium whitespace-nowrap">
+              Fresh Build • {((cacheMeta.durationMs || 0) / 1000).toFixed(1)}s • Cached for future
+            </span>
+          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {cacheMeta.cacheHit && (
+              <button
+                type="button"
+                onClick={() => navigate('/ai/describe-problem', { state: { prompt: userPrompt, forceRefresh: true } })}
+                className="cf-tab-inactive whitespace-nowrap font-medium underline underline-offset-2 cursor-pointer"
+              >
+                Regenerate Fresh
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setCacheMeta(null);
+                localStorage.removeItem('quickai_flowchart_cache_meta');
+              }}
+              aria-label="Dismiss cache notice"
+              className="cf-tab-inactive cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -2523,6 +2611,15 @@ const Flowchart = () => {
         workflowId={activeWorkflowId}
         workflowTitle={flowchartData?.root?.label || userPrompt}
         participantCount={collab.participants.length}
+      />
+
+      <ScaffoldExportModal
+        isOpen={isScaffoldOpen}
+        onClose={() => setIsScaffoldOpen(false)}
+        initialTab={scaffoldTab}
+        workflowId={activeWorkflowId}
+        workflowData={flowchartData}
+        inviteToken={inviteToken}
       />
 
       <SavedWorkflowsPanel

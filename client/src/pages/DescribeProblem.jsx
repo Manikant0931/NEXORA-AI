@@ -20,8 +20,11 @@ import {
   GitBranch
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import api, { logApiFailure } from '../config/api';
+import api, { API_BASE_URL, logApiFailure } from '../config/api';
 import { useAuth } from '@clerk/clerk-react';
+import LiveJobPipelineCard from '../components/LiveJobPipelineCard';
+
+const ACTIVE_JOB_STORAGE_KEY = 'nexora_active_job';
 
 const checkboxItems = [
   { id: 'flowchart', label: 'Visual Flowchart', desc: 'React Flow diagrams and status nodes.', icon: Workflow },
@@ -61,8 +64,219 @@ const DescribeProblem = () => {
   const [outputMode, setOutputMode] = useState('both'); // 'both' | 'text' | 'visual'
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
+  const [activeJob, setActiveJob] = useState(null);
+  const [jobElapsedMs, setJobElapsedMs] = useState(0);
   const abortControllerRef = useRef(null);
+  const streamAbortRef = useRef(null);
+  const pollTimerRef = useRef(null);
+  const autoForceRefreshDoneRef = useRef(false);
   const switchedToTextRef = useRef(false);
+
+  const stopJobTracking = () => {
+    streamAbortRef.current?.abort();
+    streamAbortRef.current = null;
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopJobTracking();
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeJob) {
+      setJobElapsedMs(0);
+      return undefined;
+    }
+    const started = activeJob.startedAt || Date.now();
+    const timer = setInterval(() => {
+      setJobElapsedMs(Date.now() - started);
+    }, 150);
+    return () => clearInterval(timer);
+  }, [activeJob]);
+
+  const finishWithWorkflow = ({ parsedData, workflowId, version, modeToUse, promptText, cacheMeta }) => {
+    stopJobTracking();
+    sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+    setActiveJob(null);
+    setLoading(false);
+
+    localStorage.setItem('quickai_flowchart_data', JSON.stringify(parsedData));
+    localStorage.setItem('quickai_flowchart_prompt', promptText);
+    if (cacheMeta) {
+      localStorage.setItem('quickai_flowchart_cache_meta', JSON.stringify(cacheMeta));
+    } else {
+      localStorage.removeItem('quickai_flowchart_cache_meta');
+    }
+    if (workflowId) {
+      localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+        id: workflowId,
+        version: version ?? 1
+      }));
+    } else {
+      localStorage.removeItem('quickai_flowchart_meta');
+    }
+
+    toast.success(
+      cacheMeta?.cacheHit
+        ? `Instant Cache Hit (${Math.round((cacheMeta.similarity || 0) * 100)}% match)`
+        : modeToUse === 'text'
+          ? 'Fast Text Flow generated!'
+          : 'AI Workflow successfully generated!'
+    );
+
+    navigate('/ai/flowchart', {
+      state: {
+        flowchartData: parsedData,
+        userPrompt: promptText,
+        initialTab: modeToUse === 'text' ? 'textflow' : 'flowchart',
+        workflowId: workflowId || null,
+        workflowVersion: version ?? 1,
+        cacheMeta: cacheMeta || null
+      }
+    });
+  };
+
+  const trackAsyncJob = async (jobId, jobPrompt, modeToUse) => {
+    stopJobTracking();
+    const startedAt = Date.now();
+    sessionStorage.setItem(ACTIVE_JOB_STORAGE_KEY, JSON.stringify({ jobId, prompt: jobPrompt, mode: modeToUse }));
+    setLoading(true);
+    setActiveJob({ jobId, prompt: jobPrompt, state: 'waiting', progress: { step: 'queued', percent: 10, message: 'Queued in BullMQ worker...' }, attemptsMade: 0, startedAt });
+
+    const startPolling = () => {
+      if (pollTimerRef.current) return;
+      pollTimerRef.current = setInterval(async () => {
+        try {
+          const token = await getToken();
+          const { data } = await api.get(`/api/jobs/${jobId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          setActiveJob((prev) => (prev ? {
+            ...prev,
+            state: data.state || prev.state,
+            progress: data.progress || prev.progress,
+            attemptsMade: data.attemptsMade ?? prev.attemptsMade
+          } : prev));
+
+          if (data.state === 'completed' && data.result) {
+            const res = data.result;
+            finishWithWorkflow({
+              parsedData: res.workflow || res.plan,
+              workflowId: res.workflowId || res.id,
+              version: res.version ?? 1,
+              modeToUse,
+              promptText: jobPrompt,
+              cacheMeta: { cacheHit: false, durationMs: res.durationMs || (Date.now() - startedAt), cachedForFuture: true }
+            });
+          } else if (data.state === 'failed') {
+            stopJobTracking();
+            sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+            setActiveJob(null);
+            setLoading(false);
+            toast.error(data.failedReason || 'Background generation failed.');
+          }
+        } catch (pollErr) {
+          if (pollErr?.response?.status === 403 || pollErr?.response?.status === 404) {
+            stopJobTracking();
+            sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+            setActiveJob(null);
+            setLoading(false);
+          }
+        }
+      }, 1500);
+    };
+
+    try {
+      const token = await getToken();
+      const sseController = new AbortController();
+      streamAbortRef.current = sseController;
+
+      const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}/stream`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
+        signal: sseController.signal
+      });
+
+      if (!response.ok || !response.body) {
+        startPolling();
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split('\n\n');
+        buffer = chunks.pop() || '';
+
+        for (const chunk of chunks) {
+          const line = chunk.trim();
+          if (!line.startsWith('data:')) continue;
+          try {
+            const event = JSON.parse(line.slice(5).trim());
+            setActiveJob((prev) => (prev ? {
+              ...prev,
+              state: event.state || prev.state,
+              progress: event.progress || prev.progress,
+              attemptsMade: event.attemptsMade ?? prev.attemptsMade
+            } : prev));
+
+            if ((event.type === 'completed' || event.state === 'completed') && event.result) {
+              const res = event.result;
+              finishWithWorkflow({
+                parsedData: res.workflow || res.plan,
+                workflowId: res.workflowId || res.id,
+                version: res.version ?? 1,
+                modeToUse,
+                promptText: jobPrompt,
+                cacheMeta: { cacheHit: false, durationMs: res.durationMs || (Date.now() - startedAt), cachedForFuture: true }
+              });
+              return;
+            }
+            if (event.type === 'failed' || event.state === 'failed') {
+              stopJobTracking();
+              sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+              setActiveJob(null);
+              setLoading(false);
+              toast.error(event.failedReason || 'Background generation failed.');
+              return;
+            }
+          } catch {
+            // Ignore malformed SSE fragment
+          }
+        }
+      }
+      startPolling();
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      startPolling();
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(ACTIVE_JOB_STORAGE_KEY);
+      if (raw) {
+        const stored = JSON.parse(raw);
+        if (stored?.jobId) {
+          setPrompt(stored.prompt || '');
+          trackAsyncJob(stored.jobId, stored.prompt || '', stored.mode || 'both');
+        }
+      }
+    } catch {
+      sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let interval;
@@ -81,7 +295,7 @@ const DescribeProblem = () => {
     }));
   };
 
-  const runWorkflowGeneration = async (modeToUse) => {
+  const runWorkflowGeneration = async (modeToUse, { forceRefresh = false } = {}) => {
     if (!prompt.trim()) {
       toast.error('Please describe your project idea or problem!');
       return;
@@ -107,6 +321,7 @@ const DescribeProblem = () => {
           '/api/generate/workflow',
           {
             userPrompt: prompt,
+            forceRefresh,
             configs: modeToUse === 'text'
               ? { ...configs, flowchart: true }
               : configs,
@@ -146,34 +361,23 @@ const DescribeProblem = () => {
         throw lastError;
       }
 
+      if (response.status === 202 && response.data?.jobId) {
+        await trackAsyncJob(response.data.jobId, prompt, modeToUse);
+        return;
+      }
+
       if (response.data.success) {
         const parsedData = response.data.workflow || response.data.plan;
-        
-        // Save in localStorage for reload safety
-        localStorage.setItem('quickai_flowchart_data', JSON.stringify(parsedData));
-        localStorage.setItem('quickai_flowchart_prompt', prompt);
-        if (response.data.id) {
-          localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
-            id: response.data.id,
-            version: response.data.version ?? 1
-          }));
-        } else {
-          localStorage.removeItem('quickai_flowchart_meta');
-        }
-
-        toast.success(modeToUse === 'text'
-          ? "Fast Text Flow generated!"
-          : "AI Workflow successfully generated!");
-        
-        // Navigate straight to Text Flow when user chose fast text mode
-        navigate('/ai/flowchart', {
-          state: {
-            flowchartData: parsedData,
-            userPrompt: prompt,
-            initialTab: modeToUse === 'text' ? 'textflow' : 'flowchart',
-            workflowId: response.data.id || null,
-            workflowVersion: response.data.version ?? 1
-          }
+        const isCacheHit = Boolean(response.data.cacheHit);
+        finishWithWorkflow({
+          parsedData,
+          workflowId: response.data.workflowId || response.data.id || null,
+          version: response.data.version ?? 1,
+          modeToUse,
+          promptText: prompt,
+          cacheMeta: isCacheHit
+            ? { cacheHit: true, similarity: response.data.similarity, durationMs: response.data.durationMs }
+            : { cacheHit: false, durationMs: response.data.durationMs, cachedForFuture: true }
         });
       } else {
         toast.error(response.data.message || "Failed to generate workflow plan.");
@@ -192,11 +396,19 @@ const DescribeProblem = () => {
         toast.error(err.response?.data?.message || "AI generation failed");
       }
     } finally {
-      if (abortControllerRef.current === controller && !switchedToTextRef.current) {
+      if (abortControllerRef.current === controller && !switchedToTextRef.current && !activeJob && response?.status !== 202) {
         setLoading(false);
       }
     }
   };
+
+  useEffect(() => {
+    if (location.state?.forceRefresh && location.state?.prompt && !autoForceRefreshDoneRef.current) {
+      autoForceRefreshDoneRef.current = true;
+      runWorkflowGeneration(outputMode, { forceRefresh: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   const handleGenerate = (e) => {
     e?.preventDefault();
@@ -389,6 +601,22 @@ const DescribeProblem = () => {
           </div>
 
         </form>
+      ) : activeJob ? (
+        <div className="max-w-6xl mx-auto py-12">
+          <LiveJobPipelineCard
+            prompt={activeJob.prompt}
+            jobState={activeJob.state}
+            progress={activeJob.progress}
+            attemptsMade={activeJob.attemptsMade}
+            elapsedMs={jobElapsedMs}
+            onCancel={() => {
+              stopJobTracking();
+              sessionStorage.removeItem(ACTIVE_JOB_STORAGE_KEY);
+              setActiveJob(null);
+              setLoading(false);
+            }}
+          />
+        </div>
       ) : (
         /* Futuristic Loading Overlay Screen */
         <div className="max-w-md mx-auto py-12 relative z-10">

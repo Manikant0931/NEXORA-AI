@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import sql from '../configs/db.js';
 import { initWorkflowsTable } from '../db/initWorkflowsTable.js';
 import { initCollabTables } from '../db/initCollabTables.js';
+import { initSemanticCache } from '../db/initSemanticCache.js';
 import { initCreditsTables } from '../db/initCreditsTables.js';
 import { initAdminTables } from '../db/initAdminTables.js';
 
@@ -243,6 +244,7 @@ export const initDb = async () => {
 
     await initWorkflowsTable();
     await initCollabTables();
+    await initSemanticCache();
     await initCreditsTables();
     await initAdminTables();
 

@@ -298,14 +298,14 @@ const Layout = ({ onOpenChat }) => {
             className={
               isFlowchartRoute
                 ? 'flex h-full w-full flex-col'
-                : 'mx-auto min-h-full w-full max-w-[1480px] px-4 pb-24 sm:pl-7 sm:pr-20 lg:px-10 lg:pr-20'
+                : 'mx-auto min-h-full w-full max-w-[1600px] px-4 pb-20 sm:px-6 lg:px-8'
             }
           >
             <header
               className={
                 isFlowchartRoute
                   ? 'sticky top-0 z-20 hidden h-[56px] shrink-0 items-center justify-end gap-2 border-b border-white/[0.08] bg-[var(--background)]/95 px-4 backdrop-blur-xl md:flex'
-                  : 'sticky top-0 z-20 -mx-4 mb-6 hidden min-h-[58px] items-center justify-end gap-2 border-b border-white/[0.08] bg-[var(--background)]/90 px-4 backdrop-blur-xl sm:-mx-7 sm:px-7 md:flex lg:-mx-10 lg:pl-10 lg:pr-20'
+                  : 'sticky top-0 z-20 -mx-4 mb-6 hidden min-h-[58px] items-center justify-end gap-2 border-b border-white/[0.08] bg-[var(--background)]/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6 md:flex lg:-mx-8 lg:px-8'
               }
             >
               {/* Right: Premium Repo Analyzer CTA + Theme + Profile + Sign Out */}

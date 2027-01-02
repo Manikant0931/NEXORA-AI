@@ -9,6 +9,11 @@ import blogRouter from './routes/blogRoutes.js';
 import paymentRouter from './routes/paymentRoutes.js';
 import adminRouter from './routes/adminRoutes.js';
 import workflowRouter from './routes/workflowRoutes.js';
+import jobRouter, { getPerformanceTelemetry } from './routes/jobRoutes.js';
+import scaffoldRouter from './routes/scaffoldRoutes.js';
+import { closeNexoraQueue } from './queues/nexoraQueue.js';
+import { startNexoraWorker, stopNexoraWorker } from './workers/nexoraWorker.js';
+import { closeRedisConnections } from './configs/redis.js';
 import { handleRazorpayWebhook } from './controllers/paymentController.js';
 import { handleRazorpayCreditWebhook } from './controllers/creditWebhookController.js';
 import {
@@ -55,7 +60,8 @@ app.use(cors({
     }
   },
   credentials: true,
-  allowedHeaders: ["Content-Type", "Authorization", "X-Invite-Token", "X-Socket-Id"]
+  allowedHeaders: ["Content-Type", "Authorization", "X-Invite-Token", "X-Socket-Id"],
+  exposedHeaders: ["X-Cache", "X-AI-Provider", "X-AI-Retries", "X-File-Count"]
 }));
 
 // Razorpay webhooks MUST stay before express.json() to preserve the raw body
@@ -111,6 +117,9 @@ app.use('/api/blogs', blogRouter);
 app.use('/api/payments', paymentRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/workflows', workflowRouter);
+app.use('/api/jobs', jobRouter);
+app.use('/api/scaffold', scaffoldRouter);
+app.get('/api/telemetry/performance', auth, getPerformanceTelemetry);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found." });
@@ -158,11 +167,26 @@ attachCollabSocket(httpServer, { allowedOrigins });
 if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
   httpServer.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
+    startNexoraWorker();
   });
   httpServer.on("error", (error) => {
     console.error("Server failed to listen:", error?.code || error?.name || "UNKNOWN_ERROR");
     process.exitCode = 1;
   });
+
+  const gracefulShutdown = async (signal) => {
+    console.log(`Received ${signal}, shutting down worker & Redis gracefully...`);
+    await Promise.allSettled([
+      stopNexoraWorker(),
+      closeNexoraQueue(),
+      closeRedisConnections()
+    ]);
+    httpServer.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref?.();
+  };
+
+  process.once("SIGINT", () => gracefulShutdown("SIGINT"));
+  process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
 }
 
 export default app;
