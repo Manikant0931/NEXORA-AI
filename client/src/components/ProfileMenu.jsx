@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Protect, useClerk, useUser } from '@clerk/clerk-react';
-import { ChevronDown, LogOut, Pencil, Settings, Sparkles } from 'lucide-react';
+import { ChevronDown, CreditCard, LogOut, Pencil, Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 import EditProfileModal from './EditProfileModal';
 import Button from './ui/Button';
@@ -89,7 +89,7 @@ const ProfileMenu = ({ showSignOut = true, showPlan = true, showIdentity = true 
 
             {showPlan && (
               <div className="profile-menu-plan">
-                <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+                <CreditCard aria-hidden="true" className="h-3.5 w-3.5" />
                 <Protect plan="premium" fallback={<span>Free plan</span>}><span>Pro plan</span></Protect>
               </div>
             )}

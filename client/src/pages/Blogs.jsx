@@ -6,8 +6,8 @@ import { useUser, useClerk, useAuth } from '@clerk/clerk-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, Heart, MessageSquare, Bookmark, Share2, Clock, 
-  Calendar, ArrowRight, Sparkles, Filter, ChevronDown, 
-  Newspaper, Check, Loader2, ArrowUpRight, Edit3, Eye
+  Calendar, ArrowRight, PenLine, Filter, ChevronDown, 
+  Newspaper, Check, Loader2, ArrowUpRight, Edit3, Eye, Trash2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
@@ -34,6 +34,145 @@ const CategoriesList = [
   'Sports',
   'Entertainment'
 ];
+
+const stripHtml = (value = '') =>
+  String(value)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const getBlogExcerpt = (blog) => {
+  const titleNorm = String(blog?.title || '').trim().toLowerCase();
+  const cleanDesc = stripHtml(blog?.description || '');
+  if (cleanDesc && cleanDesc.toLowerCase() !== titleNorm) {
+    return cleanDesc;
+  }
+  const cleanContent = stripHtml(blog?.content || '');
+  if (cleanContent && cleanContent.toLowerCase() !== titleNorm) {
+    return cleanContent;
+  }
+  return '';
+};
+
+const getAuthorInitials = (name = '') =>
+  String(name || 'N')
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'N';
+
+const isUsableImageUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  return /^(https?:\/\/|data:image\/|\/)/i.test(trimmed);
+};
+
+const BlogCover = ({ blog, readingTime, isBookmarked, bookmarkBusy, onBookmark, canDelete, deleteBusy, onDelete, onOpen }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const showImage = isUsableImageUrl(blog.thumbnail) && !imgFailed;
+
+  return (
+    <div
+      className="relative aspect-[16/10] w-full overflow-hidden border-b border-zinc-200/80 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 cursor-pointer"
+      onClick={onOpen}
+    >
+      {showImage ? (
+        <>
+          <img
+            src={blog.thumbnail}
+            alt={blog.title}
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            loading="lazy"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15" />
+        </>
+      ) : (
+        <div className="relative flex h-full w-full flex-col justify-end overflow-hidden bg-gradient-to-br from-zinc-100 via-white to-zinc-200/80 p-5 dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-25"
+            style={{
+              backgroundImage: 'radial-gradient(circle, rgba(113,113,122,0.32) 1px, transparent 1px)',
+              backgroundSize: '18px 18px'
+            }}
+          />
+          <div className="relative z-10 space-y-1">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+              {blog.category || 'Article'}
+            </p>
+            <p className="line-clamp-2 font-outfit text-lg font-semibold leading-snug tracking-tight text-zinc-800 dark:text-zinc-100">
+              {blog.title}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Top Overlay: Reading Time + Bookmark + Delete */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
+        <span className="blog-reading-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium backdrop-blur-sm">
+          <Clock className="h-3 w-3 shrink-0" />
+          {readingTime}
+        </span>
+
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onBookmark}
+            disabled={bookmarkBusy}
+            aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark article'}
+            title={isBookmarked ? 'Remove bookmark' : 'Bookmark article'}
+            className={`blog-cover-action grid h-8 w-8 place-items-center rounded-full backdrop-blur-sm transition cursor-pointer disabled:opacity-50 ${
+              isBookmarked ? 'blog-cover-action-active' : ''
+            }`}
+          >
+            <Bookmark className="h-3.5 w-3.5" fill={isBookmarked ? 'currentColor' : 'none'} />
+          </button>
+
+          {canDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={deleteBusy}
+              aria-label={`Delete ${blog.title}`}
+              title="Delete post"
+              className="blog-cover-action blog-cover-delete grid h-8 w-8 place-items-center rounded-full backdrop-blur-sm transition cursor-pointer disabled:opacity-50"
+            >
+              {deleteBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const AuthorAvatar = ({ src, name }) => {
+  const [failed, setFailed] = useState(false);
+  if (!isUsableImageUrl(src) || failed) {
+    return (
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-zinc-200 bg-zinc-100 text-[10px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+        {getAuthorInitials(name)}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={name || 'Author'}
+      onError={() => setFailed(true)}
+      className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-zinc-200 dark:ring-zinc-700"
+    />
+  );
+};
 
 const Blogs = () => {
   const navigate = useNavigate();
@@ -62,6 +201,8 @@ const Blogs = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [likesInProgress, setLikesInProgress] = useState({});
   const [bookmarksInProgress, setBookmarksInProgress] = useState({});
+  const [deletingBlogId, setDeletingBlogId] = useState(null);
+  const isAdmin = user?.publicMetadata?.role === 'admin';
   
   // Local state cache for likes and bookmarks to update UI instantly
   const [userLikes, setUserLikes] = useState({});
@@ -79,7 +220,7 @@ const Blogs = () => {
     currentFiltersRef.current = { category: selectedCategory, tag: selectedTag, sort };
   }, [selectedCategory, selectedTag, sort]);
 
-  // Fetch blogs
+  // Fetch blogs (sends optional auth token so server flags can_delete for owners/admins)
   const fetchBlogs = useCallback(async ({ category, tag, sort, search: searchTerm }) => {
     setLoading(true);
     try {
@@ -94,7 +235,9 @@ const Blogs = () => {
         url += `&tag=${encodeURIComponent(tag)}`;
       }
 
-      const response = await axios.get(url);
+      const token = user ? await getToken().catch(() => null) : null;
+      const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+      const response = await axios.get(url, config);
       if (response.data.success) {
         setBlogs(response.data.blogs || []);
         if (response.data.tags) {
@@ -107,7 +250,7 @@ const Blogs = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [getToken, user]);
 
   useEffect(() => {
     fetchBlogs({
@@ -231,42 +374,35 @@ const Blogs = () => {
     toast.success('Link copied to clipboard! 🔗');
   };
 
+  // Handle Delete (owner or admin only; enforced on server too)
+  const handleDeleteBlog = async (blogId, e) => {
+    e.stopPropagation();
+    if (!user || deletingBlogId === blogId) return;
+    if (!window.confirm('Delete this blog post? This action cannot be undone.')) return;
+
+    setDeletingBlogId(blogId);
+    try {
+      const response = await axios.delete(`${API_BASE}/${blogId}`, await getAuthConfig());
+      if (response.data?.success) {
+        setBlogs((prev) => prev.filter((b) => b.id !== blogId));
+        toast.success('Blog post deleted.');
+      } else {
+        toast.error(response.data?.message || 'Failed to delete blog post.');
+      }
+    } catch (err) {
+      logApiFailure('Blog delete request failed:', err);
+      toast.error(err.response?.data?.message || 'Failed to delete blog post.');
+    } finally {
+      setDeletingBlogId(null);
+    }
+  };
+
   // Estimate reading time
   const calculateReadingTime = (content) => {
     if (!content) return '3 min read';
     const words = content.replace(/<[^>]*>/g, '').split(/\s+/).length;
     const minutes = Math.max(1, Math.ceil(words / 200));
     return `${minutes} min read`;
-  };
-
-  // Category Colors
-  const getCategoryColor = (cat) => {
-    switch (cat) {
-      case 'Technology':
-      case 'AI & Machine Learning':
-        return 'from-purple-500/20 to-purple-600/10 text-purple-400 border-purple-500/30';
-      case 'Web Development':
-      case 'Cyber Security':
-        return 'from-blue-500/20 to-blue-600/10 text-blue-400 border-blue-500/30';
-      case 'Design & UX':
-      case 'Photography':
-        return 'from-pink-500/20 to-pink-600/10 text-pink-400 border-pink-500/30';
-      case 'Startup':
-      case 'Finance':
-        return 'from-amber-500/20 to-amber-600/10 text-amber-400 border-amber-500/30';
-      case 'Health':
-      case 'Insurance':
-        return 'from-emerald-500/20 to-emerald-600/10 text-emerald-400 border-emerald-500/30';
-      case 'Travel':
-      case 'Lifestyle':
-        return 'from-indigo-500/20 to-indigo-600/10 text-indigo-400 border-indigo-500/30';
-      case 'Food':
-      case 'Entertainment':
-      case 'Sports':
-        return 'from-rose-500/20 to-rose-600/10 text-rose-400 border-rose-500/30';
-      default:
-        return 'from-gray-500/20 to-gray-600/10 text-gray-400 border-gray-500/30';
-    }
   };
 
   return (
@@ -286,7 +422,6 @@ const Blogs = () => {
         {/* Left Side Content */}
         <div className="flex-1 space-y-5 text-center lg:text-left relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/10 text-purple-400 font-bold text-[10px] tracking-wider uppercase mb-1 shadow-[0_0_15px_rgba(168,85,247,0.15)]">
-            <Sparkles className="w-3 h-3 animate-pulse" />
             Nexora AI Publishing
           </div>
           
@@ -429,25 +564,32 @@ const Blogs = () => {
 
         {/* Tags cloud */}
         {tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 py-2.5 border-t border-b border-white/5 text-xs">
-            <span className="text-slate-500 font-bold uppercase tracking-wider flex items-center gap-1">
-              <Filter className="w-3 h-3" /> Tags:
+          <div className="cf-divider-border flex flex-wrap items-center gap-2 border-y py-3 text-xs">
+            <span className="cf-muted inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider mr-1">
+              <Filter className="h-3.5 w-3.5" /> Tags
             </span>
             {tags.map((tg) => (
-              <Button
+              <button
                 key={tg}
+                type="button"
                 onClick={() => setSelectedTag(selectedTag === tg ? null : tg)}
-                className={`text-[10px] px-2.5 py-1 rounded-lg border cursor-pointer transition-all duration-150 ${
+                className={`h-7 rounded-full px-3 text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                   selectedTag === tg
-                    ? 'bg-pink-600/20 border-pink-500/40 text-pink-400'
-                    : 'bg-black/20 border-white/5 text-slate-400 hover:border-white/20'
+                    ? 'cf-charcoal-pill'
+                    : 'cf-control-btn'
                 }`}
               >
                 #{tg}
-              </Button>
+              </button>
             ))}
             {selectedTag && (
-              <Button onClick={() => setSelectedTag(null)} className="text-[10px] text-purple-400 font-bold ml-2 hover:underline">Clear Tag Filter</Button>
+              <button
+                type="button"
+                onClick={() => setSelectedTag(null)}
+                className="cf-tab-inactive h-7 rounded-full px-2.5 text-xs font-medium whitespace-nowrap transition hover:underline cursor-pointer"
+              >
+                Clear filter
+              </button>
             )}
           </div>
         )}
@@ -500,135 +642,114 @@ const Blogs = () => {
               onClick={() => navigate("/ai/create-blog/editor")}
               className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-pink-500 text-white text-xs font-semibold px-6 py-3.5 rounded-xl cursor-pointer border border-white/10"
             >
-              Write First Blog <Sparkles className="w-4 h-4" />
+              Write First Blog <PenLine className="w-4 h-4" />
             </Button>
           </motion.div>
         ) : (
           /* BLOGS GRID */
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {blogs.slice(0, visibleBlogsCount).map((blog, index) => {
                 const isLiked = userLikes[blog.id] ?? false;
                 const isBookmarked = userBookmarks[blog.id] ?? false;
-                
+                const canDelete = Boolean(user && (blog.can_delete || blog.author_id === user.id || isAdmin));
+                const excerpt = getBlogExcerpt(blog);
+                const blogDetailPath = `/ai/blog/${blog._id || blog.id}`;
+
                 return (
                   <motion.article
                     key={blog.id}
-                    initial={{ opacity: 0, y: 15 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: index % 3 * 0.08 }}
-                    whileHover={{ y: -5 }}
-                    className="glass border border-white/10 bg-neutral-950/30 rounded-3xl overflow-hidden flex flex-col h-full shadow-[0_8px_30px_rgba(0,0,0,0.3)] relative group transition-all hover:shadow-[0_8px_35px_rgba(168,85,247,0.15)] hover:border-purple-500/30"
+                    transition={{ duration: 0.3, delay: (index % 3) * 0.05 }}
+                    className="cf-card group flex h-full flex-col overflow-hidden rounded-2xl transition duration-200 hover:-translate-y-0.5 hover:border-zinc-300 dark:hover:border-zinc-700"
                   >
-                    {/* Thumbnail */}
-                    <div className="relative h-48 w-full overflow-hidden cursor-pointer" onClick={() => navigate(`/ai/blog/${blog._id || blog.id}`)}>
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10"></div>
-                      <img 
-                        src={blog.thumbnail || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80"} 
-                        alt={blog.title} 
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        loading="lazy"
-                      />
-                      
-                      {/* Reading Time */}
-                      <span className="absolute top-3.5 left-3.5 z-20 flex items-center gap-1 text-[9px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-lg backdrop-blur-md bg-black/55 text-white border border-white/10">
-                        <Clock className="w-2.5 h-2.5 text-purple-400" />
-                        {calculateReadingTime(blog.content)}
-                      </span>
+                    <BlogCover
+                      blog={blog}
+                      readingTime={calculateReadingTime(blog.content)}
+                      isBookmarked={isBookmarked}
+                      bookmarkBusy={Boolean(bookmarksInProgress[blog.id])}
+                      onBookmark={(e) => handleBookmark(blog.id, e)}
+                      canDelete={canDelete}
+                      deleteBusy={deletingBlogId === blog.id}
+                      onDelete={(e) => handleDeleteBlog(blog.id, e)}
+                      onOpen={() => navigate(blogDetailPath)}
+                    />
 
-                      {/* Bookmark Icon */}
-                      <Button
-                        onClick={(e) => handleBookmark(blog.id, e)}
-                        disabled={bookmarksInProgress[blog.id]}
-                        className={`absolute top-3.5 right-3.5 z-20 p-2 rounded-full backdrop-blur-md border transition-all cursor-pointer ${
-                          isBookmarked 
-                            ? 'bg-pink-500 border-pink-400 text-white' 
-                            : 'bg-black/50 border-white/10 text-slate-300 hover:text-white hover:bg-black/80'
-                        }`}
-                      >
-                        <Bookmark className="w-3.5 h-3.5" fill={isBookmarked ? "currentColor" : "none"} />
-                      </Button>
-                    </div>
-
-                    {/* Content */}
-                    <div className="p-5 flex flex-col flex-1">
-                      
-                      {/* Category Badge & Date */}
-                      <div className="flex items-center justify-between mb-3">
-                        <span className={`text-[9px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-md border bg-gradient-to-r ${getCategoryColor(blog.category)}`}>
-                          {blog.category}
-                        </span>
-                        <span className="flex items-center gap-1 text-[10px] text-slate-500 font-semibold">
-                          <Calendar className="w-3 h-3" />
-                          {new Date(blog.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </span>
-                      </div>
-
-                      {/* Title */}
-                      <h4 
-                        onClick={() => navigate(`/ai/blog/${blog._id || blog.id}`)}
-                        className="text-base font-outfit font-bold leading-snug cursor-pointer line-clamp-2 text-white group-hover:text-purple-400 transition-colors mb-2"
-                      >
-                        {blog.title}
-                      </h4>
-
-                      {/* Description */}
-                      <p className="text-xs text-slate-400 line-clamp-3 mb-4 leading-relaxed">
-                        {blog.description || blog.title}
-                      </p>
-
-                      {/* Footer Actions */}
-                      <div className="mt-auto pt-3.5 border-t border-white/5 flex items-center justify-between">
-                        
-                        {/* Author metadata */}
-                        <div className="flex items-center gap-2">
-                          <img 
-                            src={blog.author_image || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop"} 
-                            alt={blog.author_name} 
-                            className="w-8 h-8 rounded-full object-cover border border-white/10"
-                          />
-                          <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-slate-200 truncate max-w-[80px]">
-                              {blog.author_name}
-                            </span>
-                            <span className="text-[9px] text-slate-500">Author</span>
-                          </div>
+                    {/* Card Body */}
+                    <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+                      <div className="flex-1">
+                        {/* Category Pill & Date */}
+                        <div className="mb-2.5 flex items-center justify-between gap-2">
+                          <span className="cf-version-badge inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider truncate">
+                            {blog.category || 'General'}
+                          </span>
+                          <span className="cf-muted inline-flex shrink-0 items-center gap-1 text-[11px] whitespace-nowrap">
+                            <Calendar className="h-3 w-3" />
+                            {new Date(blog.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                          </span>
                         </div>
 
-                        {/* Interactive Counters */}
-                        <div className="flex items-center gap-2.5">
-                          
-                          {/* Like Button */}
-                          <Button
+                        {/* Title */}
+                        <h4
+                          onClick={() => navigate(blogDetailPath)}
+                          className="cf-title cursor-pointer font-outfit text-[17px] font-semibold leading-snug tracking-tight line-clamp-2 transition-opacity group-hover:opacity-80"
+                        >
+                          {blog.title}
+                        </h4>
+
+                        {/* Excerpt (hidden when identical to title) */}
+                        {excerpt && (
+                          <p className="cf-muted mt-1.5 text-[13px] leading-relaxed line-clamp-2">
+                            {excerpt}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Spacious Collision-Free Footer */}
+                      <div className="cf-divider-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <AuthorAvatar src={blog.author_image} name={blog.author_name} />
+                          <span className="cf-title truncate text-xs font-medium">
+                            {blog.author_name || 'Anonymous'}
+                          </span>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <button
+                            type="button"
                             onClick={(e) => handleLike(blog.id, e)}
-                            disabled={likesInProgress[blog.id]}
-                            className={`flex items-center gap-1 text-[11px] font-semibold cursor-pointer ${
-                              isLiked ? 'text-pink-500' : 'text-slate-400 hover:text-white'
-                            } transition-colors`}
+                            disabled={Boolean(likesInProgress[blog.id])}
+                            aria-label={isLiked ? 'Unlike post' : 'Like post'}
+                            className={`inline-flex items-center gap-1 text-xs font-medium transition cursor-pointer disabled:opacity-50 ${
+                              isLiked ? 'text-rose-500' : 'cf-muted hover:text-zinc-900 dark:hover:text-zinc-100'
+                            }`}
                           >
-                            <Heart className="w-3.5 h-3.5" fill={isLiked ? "currentColor" : "none"} />
+                            <Heart className="h-3.5 w-3.5" fill={isLiked ? 'currentColor' : 'none'} />
                             <span>{blog.likes_count || 0}</span>
-                          </Button>
+                          </button>
 
-                          {/* Comment Button */}
-                          <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 cursor-pointer" onClick={() => navigate(`/ai/blog/${blog._id || blog.id}`)}>
-                            <MessageSquare className="w-3.5 h-3.5" />
-                            <span>{blog.comments_count || 0}</span>
-                          </div>
-
-                          {/* Share Button */}
-                          <Button
-                            onClick={(e) => handleShare(blog.id, blog.title, e)}
-                            className="p-1.5 rounded-full hover:bg-white/5 transition-all text-slate-400 hover:text-purple-400 cursor-pointer"
-                            title="Copy link"
+                          <button
+                            type="button"
+                            onClick={() => navigate(blogDetailPath)}
+                            aria-label="View comments"
+                            className="cf-muted inline-flex items-center gap-1 text-xs font-medium transition hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
                           >
-                            <Share2 className="w-3.5 h-3.5" />
-                          </Button>
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            <span>{blog.comments_count || 0}</span>
+                          </button>
 
+                          <button
+                            type="button"
+                            onClick={(e) => handleShare(blog.id, blog.title, e)}
+                            aria-label="Copy post link"
+                            title="Copy link"
+                            className="cf-muted inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 cursor-pointer"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
-
                       </div>
-
                     </div>
                   </motion.article>
                 );

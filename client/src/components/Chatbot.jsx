@@ -6,7 +6,7 @@ import {
   X,
   Send,
   Square,
-  Sparkles,
+  Bot,
   Copy,
   Check,
   RotateCcw,
@@ -612,8 +612,8 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
           onClick={() => setIsOpen(true)}
           aria-label="Open AI coding assistant"
           title="AI Coding Assistant"
-          className={`assistant-chat-trigger fixed z-40 flex cursor-pointer items-center justify-center rounded-2xl border transition-all duration-200 group ${
-            isFlowchartRoute ? 'bottom-[124px] right-4 h-11 w-11 p-0' : 'bottom-6 right-6 p-3.5'
+          className={`assistant-chat-trigger fixed z-40 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border p-0 transition-all duration-200 group ${
+            isFlowchartRoute ? 'bottom-[124px] right-4' : 'bottom-5 right-5'
           }`}
         >
           <MessageSquare className="assistant-chat-icon h-5 w-5 transition-transform group-hover:rotate-6" strokeWidth={2.25} />
@@ -673,7 +673,7 @@ const Chatbot = ({ openTrigger, setOpenTrigger }) => {
               <header className="chatbot-header">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="chatbot-avatar-badge">
-                    <Sparkles className="h-4 w-4" />
+                    <Bot className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="chatbot-title truncate">AI Assistant</h3>

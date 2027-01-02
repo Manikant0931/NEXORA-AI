@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useUser, useClerk, useAuth } from '@clerk/clerk-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Sparkles, Upload, Image as ImageIcon, FileText, Loader2, 
+  Wand2, Upload, Image as ImageIcon, FileText, Loader2, 
   ArrowLeft, X, ChevronDown, Bold, Heading2, AlignLeft, List,
   PenTool, Brain, Check, RefreshCw
 } from 'lucide-react';
@@ -266,15 +266,17 @@ const BlogEditor = () => {
     <div className="w-full relative text-white bg-transparent">
       
       {/* Page Header */}
-      <div className="flex items-center justify-between mb-8">
-        <Button
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <button
+          type="button"
           onClick={() => navigate('/ai/blogs')}
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white transition-colors cursor-pointer"
+          className="cf-control-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Explore
-        </Button>
-        <span className="text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded border border-purple-500/30 bg-purple-500/10 text-purple-400">
-          {editingId ? 'Edit Blog Post' : 'Nexora AI Publisher'}
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Explore
+        </button>
+        <span className="cf-version-badge rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">
+          {editingId ? 'Edit Post' : 'Publisher'}
         </span>
       </div>
 
@@ -303,7 +305,7 @@ const BlogEditor = () => {
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Sparkles className="w-4 h-4" />
+            <Wand2 className="w-4 h-4" />
             Generate From AI
           </Button>
         </div>
@@ -503,23 +505,26 @@ const BlogEditor = () => {
                 className="space-y-6"
               >
                 <div>
-                  <h2 className="text-xl font-outfit font-black text-white flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-purple-400 animate-pulse" />
-                    AI Co-Writer Studio
+                  <h2 className="cf-title font-outfit text-lg font-semibold flex items-center gap-2">
+                    <PenTool className="h-4 w-4 cf-muted" />
+                    AI Draft Generator
                   </h2>
-                  <p className="text-slate-400 text-xs mt-1">Provide a prompt, title, or image and let Gemini draft the content instantly.</p>
+                  <p className="cf-muted mt-1 text-xs">Enter a topic or upload an image to generate a draft.</p>
                 </div>
 
-                <div className="space-y-5">
+                <div className="space-y-4">
                   {/* Topic Prompt Input */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wide">Enter Topic / Context (Required)</label>
+                    <label htmlFor="ai-blog-topic" className="cf-muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
+                      Topic
+                    </label>
                     <textarea
+                      id="ai-blog-topic"
                       rows={3}
                       value={aiTopic}
                       onChange={(e) => setAiTopic(e.target.value)}
-                      placeholder="Enter a title prompt or topic details, e.g. 'Virat Kohli's career statistics' or 'Top web development trends in 2026'..."
-                      className="w-full p-3.5 text-xs rounded-xl border border-white/10 bg-black/40 text-white outline-none focus:border-purple-500/50 resize-none shadow-inner"
+                      placeholder="e.g., How to structure a scalable Node.js and React application..."
+                      className="cf-input w-full resize-none rounded-xl px-3.5 py-3 text-sm outline-none transition"
                     />
                   </div>
 
@@ -554,25 +559,25 @@ const BlogEditor = () => {
                     </div>
                   </div>
 
-                  {/* "Generate From API" Trigger */}
-                  <Button
+                  {/* Generate Trigger */}
+                  <button
                     type="button"
                     onClick={handleAiGenerate}
                     disabled={aiGenerating}
-                    className="w-full py-4 bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 text-white font-bold rounded-xl text-sm shadow-md border border-white/10 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="cf-charcoal-btn flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-50"
                   >
                     {aiGenerating ? (
                       <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Generating Post...
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Generating Draft...
                       </>
                     ) : (
                       <>
-                        <Brain className="w-4 h-4 animate-pulse" />
-                        Generate From API
+                        <Brain className="h-4 w-4" />
+                        Generate Draft
                       </>
                     )}
-                  </Button>
+                  </button>
                 </div>
               </motion.div>
             )}
@@ -604,7 +609,7 @@ const BlogEditor = () => {
           >
             <div className="relative flex flex-col items-center p-8 max-w-sm text-center">
               <div className="w-20 h-20 rounded-full border-2 border-purple-500/20 border-t-purple-500 border-r-purple-500 animate-spin flex items-center justify-center shadow-[0_0_50px_rgba(168,85,247,0.25)]">
-                <Sparkles className="w-8 h-8 text-purple-400 animate-pulse" />
+                <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
               </div>
               
               <h3 className="text-lg font-outfit font-black tracking-wide mt-6 bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-400 bg-clip-text text-transparent">

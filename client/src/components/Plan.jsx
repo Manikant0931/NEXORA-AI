@@ -3,7 +3,7 @@ import Button from './ui/Button';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Check, Sparkles, Zap, Cpu } from 'lucide-react';
+import { Check, CreditCard, Zap, Cpu } from 'lucide-react';
 import { useAuth, useClerk } from '@clerk/clerk-react';
 import toast from 'react-hot-toast';
 import api, { logApiFailure } from '../config/api';
@@ -194,7 +194,7 @@ const Plan = () => {
             transition={{ duration: 0.6 }}
             className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-300"
           >
-            <Sparkles className="w-3.5 h-3.5 text-slate-400" />
+            <CreditCard className="w-3.5 h-3.5 text-slate-400" />
             Pricing Plans
           </motion.div>
           

@@ -3,6 +3,8 @@ import { useUser } from '@clerk/clerk-react'
 import Navbar from '../components/Navbar'
 import AuthenticatedHome from './AuthenticatedHome'
 import Hero from '../components/Hero'
+import RepoAnalyzerShowcase from '../components/RepoAnalyzerShowcase'
+import MultiplayerShowcase from '../components/MultiplayerShowcase'
 import Showcase from '../components/Showcase'
 import AiTools from '../components/AiTools'
 import Testimonial from '../components/Testimonial'
@@ -41,6 +43,8 @@ const Home = ({ onOpenChat }) => {
     <main className="min-h-screen overflow-x-hidden bg-[var(--background)] text-white selection:bg-violet-300/25">
       <Navbar />
       <Hero/>
+      <RepoAnalyzerShowcase />
+      <MultiplayerShowcase />
       <Showcase />
       <AiTools onOpenChat={onOpenChat} />
       <Testimonial/>

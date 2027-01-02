@@ -5,7 +5,7 @@ import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Sparkles, Upload, Image as ImageIcon, Trash2, Edit3, 
+  Wand2, PenLine, Upload, Image as ImageIcon, Trash2, Edit3, 
   FileText, Bold, Italic, Link as LinkIcon, Heading2, 
   Heading3, List, Quote, Code, Eye, Loader2,
   Calendar, Check, X, RefreshCw, Star, Heart, FileDown, BookOpen
@@ -437,7 +437,7 @@ const CreateBlog = () => {
         <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/5 rounded-full blur-3xl pointer-events-none"></div>
         <div>
           <h1 className="text-2xl font-outfit font-black text-white flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-purple-400 animate-pulse" />
+            <PenLine className="w-6 h-6 text-purple-400" />
             AI Blogging Studio
           </h1>
           <p className="text-slate-400 text-xs mt-1">Draft articles, build templates manually, or let Gemini analyze visual context to generate complete SEO articles.</p>
@@ -461,7 +461,7 @@ const CreateBlog = () => {
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-full blur-2xl"></div>
             
             <h3 className="text-base font-bold flex items-center gap-2">
-              <Sparkles className="w-4.5 h-4.5 text-purple-400" />
+              <FileText className="w-4.5 h-4.5 text-purple-400" />
               AI Generating Context
             </h3>
             
@@ -521,7 +521,7 @@ const CreateBlog = () => {
               disabled={aiGenerating}
               className="flex items-center justify-center gap-2 w-full py-3 bg-gradient-to-r from-purple-600 to-pink-500 text-white font-bold rounded-xl text-xs shadow border border-white/10 cursor-pointer transition-all"
             >
-              <Sparkles className="w-4 h-4" />
+              <Wand2 className="w-4 h-4" />
               Generate with AI
             </Button>
           </div>
@@ -886,7 +886,7 @@ const CreateBlog = () => {
           >
             <div className="relative flex flex-col items-center p-8 max-w-sm text-center">
               <div className="w-20 h-20 rounded-full border-2 border-purple-500/20 border-t-purple-500 border-r-purple-500 animate-spin flex items-center justify-center shadow-[0_0_50px_rgba(168,85,247,0.25)]">
-                <Sparkles className="w-8 h-8 text-purple-400 animate-pulse" />
+                <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
               </div>
               
               <h3 className="text-lg font-outfit font-black tracking-wide mt-6 bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-400 bg-clip-text text-transparent">

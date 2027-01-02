@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileText, LayoutGrid, Code2, Terminal, Sparkles, Home, Github } from 'lucide-react';
+import { FileText, LayoutGrid, Code2, Terminal, Wrench, Home, Github } from 'lucide-react';
 
 const steps = [
   {
@@ -33,7 +33,7 @@ const steps = [
   {
     title: 'Test & Refactor',
     phase: 'Refactor',
-    icon: Sparkles,
+    icon: Wrench,
     desc: 'Diagnose bottlenecks and validate schemas',
     color: '#9aa8b7'
   }

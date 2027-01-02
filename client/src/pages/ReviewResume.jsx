@@ -5,7 +5,8 @@ import {
   FileText, 
   ClipboardCheck, 
   Upload, 
-  Sparkles, 
+  Wand2,
+  SlidersHorizontal,
   RefreshCw, 
   ChevronRight, 
   CheckCircle, 
@@ -330,7 +331,7 @@ const ReviewResume = () => {
               <form onSubmit={handleReviewResume} className="space-y-6">
                 <div className='flex items-center justify-between mb-4 border-b border-white/10 pb-4'>
                   <h2 className='text-lg font-semibold text-white'>Audit Parameters</h2>
-                  <Sparkles className='w-5 h-5 text-cyan-400' />
+                  <SlidersHorizontal className='w-5 h-5 text-cyan-400' />
                 </div>
 
                 {/* PDF/DOCX Upload */}
@@ -461,7 +462,7 @@ const ReviewResume = () => {
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <Wand2 className="w-3.5 h-3.5" />
                         Rewrite Resume
                       </>
                     )}
@@ -707,7 +708,7 @@ const ReviewResume = () => {
                           <div className="prose prose-invert max-w-none text-gray-300 p-5 border border-purple-500/20 rounded-2xl bg-purple-950/5 shadow-inner min-h-[350px]">
                             <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
                               <span className="text-[10px] font-bold text-purple-400 uppercase font-mono tracking-widest flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 animate-pulse text-purple-400" />
+                                <ClipboardCheck className="w-3.5 h-3.5 text-purple-400" />
                                 Interactive AI-Optimized Resume Preview
                               </span>
                             </div>
@@ -740,7 +741,7 @@ const ReviewResume = () => {
                 <div className="bg-neutral-900/80 px-6 py-4 border-t border-white/10 flex flex-col gap-3">
                   <div className="flex items-center gap-2 justify-between">
                     <span className="text-[10px] font-bold text-purple-400 uppercase font-mono tracking-wider flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                      <Wrench className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                       AI Live Resume Modifier
                     </span>
                     <span className="text-[9px] text-slate-500 italic font-light">
@@ -768,7 +769,7 @@ const ReviewResume = () => {
                         </>
                       ) : (
                         <>
-                          <Sparkles className="w-3.5 h-3.5" />
+                          <Wand2 className="w-3.5 h-3.5" />
                           <span>Modify</span>
                         </>
                       )}
@@ -797,7 +798,7 @@ const ReviewResume = () => {
               <form onSubmit={handleGenerateResume} className="space-y-5">
                 <div className='flex items-center justify-between mb-4 border-b border-white/10 pb-4'>
                   <h2 className='text-lg font-semibold text-white'>Resume Parameters</h2>
-                  <Sparkles className='w-5 h-5 text-purple-400' />
+                  <SlidersHorizontal className='w-5 h-5 text-purple-400' />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -886,7 +887,7 @@ const ReviewResume = () => {
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-5 h-5" />
+                      <Wand2 className="w-5 h-5" />
                       Generate AI Resume
                     </>
                   )}
@@ -947,7 +948,7 @@ const ReviewResume = () => {
                       >
                         <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
                           <span className="text-xs font-bold text-purple-400 uppercase font-mono tracking-widest flex items-center gap-1.5">
-                            <Sparkles className="w-4 h-4 animate-pulse" />
+                            <ClipboardCheck className="w-4 h-4" />
                             Premium ATS-Optimized Resume Draft
                           </span>
                         </div>

@@ -13,3 +13,18 @@ scratch/
 
 .vercel
 .env*
+
+# Test files (keep local only)
+tests/
+__tests__/
+*.test.js
+*.test.jsx
+*.test.ts
+*.test.tsx
+*.spec.js
+*.spec.jsx
+*.spec.ts
+*.spec.tsx
+server/test_*.js
+server/geminiTest.js
+server/vitest.config.js

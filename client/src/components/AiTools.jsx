@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 import { motion } from 'framer-motion';
-import { Workflow, Image, Layers, FileText, SquarePen, MessageSquare, Sparkles } from 'lucide-react';
+import { Workflow, Image, Layers, FileText, SquarePen, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const AiTools = ({ onOpenChat }) => {
@@ -92,7 +92,6 @@ const AiTools = ({ onOpenChat }) => {
           viewport={{ once: true }}
           className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-300/15 bg-violet-300/[0.06] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-violet-200"
         >
-          <Sparkles className="h-3.5 w-3.5 text-violet-200" />
           Tools for every stage
         </motion.div>
         

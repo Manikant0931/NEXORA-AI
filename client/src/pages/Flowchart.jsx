@@ -1,7 +1,7 @@
 
 import Button from '../components/ui/Button';
 import React, { useState, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ReactFlow,
   MiniMap,
@@ -16,7 +16,6 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
-  Sparkles,
   ArrowLeft,
   Download,
   Save,
@@ -40,19 +39,27 @@ import {
   Loader2,
   FileDown,
   ChevronDown,
+  Layers,
   PanelRight,
   Camera,
   FileJson,
-  Scan
+  Scan,
+  Share2,
+  Eye,
+  Lock
 } from 'lucide-react';
 import { useAuth } from '@clerk/clerk-react';
 import { toPng } from 'html-to-image';
 import toast from 'react-hot-toast';
 import TaskNode from "../components/TaskNode";
 import SavedWorkflowsPanel from "../components/SavedWorkflowsPanel";
+import RepoInsightsPanel from "../components/RepoInsightsPanel";
+import LiveCursors from "../components/LiveCursors";
+import ShareRoomModal from "../components/ShareRoomModal";
+import { useWorkflowCollab } from "../hooks/useWorkflowCollab";
 import ThemeContext from "../config/ThemeContext";
 import api, { logApiFailure } from "../config/api";
-import { buildFlowElements } from "../utils/buildFlowElements";
+import { buildFlowElements, layoutRepoGraph } from "../utils/buildFlowElements";
 import { formatTextFlow } from "../utils/formatTextFlow";
 import { downloadWorkflowMarkdown, slugifyProjectName } from "../utils/exportWorkflowMarkdown";
 
@@ -77,7 +84,7 @@ const CustomNode = ({ data }) => {
     if (name.includes("deployment")) return <Rocket className="w-3.5 h-3.5 text-orange-400 shrink-0" />;
     if (name.includes("maintenance")) return <Settings2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
     
-    return <Sparkles className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
+    return <Layers className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
   };
   
   return (
@@ -424,15 +431,22 @@ const readStoredWorkflowMeta = () => {
 const Flowchart = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { workflowId: routeWorkflowId } = useParams();
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get('invite')?.trim() || '';
   const { getToken, isSignedIn } = useAuth();
   const { theme } = useContext(ThemeContext);
   const isLight = theme === 'light';
   const storedMeta = useMemo(() => readStoredWorkflowMeta(), []);
   const exportMenuRef = useRef(null);
   const flowWrapperRef = useRef(null);
+  const isRemoteUpdateRef = useRef(false);
+  const skipLayoutResetRef = useRef(false);
+  const workflowVersionRef = useRef(null);
 
-  // Retrieve flow config
+  // Retrieve flow config (skip local cache when opening a specific shared room URL)
   const initialData = useMemo(() => {
+    if (routeWorkflowId) return null;
     if (location.state?.flowchartData) return location.state.flowchartData;
     const stored = localStorage.getItem('quickai_flowchart_data');
     if (stored) {
@@ -443,20 +457,35 @@ const Flowchart = () => {
       }
     }
     return DEFAULT_MOCK_PLAN;
-  }, [location.state]);
+  }, [location.state, routeWorkflowId]);
 
   const [userPrompt, setUserPrompt] = useState(() => {
+    if (routeWorkflowId) return "Loading shared workflow...";
     if (location.state?.userPrompt) return location.state.userPrompt;
     return localStorage.getItem('quickai_flowchart_prompt') || "AI Workflow Generator";
   });
 
   const [flowchartData, setFlowchartData] = useState(initialData);
+  const repoAnalysis = useMemo(
+    () => flowchartData?.repoAnalysis || (routeWorkflowId ? null : location.state?.repoAnalysis) || null,
+    [flowchartData, location.state, routeWorkflowId]
+  );
+  const [inspectorTab, setInspectorTab] = useState(() => (
+    initialData?.repoAnalysis || (!routeWorkflowId && location.state?.repoAnalysis) ? 'insights' : 'add'
+  ));
   const [activeWorkflowId, setActiveWorkflowId] = useState(
-    location.state?.workflowId || storedMeta.id || null
+    routeWorkflowId || location.state?.workflowId || storedMeta.id || null
   );
   const [workflowVersion, setWorkflowVersion] = useState(
-    location.state?.workflowVersion || storedMeta.version || (location.state?.workflowId || storedMeta.id ? 1 : null)
+    routeWorkflowId
+      ? null
+      : location.state?.workflowVersion || storedMeta.version || (location.state?.workflowId || storedMeta.id ? 1 : null)
   );
+  const [accessRole, setAccessRole] = useState(routeWorkflowId ? null : 'owner');
+  const [isLoadingSharedRoom, setIsLoadingSharedRoom] = useState(Boolean(routeWorkflowId));
+  const [accessError, setAccessError] = useState(null);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isSavingWorkflow, setIsSavingWorkflow] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isInspectorOpen, setIsInspectorOpen] = useState(() => (
@@ -485,6 +514,10 @@ const Flowchart = () => {
   // Copy state
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    workflowVersionRef.current = workflowVersion;
+  }, [workflowVersion]);
+
   // Close Export dropdown on outside click or Escape
   useEffect(() => {
     if (!isExportOpen) return undefined;
@@ -504,8 +537,70 @@ const Flowchart = () => {
     };
   }, [isExportOpen]);
 
-  // Sync persisted version and workflow_data from NeonDB after page refresh
+  // Load shared or deep-linked workflow room via /api/workflows/:id/access
   useEffect(() => {
+    if (!routeWorkflowId) {
+      setIsLoadingSharedRoom(false);
+      setAccessError(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const loadSharedRoom = async () => {
+      if (!isSignedIn) return;
+      setIsLoadingSharedRoom(true);
+      setAccessError(null);
+
+      try {
+        const token = await getToken();
+        const query = inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : '';
+        const response = await api.get(`/api/workflows/${routeWorkflowId}/access${query}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        const saved = response.data?.workflow;
+        if (!cancelled && response.data?.success && saved?.workflow_data) {
+          const roleFromApi = response.data.role || 'viewer';
+          setFlowchartData(saved.workflow_data);
+          setActiveWorkflowId(saved.id);
+          setWorkflowVersion(saved.version ?? 1);
+          setAccessRole(roleFromApi);
+          setUserPrompt(saved.prompt || saved.title || 'Shared Workflow');
+          setInspectorTab(saved.workflow_data?.repoAnalysis ? 'insights' : 'add');
+
+          if (roleFromApi === 'owner') {
+            localStorage.setItem('quickai_flowchart_data', JSON.stringify(saved.workflow_data));
+            localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+              id: saved.id,
+              version: saved.version ?? 1
+            }));
+            if (saved.prompt) {
+              localStorage.setItem('quickai_flowchart_prompt', saved.prompt);
+            }
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const message =
+            err.response?.data?.message ||
+            'This workflow is private, missing, or the invite link has been revoked.';
+          setAccessError(message);
+          setAccessRole(null);
+        }
+      } finally {
+        if (!cancelled) setIsLoadingSharedRoom(false);
+      }
+    };
+
+    loadSharedRoom();
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, inviteToken, isSignedIn, routeWorkflowId]);
+
+  // Sync persisted version and workflow_data from NeonDB after page refresh (solo mode only)
+  useEffect(() => {
+    if (routeWorkflowId) return undefined;
     let cancelled = false;
     const syncLatestWorkflow = async () => {
       if (!isSignedIn || !activeWorkflowId) return;
@@ -518,6 +613,7 @@ const Flowchart = () => {
         if (!cancelled && response.data?.success && saved?.workflow_data) {
           setFlowchartData(saved.workflow_data);
           setWorkflowVersion(saved.version ?? 1);
+          setAccessRole('owner');
           localStorage.setItem('quickai_flowchart_data', JSON.stringify(saved.workflow_data));
           localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
             id: saved.id,
@@ -540,32 +636,240 @@ const Flowchart = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeWorkflowId, getToken, isSignedIn]);
+  }, [activeWorkflowId, getToken, isSignedIn, routeWorkflowId]);
 
   // Sync default selected phase
   useEffect(() => {
-    if (flowchartData && flowchartData.root?.children?.length > 0) {
+    if (flowchartData && flowchartData.root?.children?.length > 0 && !selectedPhaseId) {
       setSelectedPhaseId(flowchartData.root.children[0].id);
     }
-  }, [flowchartData]);
+  }, [flowchartData, selectedPhaseId]);
 
-  // Generate nodes and edges
+  // Generate nodes and edges (preserve real inter-layer/module edges for analyzed GitHub repos)
   const { initialNodes, initialEdges } = useMemo(() => {
     if (!flowchartData || !flowchartData.root) return { initialNodes: [], initialEdges: [] };
+    if (repoAnalysis?.graph?.nodes?.length > 0) {
+      const { nodes, edges } = layoutRepoGraph(repoAnalysis.graph, direction, { isLight });
+      return { initialNodes: nodes, initialEdges: edges };
+    }
     const { nodes, edges } = buildFlowElements(flowchartData, direction, { isLight });
     return { initialNodes: nodes, initialEdges: edges };
-  }, [flowchartData, direction, isLight]);
+  }, [flowchartData, repoAnalysis, direction, isLight]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
-  // Sync state if elements change
+  // Sync state if elements change (skip resetting dragged positions on remote edits)
   useEffect(() => {
+    if (skipLayoutResetRef.current) {
+      skipLayoutResetRef.current = false;
+      return;
+    }
     setNodes(initialNodes);
     setEdges(initialEdges);
   }, [initialNodes, initialEdges, setNodes, setEdges]);
 
-  // Handle node click to launch editable node drawer/modal
+  // Apply remote collaboration mutations with echo-loop protection
+  const handleRemoteNodeMove = useCallback(({ nodeId, position }) => {
+    if (!nodeId || !position) return;
+    isRemoteUpdateRef.current = true;
+    setNodes((nds) =>
+      nds.map((n) => (n.id === nodeId ? { ...n, position } : n))
+    );
+    requestAnimationFrame(() => {
+      isRemoteUpdateRef.current = false;
+    });
+  }, [setNodes]);
+
+  const handleRemoteNodeUpdate = useCallback(({ nodeId, data }) => {
+    if (!nodeId || !data) return;
+    isRemoteUpdateRef.current = true;
+    skipLayoutResetRef.current = true;
+
+    setNodes((nds) =>
+      nds.map((n) => {
+        if (n.id !== nodeId) return n;
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            ...(typeof data.label === 'string' ? { label: data.label } : {}),
+            ...(typeof data.details === 'string' ? { details: data.details } : {}),
+            ...(Array.isArray(data.features) ? { features: data.features } : {})
+          }
+        };
+      })
+    );
+
+    setFlowchartData((prev) => {
+      if (!prev?.root?.children) return prev;
+      const updatedRepoAnalysis = prev?.repoAnalysis?.graph?.nodes
+        ? {
+            ...prev.repoAnalysis,
+            graph: {
+              ...prev.repoAnalysis.graph,
+              nodes: prev.repoAnalysis.graph.nodes.map((node) =>
+                node.id === nodeId
+                  ? {
+                      ...node,
+                      data: {
+                        ...node.data,
+                        ...(typeof data.label === 'string' ? { label: data.label } : {}),
+                        ...(typeof data.details === 'string' ? { details: data.details } : {}),
+                        ...(Array.isArray(data.features) ? { features: data.features } : {})
+                      }
+                    }
+                  : node
+              )
+            }
+          }
+        : prev?.repoAnalysis;
+
+      return {
+        ...prev,
+        ...(updatedRepoAnalysis ? { repoAnalysis: updatedRepoAnalysis } : {}),
+        root: {
+          ...prev.root,
+          children: prev.root.children.map((phase) => {
+            if (data.phaseId && phase.id !== data.phaseId) return phase;
+            return {
+              ...phase,
+              children: (phase.children || []).map((task) => {
+                const candidateId = `${phase.id}-${task.id}`;
+                const match = data.taskId ? task.id === data.taskId : candidateId === nodeId;
+                if (!match) return task;
+                return {
+                  ...task,
+                  ...(typeof data.label === 'string' ? { label: data.label } : {}),
+                  ...(typeof data.details === 'string' ? { details: data.details } : {}),
+                  ...(Array.isArray(data.features) ? { features: data.features } : {})
+                };
+              })
+            };
+          })
+        }
+      };
+    });
+
+    requestAnimationFrame(() => {
+      isRemoteUpdateRef.current = false;
+    });
+  }, [setNodes]);
+
+  const handleRemoteNodeAdd = useCallback(({ node, edge }) => {
+    if (!node?.id) return;
+    isRemoteUpdateRef.current = true;
+    skipLayoutResetRef.current = true;
+
+    setNodes((nds) => (nds.some((n) => n.id === node.id) ? nds : [...nds, node]));
+    if (edge?.id) {
+      setEdges((eds) => (eds.some((e) => e.id === edge.id) ? eds : [...eds, edge]));
+    }
+
+    const phaseId = node.data?.phaseId;
+    const taskId = node.data?.taskId;
+    if (phaseId && taskId) {
+      setFlowchartData((prev) => {
+        if (!prev?.root?.children) return prev;
+        const newTask = {
+          id: taskId,
+          label: node.data.label || 'New Task',
+          details: node.data.details || 'Custom developer outline.',
+          tools: Array.isArray(node.data.tools) ? node.data.tools : ['Custom'],
+          features: Array.isArray(node.data.features) ? node.data.features : [],
+          databaseTables: Array.isArray(node.data.databaseTables) ? node.data.databaseTables : [],
+          apiEndpoints: Array.isArray(node.data.apiEndpoints) ? node.data.apiEndpoints : [],
+          testingTools: Array.isArray(node.data.testingTools) ? node.data.testingTools : [],
+          deploymentTools: Array.isArray(node.data.deploymentTools) ? node.data.deploymentTools : []
+        };
+
+        return {
+          ...prev,
+          root: {
+            ...prev.root,
+            children: prev.root.children.map((phase) => {
+              if (phase.id !== phaseId) return phase;
+              if ((phase.children || []).some((t) => t.id === taskId)) return phase;
+              return { ...phase, children: [...(phase.children || []), newTask] };
+            })
+          }
+        };
+      });
+    }
+
+    requestAnimationFrame(() => {
+      isRemoteUpdateRef.current = false;
+    });
+  }, [setEdges, setNodes]);
+
+  const handleRemoteNodeDelete = useCallback(({ nodeId }) => {
+    if (!nodeId) return;
+    isRemoteUpdateRef.current = true;
+    skipLayoutResetRef.current = true;
+    setNodes((nds) => nds.filter((n) => n.id !== nodeId));
+    setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
+    requestAnimationFrame(() => {
+      isRemoteUpdateRef.current = false;
+    });
+  }, [setEdges, setNodes]);
+
+  const handleRemoteWorkflowSaved = useCallback(({ version, savedBy }) => {
+    if (!Number.isInteger(version)) return;
+    if (workflowVersionRef.current && version <= workflowVersionRef.current) return;
+    setWorkflowVersion(version);
+    toast.success(`${savedBy || 'Collaborator'} saved v${version}`);
+  }, []);
+
+  const handlePermissionDenied = useCallback(() => {
+    toast.error('View-only mode: edits are disabled.');
+  }, []);
+
+  const collab = useWorkflowCollab({
+    workflowId: activeWorkflowId,
+    inviteToken,
+    enabled: Boolean(isSignedIn && activeWorkflowId && !accessError && !isLoadingSharedRoom),
+    onNodeMove: handleRemoteNodeMove,
+    onNodeUpdate: handleRemoteNodeUpdate,
+    onNodeAdd: handleRemoteNodeAdd,
+    onNodeDelete: handleRemoteNodeDelete,
+    onWorkflowSaved: handleRemoteWorkflowSaved,
+    onPermissionDenied: handlePermissionDenied
+  });
+
+  const effectiveRole = collab.role || accessRole || (routeWorkflowId ? null : 'owner');
+  const isViewer = effectiveRole === 'viewer';
+  const isOwner = effectiveRole === 'owner';
+  const canEdit = effectiveRole === 'owner' || effectiveRole === 'editor';
+
+  const handleNodesChangeGuarded = useCallback(
+    (changes) => {
+      if (isViewer) {
+        const safeChanges = changes.filter((c) => c.type !== 'position' || !c.dragging);
+        onNodesChange(safeChanges);
+        return;
+      }
+      onNodesChange(changes);
+    },
+    [isViewer, onNodesChange]
+  );
+
+  const handleNodeDrag = useCallback(
+    (_event, node) => {
+      if (isRemoteUpdateRef.current || !canEdit || !node?.id || !node?.position) return;
+      collab.emitNodeMove(node.id, node.position);
+    },
+    [canEdit, collab]
+  );
+
+  const handleNodeDragStop = useCallback(
+    (_event, node) => {
+      if (isRemoteUpdateRef.current || !canEdit || !node?.id || !node?.position) return;
+      collab.emitNodeMove(node.id, node.position);
+    },
+    [canEdit, collab]
+  );
+
+  // Handle node click to launch editable (or read-only for viewers) node modal
   const onNodeClick = useCallback((event, node) => {
     if (node.id === 'root' || node.type === 'workflowNode' || node.type === 'phaseNode' || node.data?.isPhase) {
       return;
@@ -603,7 +907,7 @@ const Flowchart = () => {
 
   const handleSaveNodeChanges = async (e) => {
     e?.preventDefault();
-    if (!selectedNode) return;
+    if (!selectedNode || isViewer) return;
 
     const cleanTitle = editTitle.trim();
     const cleanSummary = editSummary.trim();
@@ -618,8 +922,38 @@ const Flowchart = () => {
       return;
     }
 
+    const updatedRepoAnalysis = flowchartData?.repoAnalysis?.graph?.nodes
+      ? {
+          ...flowchartData.repoAnalysis,
+          graph: {
+            ...flowchartData.repoAnalysis.graph,
+            nodes: flowchartData.repoAnalysis.graph.nodes.map((node) => {
+              const samePhase = selectedNode.phaseId
+                ? node.data?.phaseId === selectedNode.phaseId
+                : node.data?.phaseName === selectedNode.phaseName;
+              const sameTask = selectedNode.taskId
+                ? node.data?.taskId === selectedNode.taskId
+                : node.data?.label === selectedNode.label;
+              if (samePhase && sameTask) {
+                return {
+                  ...node,
+                  data: {
+                    ...node.data,
+                    label: cleanTitle,
+                    details: cleanSummary,
+                    features: cleanDetails
+                  }
+                };
+              }
+              return node;
+            })
+          }
+        }
+      : flowchartData?.repoAnalysis;
+
     const updatedData = {
       ...flowchartData,
+      ...(updatedRepoAnalysis ? { repoAnalysis: updatedRepoAnalysis } : {}),
       root: {
         ...flowchartData.root,
         children: (flowchartData.root?.children || []).map((phase) => {
@@ -653,9 +987,37 @@ const Flowchart = () => {
 
     const previousData = flowchartData;
     const previousNode = selectedNode;
+    const canvasNodeId = selectedNode.phaseId && selectedNode.taskId
+      ? `${selectedNode.phaseId}-${selectedNode.taskId}`
+      : null;
 
-    // Update React Flow canvas immediately for responsive editing
+    // Update React Flow canvas immediately (preserving dragged positions) and broadcast to room
+    skipLayoutResetRef.current = true;
     setFlowchartData(updatedData);
+    if (canvasNodeId) {
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === canvasNodeId
+            ? {
+                ...n,
+                data: {
+                  ...n.data,
+                  label: cleanTitle,
+                  details: cleanSummary,
+                  features: cleanDetails
+                }
+              }
+            : n
+        )
+      );
+      collab.emitNodeUpdate(canvasNodeId, {
+        phaseId: selectedNode.phaseId,
+        taskId: selectedNode.taskId,
+        label: cleanTitle,
+        details: cleanSummary,
+        features: cleanDetails
+      });
+    }
     setSelectedNode((prev) =>
       prev ? { ...prev, label: cleanTitle, details: cleanSummary, features: cleanDetails } : prev
     );
@@ -663,15 +1025,18 @@ const Flowchart = () => {
     if (activeWorkflowId && isSignedIn) {
       try {
         const token = await getToken();
+        const headers = { Authorization: `Bearer ${token}` };
+        if (inviteToken) headers['X-Invite-Token'] = inviteToken;
+        if (collab.socketId) headers['X-Socket-Id'] = collab.socketId;
+
         const response = await api.put(
           `/api/workflows/${activeWorkflowId}`,
           {
             workflow_data: updatedData,
-            title: updatedData.root?.label
+            title: updatedData.root?.label,
+            ...(inviteToken ? { inviteToken } : {})
           },
-          {
-            headers: { Authorization: `Bearer ${token}` }
-          }
+          { headers }
         );
 
         if (!response.data?.success || !response.data?.workflow) {
@@ -679,13 +1044,16 @@ const Flowchart = () => {
         }
 
         const saved = response.data.workflow;
+        skipLayoutResetRef.current = true;
         setFlowchartData(saved.workflow_data);
         setWorkflowVersion(saved.version);
-        localStorage.setItem('quickai_flowchart_data', JSON.stringify(saved.workflow_data));
-        localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
-          id: saved.id,
-          version: saved.version
-        }));
+        if (isOwner) {
+          localStorage.setItem('quickai_flowchart_data', JSON.stringify(saved.workflow_data));
+          localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+            id: saved.id,
+            version: saved.version
+          }));
+        }
         toast.success(`Saved changes (v${saved.version})`);
         setIsDetailViewOpen(false);
         setSelectedNode(null);
@@ -713,6 +1081,7 @@ const Flowchart = () => {
   // Add custom node
   const handleAddNode = (e) => {
     e.preventDefault();
+    if (isViewer) return;
     if (!newNodeName.trim()) {
       toast.error("Please enter a task name!");
       return;
@@ -730,8 +1099,73 @@ const Flowchart = () => {
       deploymentTools: []
     };
 
+    const targetPhaseMeta = flowchartData.root?.children?.find((p) => p.id === selectedPhaseId);
+    const existingPhaseNode = flowchartData?.repoAnalysis?.graph?.nodes?.find((n) => n.id === selectedPhaseId);
+    const existingLayerTasks = (flowchartData?.repoAnalysis?.graph?.nodes || []).filter(
+      (n) => n.type === 'taskNode' && n.data?.phaseId === selectedPhaseId
+    );
+    const maxTaskY = existingLayerTasks.reduce(
+      (maxY, n) => Math.max(maxY, n.position?.y ?? 140),
+      existingPhaseNode?.position?.y ?? 140
+    );
+
+    const updatedRepoAnalysis = flowchartData?.repoAnalysis?.graph?.nodes
+      ? {
+          ...flowchartData.repoAnalysis,
+          graph: {
+            ...flowchartData.repoAnalysis.graph,
+            nodes: [
+              ...flowchartData.repoAnalysis.graph.nodes,
+              {
+                id: `${selectedPhaseId}-${newTask.id}`,
+                type: 'taskNode',
+                position: {
+                  x: existingPhaseNode?.position?.x ?? 0,
+                  y: maxTaskY + 112
+                },
+                data: {
+                  phaseId: selectedPhaseId,
+                  taskId: newTask.id,
+                  label: newTask.label,
+                  details: newTask.details,
+                  tools: newTask.tools,
+                  features: [],
+                  databaseTables: [],
+                  apiEndpoints: [],
+                  testingTools: [],
+                  deploymentTools: [],
+                  phaseName: targetPhaseMeta?.label || '',
+                  direction,
+                  color: targetPhaseMeta?.color || '#71717a'
+                }
+              }
+            ],
+            edges: [
+              ...(flowchartData.repoAnalysis.graph.edges || []),
+              {
+                id: `e-${selectedPhaseId}-${newTask.id}`,
+                source: selectedPhaseId,
+                target: `${selectedPhaseId}-${newTask.id}`,
+                type: 'smoothstep',
+                style: {
+                  stroke: targetPhaseMeta?.color || '#71717a',
+                  strokeWidth: 1.75
+                },
+                markerEnd: {
+                  type: 'arrowclosed',
+                  width: 14,
+                  height: 14,
+                  color: targetPhaseMeta?.color || '#71717a'
+                }
+              }
+            ]
+          }
+        }
+      : flowchartData?.repoAnalysis;
+
     const updatedData = {
       ...flowchartData,
+      ...(updatedRepoAnalysis ? { repoAnalysis: updatedRepoAnalysis } : {}),
       root: {
         ...flowchartData.root,
         children: (flowchartData.root?.children || []).map((phase) =>
@@ -743,8 +1177,61 @@ const Flowchart = () => {
     };
     const targetPhase = updatedData.root?.children?.find(p => p.id === selectedPhaseId);
     if (targetPhase) {
+      const newCanvasNodeId = `${selectedPhaseId}-${newTask.id}`;
+      const phaseNodeOnCanvas = nodes.find((n) => n.id === selectedPhaseId);
+      const siblingTasksOnCanvas = nodes.filter(
+        (n) => n.type === 'taskNode' && n.data?.phaseId === selectedPhaseId
+      );
+      const maxCanvasY = siblingTasksOnCanvas.reduce(
+        (maxY, n) => Math.max(maxY, n.position?.y ?? 140),
+        phaseNodeOnCanvas?.position?.y ?? 140
+      );
+      const accent = targetPhase.color || (isLight ? '#52525b' : '#a1a1aa');
+      const newCanvasNode = {
+        id: newCanvasNodeId,
+        type: 'taskNode',
+        position: {
+          x: phaseNodeOnCanvas?.position?.x ?? 0,
+          y: maxCanvasY + 112
+        },
+        data: {
+          phaseId: selectedPhaseId,
+          taskId: newTask.id,
+          label: newTask.label,
+          details: newTask.details,
+          tools: newTask.tools,
+          features: [],
+          databaseTables: [],
+          apiEndpoints: [],
+          testingTools: [],
+          deploymentTools: [],
+          phaseName: targetPhase.label,
+          direction,
+          color: accent
+        }
+      };
+      const newCanvasEdge = {
+        id: `e-${selectedPhaseId}-${newTask.id}`,
+        source: selectedPhaseId,
+        target: newCanvasNodeId,
+        type: 'smoothstep',
+        style: { stroke: accent, strokeWidth: 2 },
+        markerEnd: {
+          type: 'arrowclosed',
+          width: 14,
+          height: 14,
+          color: accent
+        }
+      };
+
+      skipLayoutResetRef.current = true;
+      setNodes((nds) => [...nds, newCanvasNode]);
+      setEdges((eds) => [...eds, newCanvasEdge]);
       setFlowchartData(updatedData);
-      localStorage.setItem('quickai_flowchart_data', JSON.stringify(updatedData));
+      if (isOwner) {
+        localStorage.setItem('quickai_flowchart_data', JSON.stringify(updatedData));
+      }
+      collab.emitNodeAdd(newCanvasNode, newCanvasEdge);
       toast.success(`Task added to ${targetPhase.label}!`);
       setNewNodeName('');
       setNewNodeDetails('');
@@ -788,8 +1275,48 @@ const Flowchart = () => {
     toast.success("Workflow config JSON exported!");
   };
 
-  // Save flowchart logic
-  const handleSave = () => {
+  // Save flowchart logic (persists to NeonDB when connected to a saved room)
+  const handleSave = async () => {
+    if (isViewer) return;
+    if (activeWorkflowId && isSignedIn && canEdit) {
+      setIsSavingWorkflow(true);
+      try {
+        const token = await getToken();
+        const headers = { Authorization: `Bearer ${token}` };
+        if (inviteToken) headers['X-Invite-Token'] = inviteToken;
+        if (collab.socketId) headers['X-Socket-Id'] = collab.socketId;
+
+        const response = await api.put(
+          `/api/workflows/${activeWorkflowId}`,
+          {
+            workflow_data: flowchartData,
+            title: flowchartData?.root?.label,
+            ...(inviteToken ? { inviteToken } : {})
+          },
+          { headers }
+        );
+        if (!response.data?.success || !response.data?.workflow) {
+          throw new Error(response.data?.message || 'Could not save workflow.');
+        }
+        const saved = response.data.workflow;
+        setWorkflowVersion(saved.version);
+        if (isOwner) {
+          localStorage.setItem('quickai_flowchart_data', JSON.stringify(saved.workflow_data));
+          localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+            id: saved.id,
+            version: saved.version
+          }));
+        }
+        toast.success(`Workflow saved (v${saved.version})!`);
+      } catch (err) {
+        logApiFailure('Save workflow failed:', err);
+        toast.error(err.response?.data?.message || err.message || 'Could not save workflow.');
+      } finally {
+        setIsSavingWorkflow(false);
+      }
+      return;
+    }
+
     localStorage.setItem('quickai_flowchart_data', JSON.stringify(flowchartData));
     toast.success("Workflow successfully saved to workspace!");
   };
@@ -805,6 +1332,10 @@ const Flowchart = () => {
     setUserPrompt(nextPrompt);
     setActiveWorkflowId(savedWorkflow.id);
     setWorkflowVersion(savedWorkflow.version ?? 1);
+    setInspectorTab(savedWorkflow.workflow_data?.repoAnalysis ? 'insights' : 'add');
+    if (activeTab === 'insights' && !savedWorkflow.workflow_data?.repoAnalysis) {
+      setActiveTab('flowchart');
+    }
     setIsDetailViewOpen(false);
     setSelectedNode(null);
     setNodeSaveError('');
@@ -892,6 +1423,9 @@ const Flowchart = () => {
       { id: 'flowchart', label: 'Flowchart' },
       { id: 'textflow', label: 'Text Flow' }
     ];
+    if (repoAnalysis) {
+      list.push({ id: 'insights', label: 'Repo Insights' });
+    }
     if (flowchartData?.techStackDetails) {
       list.push({ id: 'techstack', label: 'Tech Stack' });
     }
@@ -899,15 +1433,54 @@ const Flowchart = () => {
       list.push({ id: 'scripts', label: 'Setup Scripts' });
     }
     return list;
-  }, [flowchartData]);
+  }, [flowchartData, repoAnalysis]);
+
+  if (isLoadingSharedRoom) {
+    return (
+      <div className="cf-shell flex h-[calc(100vh-56px)] w-full flex-col items-center justify-center gap-3 font-outfit">
+        <Loader2 className="h-6 w-6 animate-spin cf-muted" />
+        <p className="cf-muted text-sm font-medium">Joining live architecture canvas…</p>
+      </div>
+    );
+  }
+
+  if (collab.revokedError || accessError) {
+    const blockedMessage = collab.revokedError || accessError;
+    return (
+      <div className="cf-shell flex h-[calc(100vh-56px)] w-full items-center justify-center p-6 font-outfit">
+        <div className="cf-modal w-full max-w-md rounded-2xl p-6 text-center shadow-xl">
+          <div className="cf-divider-border mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl border">
+            <Lock className="h-5 w-5 cf-muted" />
+          </div>
+          <h2 className="cf-title text-base font-semibold tracking-tight">
+            {collab.revokedError ? 'Session Access Revoked' : 'Access Unavailable'}
+          </h2>
+          <p className="cf-muted mt-2 text-xs leading-relaxed">
+            {blockedMessage}
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/ai/codeflow')}
+            className="cf-charcoal-btn mt-5 inline-flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-medium transition cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to CodeFlow</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const visibleParticipants = collab.participants.slice(0, 3);
+  const overflowCount = Math.max(0, collab.participants.length - 3);
 
   return (
     <div className="cf-shell w-full h-[calc(100vh-56px)] flex flex-col font-outfit relative overflow-hidden">
 
       {/* Single-Row Precision Sub-Header Toolbar */}
-      <div className="cf-toolbar h-14 px-4 border-b flex items-center justify-between gap-3 z-30 shrink-0 relative">
+      <div className="cf-toolbar h-14 px-4 border-b flex items-center justify-between gap-2.5 z-30 shrink-0 relative">
         {/* Left: Back + Title + Version + Truncated Subtitle */}
-        <div className="flex items-center gap-2.5 min-w-0 shrink">
+        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           <button
             type="button"
             onClick={() => navigate('/ai/codeflow')}
@@ -917,28 +1490,28 @@ const Flowchart = () => {
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="cf-title text-[13px] font-semibold tracking-tight whitespace-nowrap">
+          <div className="min-w-0 overflow-hidden">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="cf-title text-[13px] font-semibold tracking-tight truncate">
                 Interactive Architect
               </h1>
               {workflowVersion && (
                 <span
                   title={activeWorkflowId ? "Saved version in Neon PostgreSQL" : "Local version"}
-                  className="cf-version-badge rounded-full px-2 py-0.5 text-[11px] font-medium leading-none whitespace-nowrap"
+                  className="cf-version-badge rounded-full px-2 py-0.5 text-[11px] font-medium leading-none whitespace-nowrap shrink-0"
                 >
                   v{workflowVersion}
                 </span>
               )}
             </div>
-            <p className="cf-muted text-xs truncate max-w-[260px] leading-tight">
+            <p className="cf-muted text-xs truncate leading-tight">
               {userPrompt}
             </p>
           </div>
         </div>
 
         {/* Center: Flat Segmented Control */}
-        <div className="cf-segmented p-1 rounded-xl flex items-center gap-0.5 shrink-0">
+        <div className="cf-segmented p-1 rounded-xl flex items-center gap-0.5 shrink-0 max-w-full overflow-x-auto">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -947,7 +1520,7 @@ const Flowchart = () => {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-pressed={active}
-                className={`px-3 h-7 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                className={`px-2.5 h-7 rounded-lg text-[11.5px] font-medium whitespace-nowrap transition cursor-pointer shrink-0 ${
                   active ? 'cf-charcoal-pill' : 'cf-tab-inactive'
                 }`}
               >
@@ -957,17 +1530,76 @@ const Flowchart = () => {
           })}
         </div>
 
-        {/* Right: Unified Actions */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsHistoryOpen(true)}
-            title="Open saved workflows"
-            className="cf-control-btn h-9 px-3 rounded-lg flex items-center gap-1.5 text-xs font-medium whitespace-nowrap transition cursor-pointer"
-          >
-            <History className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Saved</span>
-          </button>
+        {/* Right: Presence + Saved + Share + Export + Save + Panel */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {activeWorkflowId && collab.participants.length > 0 && (
+            <div
+              title={`${collab.participants.length} live in this canvas`}
+              className="cf-control-btn hidden lg:flex h-9 items-center gap-2 rounded-lg px-2.5 shrink-0 whitespace-nowrap"
+            >
+              <div className="flex items-center -space-x-2">
+                {visibleParticipants.map((member) => (
+                  <div
+                    key={member.socketId}
+                    title={`${member.name} (${member.role})`}
+                    className="h-5 w-5 rounded-full overflow-hidden ring-2 ring-zinc-900 dark:ring-zinc-900 flex items-center justify-center text-[9.5px] font-bold text-zinc-950 shrink-0"
+                    style={{
+                      backgroundColor: member.color || '#94a3b8',
+                      boxShadow: isLight ? '0 0 0 2px #ffffff' : '0 0 0 2px #09090B'
+                    }}
+                  >
+                    {member.avatarUrl ? (
+                      <img
+                        src={member.avatarUrl}
+                        alt={member.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>{String(member.name || '?').slice(0, 1).toUpperCase()}</span>
+                    )}
+                  </div>
+                ))}
+                {overflowCount > 0 && (
+                  <span
+                    className="h-5 min-w-[20px] rounded-full px-1 flex items-center justify-center text-[9px] font-semibold bg-zinc-700 text-zinc-100"
+                    style={{
+                      boxShadow: isLight ? '0 0 0 2px #ffffff' : '0 0 0 2px #09090B'
+                    }}
+                  >
+                    +{overflowCount}
+                  </span>
+                )}
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                {collab.participants.length} live
+              </span>
+            </div>
+          )}
+
+          {isOwner && (
+            <button
+              type="button"
+              onClick={() => setIsHistoryOpen(true)}
+              title="Open saved workflows"
+              className="cf-control-btn h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium whitespace-nowrap transition cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">Saved</span>
+            </button>
+          )}
+
+          {isOwner && activeWorkflowId && (
+            <button
+              type="button"
+              onClick={() => setIsShareOpen(true)}
+              title="Share live canvas"
+              className="cf-control-btn h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium whitespace-nowrap transition cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+          )}
 
           {/* Consolidated Export Dropdown */}
           <div className="relative" ref={exportMenuRef}>
@@ -976,10 +1608,10 @@ const Flowchart = () => {
               onClick={() => setIsExportOpen((open) => !open)}
               aria-expanded={isExportOpen}
               aria-haspopup="menu"
-              className="cf-control-btn h-9 px-3 rounded-lg flex items-center gap-1.5 text-xs font-medium whitespace-nowrap transition cursor-pointer"
+              className="cf-control-btn h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium whitespace-nowrap transition cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export</span>
+              <span className="hidden sm:inline">Export</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExportOpen ? 'rotate-180' : ''}`} />
             </button>
 
@@ -1037,15 +1669,22 @@ const Flowchart = () => {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            title="Save workflow"
-            className="cf-charcoal-btn h-9 px-3.5 rounded-lg flex items-center gap-1.5 text-xs font-medium whitespace-nowrap transition cursor-pointer"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>Save Workflow</span>
-          </button>
+          {!isViewer && (
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSavingWorkflow}
+              title="Save workflow"
+              className="cf-charcoal-btn h-9 px-3 rounded-lg flex items-center gap-1.5 text-xs font-medium whitespace-nowrap transition cursor-pointer disabled:opacity-60"
+            >
+              {isSavingWorkflow ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              <span>Save</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -1060,6 +1699,14 @@ const Flowchart = () => {
         </div>
       </div>
 
+      {/* Slim View-Only Collaboration Banner */}
+      {isViewer && (
+        <div className="cf-divider-border flex h-8 shrink-0 items-center justify-center gap-2 border-b bg-zinc-900/95 px-4 text-[11.5px] font-medium text-zinc-200 dark:bg-zinc-900">
+          <Eye className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+          <span className="whitespace-nowrap">View-Only Mode — Viewing live session</span>
+        </div>
+      )}
+
       {/* Main Workspace Frame */}
       <div className="flex-1 min-h-0 relative flex overflow-hidden">
 
@@ -1069,8 +1716,12 @@ const Flowchart = () => {
             <ReactFlow
               nodes={nodes}
               edges={edges}
-              onNodesChange={onNodesChange}
+              onNodesChange={handleNodesChangeGuarded}
               onEdgesChange={onEdgesChange}
+              onNodeDrag={handleNodeDrag}
+              onNodeDragStop={handleNodeDragStop}
+              nodesDraggable={!isViewer}
+              nodesConnectable={false}
               nodeTypes={nodeTypes}
               onNodeClick={onNodeClick}
               fitView
@@ -1087,6 +1738,12 @@ const Flowchart = () => {
                 color={isLight ? '#d4d4d8' : '#27272a'}
                 gap={20}
                 size={1.2}
+              />
+              <LiveCursors
+                wrapperRef={flowWrapperRef}
+                remoteCursors={collab.remoteCursors}
+                onMoveCursor={collab.emitCursorMove}
+                enabled={Boolean(activeWorkflowId && collab.connected && !collab.revokedError)}
               />
               <CanvasFloatingToolbar direction={direction} setDirection={setDirection} />
               <Controls
@@ -1182,6 +1839,11 @@ const Flowchart = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {/* ================= REPO INSIGHTS VIEW ================= */}
+        {activeTab === 'insights' && repoAnalysis && (
+          <RepoInsightsPanel repoAnalysis={repoAnalysis} />
         )}
 
         {/* ================= TECH STACK VIEW ================= */}
@@ -1282,14 +1944,37 @@ const Flowchart = () => {
         {/* ================= COLLAPSIBLE RIGHT INSPECTOR PANEL ================= */}
         {isInspectorOpen && (
           <aside className="cf-inspector w-[300px] shrink-0 border-l h-full flex flex-col justify-between overflow-y-auto z-10">
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-1.5">
-                  <Plus className="w-3.5 h-3.5 cf-muted" />
-                  <h3 className="cf-muted text-[11px] font-semibold uppercase tracking-wider">
-                    Append Custom Task
-                  </h3>
-                </div>
+            <div className="p-4 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                {repoAnalysis ? (
+                  <div className="cf-segmented p-0.5 rounded-lg flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setInspectorTab('insights')}
+                      className={`h-6 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                        inspectorTab === 'insights' ? 'cf-charcoal-pill' : 'cf-tab-inactive'
+                      }`}
+                    >
+                      Insights
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInspectorTab('add')}
+                      className={`h-6 px-2.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                        inspectorTab === 'add' ? 'cf-charcoal-pill' : 'cf-tab-inactive'
+                      }`}
+                    >
+                      Add Node
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <Plus className="w-3.5 h-3.5 cf-muted" />
+                    <h3 className="cf-muted text-[11px] font-semibold uppercase tracking-wider">
+                      Append Custom Task
+                    </h3>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={() => setIsInspectorOpen(false)}
@@ -1301,58 +1986,81 @@ const Flowchart = () => {
                 </button>
               </div>
 
-              <form onSubmit={handleAddNode} className="space-y-4">
-                <div>
-                  <label htmlFor="cf-target-phase" className="cf-muted text-[11px] font-semibold uppercase tracking-wide block mb-1.5">
-                    Target Phase
-                  </label>
-                  <select
-                    id="cf-target-phase"
-                    value={selectedPhaseId}
-                    onChange={(e) => setSelectedPhaseId(e.target.value)}
-                    className="cf-input w-full h-9 px-3 text-sm rounded-lg outline-none transition"
+              {repoAnalysis && inspectorTab === 'insights' ? (
+                <div className="space-y-3 pb-16">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('insights')}
+                    className="cf-add-node-btn w-full h-9 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    {flowchartData.root?.children?.map((p) => (
-                      <option key={p.id} value={p.id}>{p.label}</option>
-                    ))}
-                  </select>
+                    Open Full Repo Insights
+                  </button>
+                  <RepoInsightsPanel repoAnalysis={repoAnalysis} compact />
                 </div>
-
-                <div>
-                  <label htmlFor="cf-task-name" className="cf-muted text-[11px] font-semibold uppercase tracking-wide block mb-1.5">
-                    Task Name
-                  </label>
-                  <input
-                    id="cf-task-name"
-                    type="text"
-                    value={newNodeName}
-                    onChange={(e) => setNewNodeName(e.target.value)}
-                    placeholder="e.g. Verify CORS headers"
-                    className="cf-input w-full h-9 px-3 text-sm rounded-lg outline-none transition"
-                  />
+              ) : isViewer ? (
+                <div className="cf-divider-border rounded-xl border p-4 text-xs cf-muted space-y-2">
+                  <div className="flex items-center gap-2 font-semibold cf-title">
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>View-Only Session</span>
+                  </div>
+                  <p className="leading-relaxed">
+                    You can pan, zoom, inspect nodes, and export blueprints. Ask the owner for edit access to add or modify nodes.
+                  </p>
                 </div>
+              ) : (
+                <form onSubmit={handleAddNode} className="space-y-4">
+                  <div>
+                    <label htmlFor="cf-target-phase" className="cf-muted text-[11px] font-semibold uppercase tracking-wide block mb-1.5">
+                      Target Phase
+                    </label>
+                    <select
+                      id="cf-target-phase"
+                      value={selectedPhaseId}
+                      onChange={(e) => setSelectedPhaseId(e.target.value)}
+                      className="cf-input w-full h-9 px-3 text-sm rounded-lg outline-none transition"
+                    >
+                      {flowchartData.root?.children?.map((p) => (
+                        <option key={p.id} value={p.id}>{p.label}</option>
+                      ))}
+                    </select>
+                  </div>
 
-                <div>
-                  <label htmlFor="cf-task-details" className="cf-muted text-[11px] font-semibold uppercase tracking-wide block mb-1.5">
-                    Details
-                  </label>
-                  <textarea
-                    id="cf-task-details"
-                    value={newNodeDetails}
-                    onChange={(e) => setNewNodeDetails(e.target.value)}
-                    placeholder="Describe task scope..."
-                    className="cf-input w-full min-h-[88px] px-3 py-2 text-sm rounded-lg outline-none transition resize-y"
-                  />
-                </div>
+                  <div>
+                    <label htmlFor="cf-task-name" className="cf-muted text-[11px] font-semibold uppercase tracking-wide block mb-1.5">
+                      Task Name
+                    </label>
+                    <input
+                      id="cf-task-name"
+                      type="text"
+                      value={newNodeName}
+                      onChange={(e) => setNewNodeName(e.target.value)}
+                      placeholder="e.g. Verify CORS headers"
+                      className="cf-input w-full h-9 px-3 text-sm rounded-lg outline-none transition"
+                    />
+                  </div>
 
-                <button
-                  type="submit"
-                  className="cf-add-node-btn w-full h-9 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Custom Node
-                </button>
-              </form>
+                  <div>
+                    <label htmlFor="cf-task-details" className="cf-muted text-[11px] font-semibold uppercase tracking-wide block mb-1.5">
+                      Details
+                    </label>
+                    <textarea
+                      id="cf-task-details"
+                      value={newNodeDetails}
+                      onChange={(e) => setNewNodeDetails(e.target.value)}
+                      placeholder="Describe task scope..."
+                      className="cf-input w-full min-h-[88px] px-3 py-2 text-sm rounded-lg outline-none transition resize-y"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="cf-add-node-btn w-full h-9 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Custom Node
+                  </button>
+                </form>
+              )}
             </div>
 
             <div className="cf-divider-border border-t px-4 py-3 pb-4 text-[11px] cf-muted leading-relaxed">
@@ -1391,7 +2099,7 @@ const Flowchart = () => {
                   className="p-2.5 rounded-xl border shrink-0 cf-divider-border"
                   style={{ borderTop: `2.5px solid ${selectedNode.color || '#27272a'}` }}
                 >
-                  <Sparkles className="w-4 h-4" style={{ color: selectedNode.color || '#52525b' }} />
+                  <Layers className="w-4 h-4" style={{ color: selectedNode.color || '#52525b' }} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -1404,7 +2112,9 @@ const Flowchart = () => {
                       </span>
                     )}
                   </div>
-                  <h2 className="cf-title text-base font-semibold mt-0.5">Edit Stage Node</h2>
+                  <h2 className="cf-title text-base font-semibold mt-0.5">
+                    {isViewer ? 'Inspect Stage Node' : 'Edit Stage Node'}
+                  </h2>
                 </div>
               </div>
 
@@ -1424,7 +2134,7 @@ const Flowchart = () => {
                   type="text"
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  disabled={isSavingNode}
+                  disabled={isSavingNode || isViewer}
                   placeholder="Stage title"
                   className="cf-input w-full h-9 px-3 rounded-lg outline-none text-sm font-medium transition disabled:opacity-60"
                 />
@@ -1440,7 +2150,7 @@ const Flowchart = () => {
                   rows={3}
                   value={editSummary}
                   onChange={(e) => setEditSummary(e.target.value)}
-                  disabled={isSavingNode}
+                  disabled={isSavingNode || isViewer}
                   placeholder="Describe the scope and goals for this stage..."
                   className="cf-input w-full px-3 py-2 rounded-lg outline-none text-sm transition resize-none leading-relaxed disabled:opacity-60"
                 />
@@ -1460,49 +2170,53 @@ const Flowchart = () => {
                           type="text"
                           value={item}
                           onChange={(e) => handleUpdateDetailItem(idx, e.target.value)}
-                          disabled={isSavingNode}
+                          disabled={isSavingNode || isViewer}
                           className="cf-input flex-1 h-9 px-3 rounded-lg outline-none text-xs transition disabled:opacity-60"
                         />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveDetailItem(idx)}
-                          disabled={isSavingNode}
-                          title="Remove detail item"
-                          className="cf-control-btn h-9 w-9 rounded-lg flex items-center justify-center hover:!border-rose-400 hover:!text-rose-500 transition cursor-pointer disabled:opacity-50"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {!isViewer && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveDetailItem(idx)}
+                            disabled={isSavingNode}
+                            title="Remove detail item"
+                            className="cf-control-btn h-9 w-9 rounded-lg flex items-center justify-center hover:!border-rose-400 hover:!text-rose-500 transition cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={newDetailItem}
-                    onChange={(e) => setNewDetailItem(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddDetailItem();
-                      }
-                    }}
-                    disabled={isSavingNode}
-                    placeholder="Add a detail item and press Enter"
-                    className="cf-input flex-1 h-9 px-3 border-dashed rounded-lg outline-none text-xs transition disabled:opacity-60"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddDetailItem}
-                    disabled={isSavingNode || !newDetailItem.trim()}
-                    title="Add detail item"
-                    className="cf-control-btn h-9 px-3 rounded-lg flex items-center gap-1 text-xs font-medium transition cursor-pointer disabled:opacity-40"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add
-                  </button>
-                </div>
+                {!isViewer && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={newDetailItem}
+                      onChange={(e) => setNewDetailItem(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddDetailItem();
+                        }
+                      }}
+                      disabled={isSavingNode}
+                      placeholder="Add a detail item and press Enter"
+                      className="cf-input flex-1 h-9 px-3 border-dashed rounded-lg outline-none text-xs transition disabled:opacity-60"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddDetailItem}
+                      disabled={isSavingNode || !newDetailItem.trim()}
+                      title="Add detail item"
+                      className="cf-control-btn h-9 px-3 rounded-lg flex items-center gap-1 text-xs font-medium transition cursor-pointer disabled:opacity-40"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Read-only Metadata Tags */}
@@ -1577,9 +2291,11 @@ const Flowchart = () => {
             {/* Footer Actions */}
             <div className="cf-divider-border flex items-center justify-between gap-3 border-t px-6 py-3.5 shrink-0">
               <span className="cf-muted text-[11px]">
-                {activeWorkflowId
-                  ? 'Saving updates Neon PostgreSQL and bumps version.'
-                  : 'Local preview mode — changes save to this browser.'}
+                {isViewer
+                  ? 'View-only mode — changes are locked.'
+                  : activeWorkflowId
+                    ? 'Saving updates Neon PostgreSQL and bumps version.'
+                    : 'Local preview mode — changes save to this browser.'}
               </span>
               <div className="flex items-center gap-2 shrink-0">
                 <button
@@ -1588,30 +2304,40 @@ const Flowchart = () => {
                   disabled={isSavingNode}
                   className="cf-control-btn h-9 px-3.5 rounded-lg text-xs font-medium transition cursor-pointer disabled:opacity-50"
                 >
-                  Cancel
+                  {isViewer ? 'Close' : 'Cancel'}
                 </button>
-                <button
-                  type="submit"
-                  disabled={isSavingNode}
-                  className="cf-charcoal-btn h-9 px-4 rounded-lg text-xs font-medium transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                >
-                  {isSavingNode ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-3.5 h-3.5" />
-                      Save Changes
-                    </>
-                  )}
-                </button>
+                {!isViewer && (
+                  <button
+                    type="submit"
+                    disabled={isSavingNode}
+                    className="cf-charcoal-btn h-9 px-4 rounded-lg text-xs font-medium transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    {isSavingNode ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-3.5 h-3.5" />
+                        Save Changes
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           </form>
         </div>
       )}
+
+      <ShareRoomModal
+        isOpen={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+        workflowId={activeWorkflowId}
+        workflowTitle={flowchartData?.root?.label || userPrompt}
+        participantCount={collab.participants.length}
+      />
 
       <SavedWorkflowsPanel
         variant="drawer"

@@ -965,11 +965,11 @@ html[data-theme='dark'] .theme-toggle-floating:focus-visible {
   position: fixed;
   z-index: 80;
   top: auto;
-  right: 1.5rem;
-  bottom: 1.5rem;
+  right: 1.25rem;
+  bottom: 1.25rem;
   left: auto;
-  width: 3rem;
-  height: 3rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid rgba(203, 213, 225, 0.18);
   border-radius: 999px;
   background: rgba(23, 29, 38, 0.94);
@@ -978,6 +978,10 @@ html[data-theme='dark'] .theme-toggle-floating:focus-visible {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.theme-toggle-floating.theme-toggle-above-chat {
+  bottom: 4.75rem;
 }
 
 .theme-toggle-floating:hover {
@@ -1660,7 +1664,19 @@ html[data-theme='dark'] .tool-badge-neutral {
   transform: none;
 }
 
+.sidebar-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
 .sidebar-nav-link {
+  display: flex;
+  width: 100%;
+  font-size: 0.875rem;
+  font-weight: 500;
   border: 1px solid transparent;
   background: transparent;
   color: #475569;
@@ -3315,6 +3331,77 @@ html[data-theme='light'] .cf-modal {
   background: #ffffff;
   border: 1px solid #e4e4e7;
   color: #18181b;
+}
+
+/* Blog Card Editorial Action Buttons (immune to [class*='bg-rose-'] override) */
+.blog-reading-pill {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(228, 228, 231, 0.9);
+  color: #27272a !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+.blog-reading-pill svg {
+  color: #52525b !important;
+}
+html[data-theme='dark'] .blog-reading-pill {
+  background: rgba(24, 24, 27, 0.86);
+  border: 1px solid rgba(63, 63, 70, 0.9);
+  color: #f4f4f5 !important;
+}
+html[data-theme='dark'] .blog-reading-pill svg {
+  color: #d4d4d8 !important;
+}
+
+.blog-cover-action {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(228, 228, 231, 0.9);
+  color: #3f3f46;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+.blog-cover-action:hover {
+  background: #ffffff;
+  color: #09090b;
+}
+html[data-theme='dark'] .blog-cover-action {
+  background: rgba(24, 24, 27, 0.88);
+  border: 1px solid rgba(63, 63, 70, 0.9);
+  color: #e4e4e7;
+}
+html[data-theme='dark'] .blog-cover-action:hover {
+  background: #27272a;
+  color: #ffffff;
+}
+.blog-cover-action-active {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #ffffff !important;
+}
+.blog-cover-action-active svg {
+  color: #ffffff !important;
+}
+html[data-theme='dark'] .blog-cover-action-active {
+  background: #f4f4f5 !important;
+  border-color: #f4f4f5 !important;
+  color: #09090b !important;
+}
+html[data-theme='dark'] .blog-cover-action-active svg {
+  color: #09090b !important;
+}
+.blog-cover-delete:hover {
+  background: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #dc2626 !important;
+}
+.blog-cover-delete:hover svg {
+  color: #dc2626 !important;
+}
+html[data-theme='dark'] .blog-cover-delete:hover {
+  background: rgba(127, 29, 29, 0.35) !important;
+  border-color: rgba(239, 68, 68, 0.45) !important;
+  color: #f87171 !important;
+}
+html[data-theme='dark'] .blog-cover-delete:hover svg {
+  color: #f87171 !important;
 }
 
 /* Secondary tabs (Tech Stack cards / Text Flow shell) */

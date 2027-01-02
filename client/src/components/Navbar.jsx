@@ -34,6 +34,7 @@ const Navbar = () => {
     }
   };
   const publicLinks = [
+    { label: 'Repo Analyzer', action: () => scrollToSection('repo-analyzer') },
     { label: 'Features', action: () => scrollToSection('features') },
     { label: 'CodeFlow', action: () => navigate('/codeflow') },
     { label: 'Explore', action: () => scrollToSection('explore') },

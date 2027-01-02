@@ -14,10 +14,11 @@ import {
   FilePlus2,
   Hash,
   History,
+  ListChecks,
   Loader2,
   PenTool,
   RefreshCw,
-  Sparkles
+  Wand2
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import api, { logApiFailure } from '../config/api';
@@ -38,22 +39,15 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const TONE_OPTIONS = [
-  { value: 'SEO-Focused', hint: 'Search-ready' },
-  { value: 'Catchy', hint: 'High curiosity' },
-  { value: 'Professional', hint: 'Authoritative' },
-  { value: 'Conversational', hint: 'Warm & direct' },
-  { value: 'How-To', hint: 'Actionable guide' },
-  { value: 'Listicle', hint: 'Structured list' }
+  'SEO-Focused',
+  'Catchy',
+  'Professional',
+  'Conversational',
+  'How-To',
+  'Listicle'
 ];
 
 const COUNT_OPTIONS = [3, 6, 9];
-
-const QUICK_IDEAS = [
-  'AI agents in software engineering',
-  'Remote team productivity',
-  'Building scalable React apps',
-  'Personal finance for beginners'
-];
 
 const getLengthIndicator = (title) => {
   const len = title.length;
@@ -253,51 +247,35 @@ const BlogTitles = () => {
     <div className="w-full">
       {/* Page Header */}
       <motion.div
-        initial={{ opacity: 0, y: -14 }}
+        initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-8"
+        className="mb-6"
       >
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[var(--muted)]">
-          Content Studio
-        </p>
-        <h1 className="flex items-center gap-3 font-outfit text-3xl font-bold text-[var(--foreground)]">
-          <span className="grid h-10 w-10 place-items-center rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-400">
-            <Hash className="h-5 w-5" />
+        <h1 className="flex items-center gap-2.5 font-outfit text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-3xl">
+          <span className="cf-version-badge grid h-9 w-9 place-items-center rounded-xl">
+            <Hash className="h-4 w-4" />
           </span>
-          AI Blog Title Generator
+          Blog Title Generator
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
-          Turn any topic into high-performing, SEO-ready headlines, shortlist your favorites, and jump straight into writing.
-        </p>
       </motion.div>
 
-      <div className="flex flex-col items-start gap-6 lg:flex-row">
+      <div className="flex flex-col items-start gap-5 lg:flex-row">
         {/* Left Configuration Panel */}
         <motion.section
-          initial={{ opacity: 0, x: -20 }}
+          initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.35 }}
-          className="glass-card w-full p-6 lg:w-[400px] lg:shrink-0"
+          transition={{ duration: 0.3 }}
+          className="cf-card w-full rounded-2xl p-5 lg:w-[360px] lg:shrink-0"
           aria-label="Title generator settings"
         >
-          <form onSubmit={generateTitles} className="space-y-6">
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="h-5 w-5 text-indigo-400" />
-                <h2 className="text-lg font-semibold text-[var(--foreground)]">Configure</h2>
-              </div>
-              <span className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                Saved to account
-              </span>
-            </div>
-
+          <form onSubmit={generateTitles} className="space-y-4">
             {/* Keyword Input */}
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label htmlFor="blog-title-keyword" className="text-sm font-medium text-[var(--foreground)]">
-                  Keyword or topic
+              <div className="mb-1.5 flex items-center justify-between">
+                <label htmlFor="blog-title-keyword" className="cf-muted text-[11px] font-semibold uppercase tracking-wide">
+                  Topic
                 </label>
-                <span className={`text-xs ${keyword.length > 180 ? 'text-amber-400' : 'text-[var(--muted)]'}`}>
+                <span className={`text-[11px] ${keyword.length > 180 ? 'text-amber-500' : 'cf-muted'}`}>
                   {keyword.length}/200
                 </span>
               </div>
@@ -310,75 +288,52 @@ const BlogTitles = () => {
                   setKeyword(e.target.value);
                   if (error) setError('');
                 }}
-                placeholder="e.g., The future of AI agents in web development"
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] outline-none transition focus:border-indigo-500/60 focus:ring-2 focus:ring-indigo-500/25"
+                placeholder="e.g., AI agents in web development"
+                className="cf-input h-10 w-full rounded-xl px-3.5 text-sm outline-none transition"
               />
-              {!keyword.trim() && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {QUICK_IDEAS.map((idea) => (
-                    <button
-                      key={idea}
-                      type="button"
-                      onClick={() => {
-                        setKeyword(idea);
-                        setError('');
-                      }}
-                      className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] text-[var(--muted)] transition hover:border-indigo-500/40 hover:text-[var(--foreground)]"
-                    >
-                      + {idea}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
-            {/* Category Selector */}
+            {/* Category Dropdown */}
             <div>
-              <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
+              <label htmlFor="blog-title-category" className="cf-muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
                 Category
               </label>
-              <div className="flex flex-wrap gap-2">
-                {categories.map((cat) => {
-                  const active = selectedCategory === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
-                        active
-                          ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
-                          : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted)] hover:border-indigo-500/40 hover:text-[var(--foreground)]'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
+              <div className="relative">
+                <select
+                  id="blog-title-category"
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  style={{ appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none', backgroundImage: 'none' }}
+                  className="cf-input h-10 w-full !appearance-none rounded-xl pl-3.5 pr-9 text-sm outline-none transition cursor-pointer"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+                <ChevronDown className="cf-muted pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2" />
               </div>
             </div>
 
             {/* Tone Selector */}
             <div>
-              <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
-                Headline style
-              </label>
-              <div className="grid grid-cols-2 gap-2">
+              <span className="cf-muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
+                Style
+              </span>
+              <div className="flex flex-wrap gap-1.5">
                 {TONE_OPTIONS.map((tone) => {
-                  const active = selectedTone === tone.value;
+                  const active = selectedTone === tone;
                   return (
                     <button
-                      key={tone.value}
+                      key={tone}
                       type="button"
-                      onClick={() => setSelectedTone(tone.value)}
-                      className={`rounded-xl border px-3 py-2 text-left transition-all ${
+                      onClick={() => setSelectedTone(tone)}
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                         active
-                          ? 'border-indigo-500/70 bg-indigo-500/15 text-[var(--foreground)]'
-                          : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted)] hover:border-indigo-500/30 hover:text-[var(--foreground)]'
+                          ? 'cf-charcoal-pill'
+                          : 'cf-control-btn'
                       }`}
                     >
-                      <div className="text-xs font-semibold">{tone.value}</div>
-                      <div className="text-[11px] opacity-75">{tone.hint}</div>
+                      {tone}
                     </button>
                   );
                 })}
@@ -387,10 +342,10 @@ const BlogTitles = () => {
 
             {/* Title Count */}
             <div>
-              <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
-                Number of ideas
-              </label>
-              <div className="grid grid-cols-3 gap-2">
+              <span className="cf-muted mb-1.5 block text-[11px] font-semibold uppercase tracking-wide">
+                Count
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
                 {COUNT_OPTIONS.map((count) => {
                   const active = selectedCount === count;
                   return (
@@ -398,13 +353,13 @@ const BlogTitles = () => {
                       key={count}
                       type="button"
                       onClick={() => setSelectedCount(count)}
-                      className={`rounded-lg border py-2 text-xs font-semibold transition-all ${
+                      className={`h-9 rounded-lg border text-xs font-semibold transition cursor-pointer ${
                         active
-                          ? 'border-indigo-500 bg-indigo-600 text-white'
-                          : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--muted)] hover:border-indigo-500/40 hover:text-[var(--foreground)]'
+                          ? 'cf-charcoal-pill'
+                          : 'cf-control-btn'
                       }`}
                     >
-                      {count} titles
+                      {count}
                     </button>
                   );
                 })}
@@ -414,31 +369,30 @@ const BlogTitles = () => {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300"
+                className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-300"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
-            <Button
+            <button
               type="submit"
-              variant="primary"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#6366f1] py-3 text-sm font-semibold text-white shadow-md transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-70"
+              className="cf-charcoal-btn flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Generating titles...
+                  Generating...
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" />
+                  <Wand2 className="h-4 w-4" />
                   Generate Titles
                 </>
               )}
-            </Button>
+            </button>
           </form>
         </motion.section>
 
@@ -454,7 +408,7 @@ const BlogTitles = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-indigo-400" />
+                <ListChecks className="h-5 w-5 text-indigo-400" />
                 <h2 className="text-lg font-semibold text-[var(--foreground)]">Generated Titles</h2>
               </div>
               {(titles.length > 0 || savedTitles.length > 0) && (
@@ -565,12 +519,12 @@ const BlogTitles = () => {
                     {viewMode === 'saved' ? <Bookmark className="h-7 w-7" /> : <Hash className="h-7 w-7" />}
                   </div>
                   <h3 className="text-base font-semibold text-[var(--foreground)]">
-                    {viewMode === 'saved' ? 'No shortlisted titles yet' : 'Ready to brainstorm headlines'}
+                    {viewMode === 'saved' ? 'No saved titles' : 'No titles yet'}
                   </h3>
-                  <p className="mt-1.5 max-w-sm text-sm text-[var(--muted)]">
+                  <p className="mt-1 max-w-xs text-xs text-[var(--muted)]">
                     {viewMode === 'saved'
-                      ? 'Bookmark your favorite generated titles to compare and copy them together.'
-                      : 'Enter a keyword, pick your category and style, and click "Generate Titles" for AI-crafted options.'}
+                      ? 'Bookmark titles to compare them here.'
+                      : 'Enter a topic and click Generate Titles.'}
                   </p>
                 </motion.div>
               ) : (

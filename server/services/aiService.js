@@ -621,3 +621,84 @@ export const streamChatCompletion = async (messages, options = {}) => {
 
   throw lastError || new Error("All AI providers failed to stream response.");
 };
+
+/**
+ * Generates a JSON completion using the existing provider fallback chain
+ * (Gemini -> OpenRouter -> OpenAI) with per-provider AbortController timeout.
+ */
+export const generateJsonCompletion = async (messages, options = {}) => {
+  const {
+    temperature = 0.2,
+    maxTokens = 1200,
+    timeoutMs = 15000,
+    providers: injectedProviders,
+    callCompletion
+  } = options;
+
+  const startedAt = Date.now();
+  const providers = injectedProviders ?? getAvailableProviders();
+
+  if (!providers.length) {
+    return {
+      success: false,
+      error: "No AI providers configured.",
+      meta: { provider: "none", durationMs: Date.now() - startedAt }
+    };
+  }
+
+  let lastError = null;
+  let lastProvider = "none";
+
+  for (let i = 0; i < providers.length; i += 1) {
+    const provider = providers[i];
+    const nextProvider = providers[i + 1] || null;
+    lastProvider = provider.name;
+
+    try {
+      const response = await invokeProviderWithTimeout(
+        provider,
+        {
+          messages,
+          response_format: { type: "json_object" },
+          temperature,
+          max_tokens: maxTokens
+        },
+        timeoutMs,
+        callCompletion
+      );
+
+      const content = response?.choices?.[0]?.message?.content ?? "";
+      if (!content || !content.trim()) {
+        throw new Error("AI provider returned an empty response.");
+      }
+
+      return {
+        success: true,
+        content,
+        meta: {
+          provider: provider.name,
+          durationMs: Date.now() - startedAt
+        }
+      };
+    } catch (error) {
+      lastError = error;
+      const reason = classifyProviderError(error);
+      if (nextProvider && shouldFallbackOnError(error)) {
+        console.warn(`[RepoAudit] ${provider.name} failed (${reason}), switching to ${nextProvider.name}`);
+      } else if (nextProvider) {
+        console.warn(`[RepoAudit] ${provider.name} failed (${reason}), attempting ${nextProvider.name}`);
+      } else {
+        console.warn(`[RepoAudit] ${provider.name} failed (${reason}), no fallback providers remaining`);
+      }
+    }
+  }
+
+  return {
+    success: false,
+    error: classifyProviderError(lastError),
+    meta: {
+      provider: lastProvider,
+      durationMs: Date.now() - startedAt
+    }
+  };
+};

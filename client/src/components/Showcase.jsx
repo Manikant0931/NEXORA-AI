@@ -3,7 +3,7 @@ import Button from './ui/Button';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, ArrowRight, Play, Terminal, Cpu, Shield, Workflow, Code, GitBranch, Database, Server, Cloud } from 'lucide-react';
+import { ArrowRight, Play, Terminal, Cpu, Shield, Workflow, Code, GitBranch, Database, Server, Cloud } from 'lucide-react';
 
 const Showcase = () => {
   const navigate = useNavigate();
@@ -39,7 +39,7 @@ const NexoraApp = async () => {
             viewport={{ once: true }}
             className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-950/20 text-purple-300 text-xs font-semibold uppercase tracking-widest"
           >
-            <Sparkles className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+            <Workflow className="w-3.5 h-3.5 text-purple-400" />
             System design
           </motion.div>
 

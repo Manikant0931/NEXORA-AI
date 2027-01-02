@@ -6,3 +6,18 @@ build
 *.log
 E:\NEXORA AI\scratch
 scratch/
+
+# Test files (keep local only)
+tests/
+__tests__/
+*.test.js
+*.test.jsx
+*.test.ts
+*.test.tsx
+*.spec.js
+*.spec.jsx
+*.spec.ts
+*.spec.tsx
+test_*.js
+geminiTest.js
+vitest.config.js

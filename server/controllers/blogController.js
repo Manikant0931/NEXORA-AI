@@ -61,12 +61,19 @@ export const getAllBlogs = async (req, res) => {
   try {
     await ensureDbReady();
     const { category, sort, search, tag } = req.query;
-    const blogs = await dbHelper.blogs.getAll({ category, sort, search, tag });
+    const rawBlogs = await dbHelper.blogs.getAll({ category, sort, search, tag });
+    const userId = getOptionalUserId(req);
+    const isAdmin = userId ? await checkIsAdmin(userId) : false;
+
+    const blogs = rawBlogs.map((b) => ({
+      ...b,
+      can_delete: Boolean(userId && (b.author_id === userId || isAdmin))
+    }));
     
     // Fetch unique tags in the system for filtering
     const allTags = [...new Set(blogs.flatMap(b => b.tags || []))].slice(0, 15);
 
-    res.json({ success: true, blogs, tags: allTags });
+    res.json({ success: true, blogs, tags: allTags, isAdmin });
   } catch (error) {
     return respondWithError(res, error, "getAllBlogs");
   }

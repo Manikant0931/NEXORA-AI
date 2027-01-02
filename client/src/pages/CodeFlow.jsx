@@ -1,19 +1,18 @@
 
 import Button from '../components/ui/Button';
 import SavedWorkflowsPanel from '../components/SavedWorkflowsPanel';
-import React, { useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth, useUser } from '@clerk/clerk-react';
 import { motion } from 'framer-motion';
 import { 
-  Sparkles, 
   ArrowRight, 
-  ArrowUpRight,
   Workflow, 
   Cpu, 
   GitBranch, 
   BookOpen, 
   Layers, 
+  Lightbulb,
   CloudLightning,
   Settings,
   Terminal,
@@ -28,8 +27,12 @@ import {
   Bot,
   Plus,
   FolderOpen,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import api, { logApiFailure } from '../config/api';
 
 // Feature items configuration
 const featuresList = [
@@ -328,6 +331,7 @@ const SAMPLE_FLOWCHART_DATA = {
 
 const CodeFlowMarketing = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoaded, user } = useUser();
   const showPromotionalSections = true;
 
@@ -335,7 +339,7 @@ const CodeFlowMarketing = () => {
     return <div className="min-h-screen animate-pulse bg-[var(--background)]" aria-label="Loading CodeFlow" />;
   }
 
-  if (user) return <Navigate to="/ai/codeflow" replace />;
+  if (user) return <Navigate to={`/ai/codeflow${location.search || ''}`} replace />;
 
   const handleGenerateSample = () => {
     localStorage.setItem('quickai_flowchart_data', JSON.stringify(SAMPLE_FLOWCHART_DATA));
@@ -364,7 +368,7 @@ const CodeFlowMarketing = () => {
             transition={{ duration: 0.6 }}
             className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-950/20 text-purple-300 text-xs font-semibold uppercase tracking-widest"
           >
-            <Sparkles className="w-3.5 h-3.5 animate-pulse text-purple-400" />
+            <Cpu className="w-3.5 h-3.5 text-purple-400" />
             AI Architecture Engine
           </motion.div>
 
@@ -724,34 +728,62 @@ const CodeFlowMarketing = () => {
 
 export { CodeFlowMarketing };
 
-const starterTemplates = [
-  { name: 'SaaS MVP', description: 'Auth, billing, dashboard, and a core product flow.', prompt: 'Plan a SaaS MVP with user authentication, subscription billing, a dashboard, and a scalable API.' },
-  { name: 'E-Commerce API', description: 'Catalog, inventory, checkout, and order management.', prompt: 'Design an e-commerce API with product catalog, inventory, secure checkout, and order management.' },
-  { name: 'Real-Time Chat', description: 'Messaging, presence, notifications, and moderation.', prompt: 'Create a real-time chat application with direct messages, presence, notifications, and moderation.' },
-];
+const SAMPLE_REPO_URL = 'https://github.com/bradtraversy/mern-tutorial';
 
-const readRecentFlow = () => {
-  try {
-    const data = window.localStorage.getItem('quickai_flowchart_data');
-    if (!data) return null;
-    return {
-      prompt: window.localStorage.getItem('quickai_flowchart_prompt') || 'Untitled architecture',
-      data: JSON.parse(data),
-    };
-  } catch (error) {
-    console.error('Could not load the recent flowchart:', error);
-    return null;
-  }
-};
+const ANALYZE_STEPS = [
+  'Fetching repo tree...',
+  'Parsing AST & dependencies...',
+  'Computing architecture graph...'
+];
 
 const CodeFlowWorkspace = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { getToken } = useAuth();
   const textareaRef = useRef(null);
+  const repoInputRef = useRef(null);
+  const autoRunTriggeredRef = useRef('');
+
+  const paramMode = searchParams.get('mode');
+  const paramRepoUrl = searchParams.get('repoUrl') || '';
+  const paramAutoRun = searchParams.get('autoRun') === 'true';
+
+  const [composerMode, setComposerMode] = useState(() => (
+    paramMode === 'repo' ? 'github' : 'idea'
+  )); // 'idea' | 'github'
   const [prompt, setPrompt] = useState(location.state?.prompt || '');
   const [stack, setStack] = useState('React + Node.js');
   const [scale, setScale] = useState('MVP');
-  const recentFlow = readRecentFlow();
+  const [repoUrl, setRepoUrl] = useState(paramRepoUrl);
+  const [repoBranch, setRepoBranch] = useState('');
+  const [isAnalyzingRepo, setIsAnalyzingRepo] = useState(false);
+  const [analyzeStepIndex, setAnalyzeStepIndex] = useState(0);
+  const [repoError, setRepoError] = useState('');
+
+  useEffect(() => {
+    if (paramMode === 'repo') {
+      setComposerMode('github');
+      if (paramRepoUrl) {
+        setRepoUrl(paramRepoUrl);
+      }
+    } else if (paramMode === 'idea') {
+      setComposerMode('idea');
+    }
+  }, [paramMode, paramRepoUrl]);
+
+  useEffect(() => {
+    if (!isAnalyzingRepo) {
+      setAnalyzeStepIndex(0);
+      return undefined;
+    }
+    const t1 = setTimeout(() => setAnalyzeStepIndex(1), 1400);
+    const t2 = setTimeout(() => setAnalyzeStepIndex(2), 3400);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [isAnalyzingRepo]);
 
   const handleGenerate = (event) => {
     event.preventDefault();
@@ -765,6 +797,123 @@ const CodeFlowWorkspace = () => {
     navigate('/ai/describe-problem', { state: { prompt: projectPrompt } });
   };
 
+  const runRepoAnalysis = useCallback(async (urlToAnalyze, branchToUse = '') => {
+    const trimmedUrl = String(urlToAnalyze || '').trim();
+    if (!trimmedUrl) {
+      setRepoError('Enter a GitHub repository URL (e.g. https://github.com/owner/repo).');
+      repoInputRef.current?.focus();
+      return;
+    }
+
+    setRepoError('');
+    setIsAnalyzingRepo(true);
+    setAnalyzeStepIndex(0);
+
+    try {
+      const token = await getToken();
+      const response = await api.post(
+        '/api/analyze/repo',
+        {
+          repoUrl: trimmedUrl,
+          ...(branchToUse.trim() ? { branch: branchToUse.trim() } : {})
+        },
+        {
+          timeout: 65000,
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        }
+      );
+
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || 'Repository analysis failed.');
+      }
+
+      const payload = response.data;
+      const repoAnalysis = {
+        repoMeta: payload.repoMeta,
+        graph: payload.graph,
+        stack: payload.stack,
+        routes: payload.routes,
+        metrics: payload.metrics,
+        audit: payload.audit ?? null,
+        auditStatus: payload.auditStatus || (payload.audit ? 'available' : 'unavailable'),
+        auditProvider: payload.auditProvider || null
+      };
+
+      const workflowData = payload.workflow || {
+        root: { id: 'workflow', label: payload.repoMeta?.fullName || 'Analyzed Repository', children: [] },
+        techStackDetails: [],
+        bashCommand: '',
+        repoAnalysis
+      };
+      const promptLabel = `GitHub Repo: ${payload.repoMeta?.fullName || trimmedUrl}${payload.repoMeta?.branch ? ` (${payload.repoMeta.branch})` : ''}`;
+
+      localStorage.setItem('quickai_flowchart_data', JSON.stringify(workflowData));
+      localStorage.setItem('quickai_flowchart_prompt', promptLabel);
+      if (payload.workflowId || payload.id) {
+        localStorage.setItem('quickai_flowchart_meta', JSON.stringify({
+          id: payload.workflowId || payload.id,
+          version: payload.version ?? 1
+        }));
+      } else {
+        localStorage.removeItem('quickai_flowchart_meta');
+      }
+
+      toast.success(`Analyzed ${payload.repoMeta?.fullName || 'repository'} in ${payload.metrics?.durationMs ?? 0}ms`);
+      navigate('/ai/flowchart', {
+        state: {
+          flowchartData: workflowData,
+          userPrompt: promptLabel,
+          workflowId: payload.workflowId || payload.id || null,
+          workflowVersion: payload.version ?? 1,
+          repoAnalysis
+        }
+      });
+    } catch (err) {
+      logApiFailure('Repository analysis failed:', err);
+      const message = err?.response?.data?.message || err?.message || 'Could not analyze this repository.';
+      setRepoError(message);
+      toast.error(message);
+    } finally {
+      setIsAnalyzingRepo(false);
+    }
+  }, [getToken, navigate]);
+
+  const handleAnalyzeRepo = (event) => {
+    event.preventDefault();
+    runRepoAnalysis(repoUrl, repoBranch);
+  };
+
+  useEffect(() => {
+    if (paramMode !== 'repo' || !paramRepoUrl || !paramAutoRun) return;
+    if (autoRunTriggeredRef.current === paramRepoUrl) return;
+    autoRunTriggeredRef.current = paramRepoUrl;
+
+    // Strip autoRun from the URL so refreshing or pressing Back won't re-trigger unnecessarily
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('autoRun');
+    setSearchParams(nextParams, { replace: true });
+    runRepoAnalysis(paramRepoUrl, '');
+  }, [paramMode, paramRepoUrl, paramAutoRun, searchParams, setSearchParams, runRepoAnalysis]);
+
+  const handleSwitchMode = (nextMode) => {
+    setComposerMode(nextMode);
+    setRepoError('');
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('mode', nextMode === 'github' ? 'repo' : 'idea');
+    if (nextMode === 'idea') {
+      nextParams.delete('repoUrl');
+      nextParams.delete('autoRun');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleUseSampleRepo = () => {
+    setRepoUrl(SAMPLE_REPO_URL);
+    setRepoBranch('');
+    setRepoError('');
+    repoInputRef.current?.focus();
+  };
+
   const loadSample = () => {
     localStorage.setItem('quickai_flowchart_data', JSON.stringify(SAMPLE_FLOWCHART_DATA));
     localStorage.setItem('quickai_flowchart_prompt', 'AI Microservices Blogging Sample');
@@ -775,7 +924,14 @@ const CodeFlowWorkspace = () => {
 
   const resetComposer = () => {
     setPrompt('');
-    textareaRef.current?.focus();
+    setRepoUrl('');
+    setRepoBranch('');
+    setRepoError('');
+    if (composerMode === 'github') {
+      repoInputRef.current?.focus();
+    } else {
+      textareaRef.current?.focus();
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -797,94 +953,261 @@ const CodeFlowWorkspace = () => {
         flowchartData: data,
         userPrompt: savedWorkflow.prompt || savedWorkflow.title || 'Saved Workflow',
         workflowId: savedWorkflow.id,
-        workflowVersion: savedWorkflow.version
+        workflowVersion: savedWorkflow.version,
+        repoAnalysis: data.repoAnalysis || null
       }
     });
   };
 
   return (
     <div className="mx-auto max-w-5xl space-y-7">
-      <header className="flex flex-col gap-4 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <header className="cf-divider-border flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-300">Architecture workspace</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">CodeFlow</h2>
-          <p className="mt-1 text-sm text-slate-400">Map requirements into an interactive architecture and implementation plan.</p>
+          <h2 className="cf-title text-2xl font-semibold tracking-tight">CodeFlow</h2>
+          <p className="cf-muted mt-0.5 text-sm">Ideas or GitHub repos to architecture diagrams.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={resetComposer} className="inline-flex items-center gap-2 rounded-lg border border-white/[0.10] px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.05]">
-            <Plus className="h-4 w-4" /> New Architecture
-          </Button>
-          <Button type="button" onClick={loadSample} className="inline-flex items-center gap-2 rounded-lg bg-white/[0.06] px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/[0.10]">
-            <Workflow className="h-4 w-4" /> Load Sample Flowchart
-          </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={resetComposer}
+            className="cf-control-btn inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" /> New
+          </button>
+          <button
+            type="button"
+            onClick={loadSample}
+            className="cf-control-btn inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition cursor-pointer"
+          >
+            <Workflow className="h-3.5 w-3.5" /> Sample
+          </button>
         </div>
       </header>
 
-      <form onSubmit={handleGenerate} className="rounded-2xl border border-white/[0.10] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.08)] sm:p-6">
-        <div className="mb-4 flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl border border-indigo-300/15 bg-indigo-300/[0.08] text-indigo-200">
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <div>
-            <h3 className="text-base font-semibold text-slate-100">Start with your project idea</h3>
-            <p className="text-xs text-slate-400">Include the problem, users, and any technical requirements.</p>
-          </div>
+      <div className="space-y-3">
+        {/* Charcoal Segmented Mode Toggle */}
+        <div className="cf-segmented inline-flex items-center gap-1 rounded-xl p-1" role="tablist" aria-label="CodeFlow input mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={composerMode === 'idea'}
+            onClick={() => handleSwitchMode('idea')}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+              composerMode === 'idea' ? 'cf-charcoal-pill' : 'cf-tab-inactive'
+            }`}
+          >
+            <Lightbulb className="h-3.5 w-3.5" />
+            From Idea
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={composerMode === 'github'}
+            onClick={() => handleSwitchMode('github')}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+              composerMode === 'github' ? 'cf-charcoal-pill' : 'cf-tab-inactive'
+            }`}
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            From GitHub URL
+          </button>
         </div>
-        <label htmlFor="codeflow-prompt" className="sr-only">Describe your project</label>
-        <textarea
-          ref={textareaRef}
-          id="codeflow-prompt"
-          rows={5}
-          value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-          placeholder="For example: Build a booking platform for independent fitness instructors with calendar availability and online payments."
-          className="w-full resize-y rounded-xl border border-white/[0.10] bg-[var(--background)] px-4 py-3 text-sm leading-6 text-slate-100 placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
-        />
-        <div className="mt-4 flex flex-col gap-4 border-t border-white/[0.07] pt-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <fieldset>
-              <legend className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Preferred stack</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {['React + Node.js', 'Next.js + Neon', 'Flutter + Firebase'].map((option) => (
-                  <Button key={option} type="button" aria-pressed={stack === option} onClick={() => setStack(option)} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${stack === option ? 'border-indigo-300/30 bg-indigo-300/[0.12] text-indigo-200' : 'border-white/[0.08] text-slate-400 hover:bg-white/[0.04]'}`}>
-                    {option}
-                  </Button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Target scale</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {['MVP', 'Production-ready', 'High traffic'].map((option) => (
-                  <Button key={option} type="button" aria-pressed={scale === option} onClick={() => setScale(option)} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${scale === option ? 'border-indigo-300/30 bg-indigo-300/[0.12] text-indigo-200' : 'border-white/[0.08] text-slate-400 hover:bg-white/[0.04]'}`}>
-                    {option}
-                  </Button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-          <Button type="submit" className="site-primary-button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold">
-            Generate Architecture <ArrowRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </form>
 
-      <section aria-labelledby="starter-templates-heading">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 id="starter-templates-heading" className="text-sm font-semibold text-slate-200">Starter templates</h3>
-          <span className="text-xs text-slate-500">Choose one to prefill the composer</span>
-        </div>
-        <div className="grid gap-3 md:grid-cols-3">
-          {starterTemplates.map((template) => (
-            <Button key={template.name} type="button" onClick={() => { setPrompt(template.prompt); textareaRef.current?.focus(); }} className="rounded-xl border border-white/[0.08] bg-[var(--surface)] p-4 text-left transition hover:border-indigo-300/25 hover:bg-[var(--surface-raised)]">
-              <span className="flex items-center justify-between text-sm font-semibold text-slate-200">
-                {template.name}<ArrowUpRight className="h-4 w-4 text-slate-500" />
+        {composerMode === 'idea' ? (
+          <form onSubmit={handleGenerate} className="cf-card rounded-2xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.08)] sm:p-5 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-8 w-8 place-items-center rounded-lg border cf-divider-border cf-version-badge">
+                <Lightbulb className="h-4 w-4" />
               </span>
-              <span className="mt-1 block text-xs leading-5 text-slate-400">{template.description}</span>
-            </Button>
-          ))}
-        </div>
-      </section>
+              <h3 className="cf-title text-sm font-semibold">Describe your project</h3>
+            </div>
+
+            <div>
+              <label htmlFor="codeflow-prompt" className="sr-only">Describe your project</label>
+              <textarea
+                ref={textareaRef}
+                id="codeflow-prompt"
+                rows={4}
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                placeholder="e.g. Booking platform with calendar availability and Stripe payments..."
+                className="cf-input w-full min-h-[112px] resize-y rounded-xl px-4 py-3 text-sm leading-6 outline-none transition"
+              />
+            </div>
+
+            <div className="cf-divider-border flex flex-col gap-4 border-t pt-4">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+                  <fieldset className="min-w-0">
+                    <legend className="cf-muted mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider">Stack</legend>
+                    <div className="cf-segmented inline-flex flex-wrap items-center gap-0.5 rounded-xl p-1">
+                      {['React + Node.js', 'Next.js + Neon', 'Flutter + Firebase'].map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={stack === option}
+                          onClick={() => setStack(option)}
+                          className={`h-8 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                            stack === option ? 'cf-charcoal-pill' : 'cf-tab-inactive'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="min-w-0">
+                    <legend className="cf-muted mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider">Scale</legend>
+                    <div className="cf-segmented inline-flex flex-wrap items-center gap-0.5 rounded-xl p-1">
+                      {['MVP', 'Production-ready', 'High traffic'].map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={scale === option}
+                          onClick={() => setScale(option)}
+                          className={`h-8 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                            scale === option ? 'cf-charcoal-pill' : 'cf-tab-inactive'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+
+                <button
+                  type="submit"
+                  className="cf-charcoal-btn inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-xs font-semibold whitespace-nowrap transition cursor-pointer"
+                >
+                  <span>Generate</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleAnalyzeRepo} className="cf-card rounded-2xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.08)] sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-8 w-8 place-items-center rounded-lg border cf-divider-border cf-version-badge">
+                  <GitBranch className="h-4 w-4" />
+                </span>
+                <h3 className="cf-title text-sm font-semibold">Analyze a GitHub repo</h3>
+              </div>
+              <button
+                type="button"
+                onClick={handleUseSampleRepo}
+                disabled={isAnalyzingRepo}
+                className="cf-control-btn inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium whitespace-nowrap transition cursor-pointer disabled:opacity-50"
+              >
+                <Zap className="h-3 w-3" />
+                Sample repo
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-9 space-y-1">
+                <label htmlFor="github-repo-url" className="cf-muted block text-[11px] font-semibold uppercase tracking-wide">
+                  Repo URL
+                </label>
+                <input
+                  ref={repoInputRef}
+                  id="github-repo-url"
+                  type="text"
+                  value={repoUrl}
+                  onChange={(event) => {
+                    setRepoUrl(event.target.value);
+                    if (repoError) setRepoError('');
+                  }}
+                  disabled={isAnalyzingRepo}
+                  placeholder="https://github.com/owner/repo"
+                  className="cf-input h-10 w-full rounded-xl px-3.5 text-sm font-mono outline-none transition disabled:opacity-60"
+                />
+              </div>
+              <div className="sm:col-span-3 space-y-1">
+                <label htmlFor="github-repo-branch" className="cf-muted block text-[11px] font-semibold uppercase tracking-wide">
+                  Branch
+                </label>
+                <input
+                  id="github-repo-branch"
+                  type="text"
+                  value={repoBranch}
+                  onChange={(event) => setRepoBranch(event.target.value)}
+                  disabled={isAnalyzingRepo}
+                  placeholder="Auto"
+                  className="cf-input h-10 w-full rounded-xl px-3.5 text-sm font-mono outline-none transition disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            {repoError && (
+              <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/[0.08] px-3.5 py-2.5 text-xs text-rose-500">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{repoError}</span>
+              </div>
+            )}
+
+            {isAnalyzingRepo && (
+              <div className="rounded-xl border cf-divider-border px-4 py-3 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-medium cf-title">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{ANALYZE_STEPS[analyzeStepIndex]}</span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {ANALYZE_STEPS.map((label, idx) => {
+                    const completed = idx < analyzeStepIndex;
+                    const active = idx === analyzeStepIndex;
+                    return (
+                      <div
+                        key={label}
+                        className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition ${
+                          active
+                            ? 'border-zinc-500/60 cf-title font-medium'
+                            : completed
+                              ? 'border-emerald-500/25 text-emerald-500'
+                              : 'cf-divider-border cf-muted opacity-70'
+                        }`}
+                      >
+                        {completed ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        ) : active ? (
+                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                        ) : (
+                          <span className="h-1.5 w-1.5 rounded-full bg-current shrink-0 mx-1" />
+                        )}
+                        <span className="truncate">{label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="cf-divider-border flex items-center justify-between gap-3 border-t pt-3">
+              <span className="cf-muted text-xs">Static AST · max 50 files</span>
+              <button
+                type="submit"
+                disabled={isAnalyzingRepo || !repoUrl.trim()}
+                className="cf-charcoal-btn inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold whitespace-nowrap transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isAnalyzingRepo ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  <>
+                    Analyze
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
 
       <SavedWorkflowsPanel
         variant="inline"

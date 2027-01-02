@@ -23,7 +23,6 @@ import {
   RefreshCw,
   Search,
   Shield,
-  Sparkles,
   Trash2,
   Users,
   Workflow
@@ -473,7 +472,7 @@ const AdminDashboard = () => {
               <div className="cf-card rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-2">
                   <span className="cf-muted text-[11px] font-semibold uppercase tracking-wider">Total AI Requests</span>
-                  <Sparkles className="w-4 h-4 cf-muted" />
+                  <Activity className="w-4 h-4 cf-muted" />
                 </div>
                 <p className="cf-title text-2xl font-bold">{overviewSummary.totalAiRequests}</p>
                 <p className="cf-muted text-[11px] mt-1">

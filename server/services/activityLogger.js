@@ -108,7 +108,7 @@ export const saveChatMessage = async ({
  */
 export const resolveModuleFromPath = (pathValue = "") => {
   const path = String(pathValue).toLowerCase();
-  if (path.includes("workflow")) return "codeflow";
+  if (path.includes("workflow") || path.includes("analyze/repo")) return "codeflow";
   if (path.includes("chat")) return "chat";
   if (path.includes("review-resume")) return "resume_review";
   if (path.includes("generate-resume") || path.includes("modify-resume")) return "resume_builder";

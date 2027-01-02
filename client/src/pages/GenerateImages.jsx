@@ -2,7 +2,7 @@
 import Button from '../components/ui/Button';
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Image, Sparkles, Download, History, RefreshCw, Trash2, Eye } from 'lucide-react';
+import { Image, Wand2, SlidersHorizontal, Download, History, RefreshCw, Trash2, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import axios from 'axios';
@@ -150,7 +150,7 @@ const GenerateImages = () => {
           <form onSubmit={handleGenerate}>
             <div className='flex items-center justify-between mb-6 border-b border-white/10 pb-4'>
               <h2 className='text-lg font-semibold text-white'>Studio Parameters</h2>
-              <Sparkles className='w-5 h-5 text-purple-400' />
+              <SlidersHorizontal className='w-5 h-5 text-purple-400' />
             </div>
 
             {/* Prompt Input */}
@@ -202,7 +202,7 @@ const GenerateImages = () => {
                 </>
               ) : (
                 <>
-                  <Sparkles className='w-5 h-5' />
+                  <Wand2 className='w-5 h-5' />
                   Generate Image
                 </>
               )}

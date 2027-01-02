@@ -22,6 +22,7 @@ import ReviewResume from './pages/ReviewResume'
 import Community from './pages/Community'
 import About from './pages/About'
 import CodeFlow, { CodeFlowMarketing } from './pages/CodeFlow';
+import SharedRooms from './pages/SharedRooms';
 import Blogs from './pages/Blogs';
 import BlogDetailsPage from './pages/BlogDetailsPage';
 import BlogEditor from './pages/BlogEditor';
@@ -36,7 +37,10 @@ const App = ({ theme }) => {
   const [chatOpenTrigger, setChatOpenTrigger] = useState(false);
   const openChat = () => setChatOpenTrigger(true);
   const hasWorkspaceThemeToggle = isSignedIn &&
-    (location.pathname === '/ai' || (location.pathname.startsWith('/ai/') && location.pathname !== '/ai/about'));
+    (location.pathname === '/ai' ||
+      (location.pathname.startsWith('/ai/') && location.pathname !== '/ai/about') ||
+      location.pathname.startsWith('/codeflow/') ||
+      location.pathname === '/shared-rooms');
   const hasInlineThemeToggle = hasWorkspaceThemeToggle || (isSignedIn && location.pathname === '/');
 
   useEffect(() => {
@@ -45,11 +49,19 @@ const App = ({ theme }) => {
 
   return (
     <div className="app-frame" data-theme={theme}>
-      {!hasInlineThemeToggle && <ThemeToggle className="theme-toggle-global" />}
+      {!hasInlineThemeToggle && (
+        <ThemeToggle className={`theme-toggle-global ${isSignedIn ? 'theme-toggle-above-chat' : ''}`} />
+      )}
       <Toaster position="bottom-right" reverseOrder={false} />
       <Routes>
         <Route path='/' element={<Home onOpenChat={openChat} />} />
         <Route path='/codeflow' element={<><Navbar /><CodeFlowMarketing /></>} />
+        <Route path='/codeflow/:workflowId' element={<Layout onOpenChat={openChat} />}>
+          <Route index element={<Flowchart />} />
+        </Route>
+        <Route path='/shared-rooms' element={<Layout onOpenChat={openChat} />}>
+          <Route index element={<SharedRooms />} />
+        </Route>
         <Route path='/sign-up' element={<SignUpPage />} />
         <Route path='/about' element={<About />} />
         <Route path='/ai/about' element={<About />} />
@@ -71,9 +83,11 @@ const App = ({ theme }) => {
           <Route path='remove-background' element={<RemoveBackground />} />
           <Route path='describe-problem' element={<DescribeProblem />} />
           <Route path='flowchart' element={<Flowchart />} />
+          <Route path='flowchart/:workflowId' element={<Flowchart />} />
           <Route path='review-resume' element={<ReviewResume />} />
           <Route path='community' element={<Community />} />
           <Route path='codeflow' element={<CodeFlow />} />
+          <Route path='shared-rooms' element={<SharedRooms />} />
         </Route>
       </Routes>
       {isSignedIn && (

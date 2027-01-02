@@ -2,7 +2,7 @@
 import Button from '../components/ui/Button';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { SignUp } from '@clerk/clerk-react';
 import Brand from '../components/Brand';
 
@@ -35,7 +35,7 @@ const SignUpPage = () => {
       <section className="auth-layout">
         <div className="auth-story">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-violet-200">
-            <Sparkles className="h-3.5 w-3.5" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
             Your AI workspace
           </div>
           <h1 className="max-w-xl text-4xl font-semibold leading-[1.08] text-white sm:text-5xl lg:text-6xl">

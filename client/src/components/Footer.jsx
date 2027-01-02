@@ -3,7 +3,6 @@ import Button from './ui/Button';
 import React, { useState } from 'react';
 import { 
   Send, 
-  Sparkles, 
   ShieldAlert, 
   ChevronRight,
   RefreshCw
@@ -167,7 +166,6 @@ const Footer = () => {
           <span className="sm:pl-12">{new Date().getFullYear()} © Nexora AI. All rights reserved.</span>
 
           <div className="flex items-center gap-1.5 font-light">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-500" />
             <span>Clarity from the first draft to launch.</span>
           </div>
         </div>

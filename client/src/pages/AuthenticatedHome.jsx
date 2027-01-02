@@ -2,13 +2,13 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUser } from '@clerk/clerk-react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Code2, FileText, FolderKanban, Image, Lightbulb, Sparkles, Workflow } from 'lucide-react'
+import { ArrowRight, Code2, FileCheck2, FileText, FolderKanban, Image, Lightbulb, Workflow } from 'lucide-react'
 import Button from '../components/ui/Button'
 
 const launchTools = [
   { title: 'Write Article', Icon: FileText, to: '/ai/write-article' },
   { title: 'Image Generator', Icon: Image, to: '/ai/generate-images' },
-  { title: 'Resume Reviewer', Icon: Sparkles, to: '/ai/review-resume' },
+  { title: 'Resume Reviewer', Icon: FileCheck2, to: '/ai/review-resume' },
 ]
 
 const promptSuggestions = ['SaaS billing app', 'Realtime chat API', 'E-commerce dashboard']

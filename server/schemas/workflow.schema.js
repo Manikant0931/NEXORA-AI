@@ -68,7 +68,8 @@ export const workflowSchema = z
     }),
     techStack: workflowTechStackSchema.optional(),
     techStackDetails: z.array(workflowTechStackDetailSchema).default([]),
-    bashCommand: z.string().trim().default("")
+    bashCommand: z.string().trim().default(""),
+    repoAnalysis: z.record(z.string(), z.unknown()).optional()
   })
   .superRefine((data, ctx) => {
     const seenPhaseIds = new Set();

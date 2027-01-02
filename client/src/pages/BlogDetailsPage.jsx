@@ -5,7 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useUser, useClerk, useAuth } from '@clerk/clerk-react';
 import { 
   Heart, MessageSquare, Share2, Clock, Calendar, 
-  ArrowLeft, Star, Send, Trash2, Edit3, Eye, Sparkles,
+  ArrowLeft, Star, Send, Trash2, Edit3, Eye,
   ChevronRight, AlignLeft, Bookmark, Loader2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -27,6 +27,7 @@ const BlogDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [liked, setLiked] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
   
   // Comments Interaction State
   const [newComment, setNewComment] = useState('');
@@ -301,36 +302,63 @@ const BlogDetailsPage = () => {
   }
 
   const isOwner = user && (blog.author_id === user.id || isAdmin);
+  const hasHeroImage = Boolean(
+    typeof blog.thumbnail === 'string' &&
+    /^(https?:\/\/|data:image\/|\/)/i.test(blog.thumbnail.trim()) &&
+    !heroImgFailed
+  );
 
   return (
-    <div className="w-full relative text-white bg-transparent">
+    <div className="w-full relative bg-transparent">
       
       {/* Back button */}
-      <Button
+      <button
+        type="button"
         onClick={() => navigate('/ai/blogs')}
-        className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-white transition-colors mb-6 cursor-pointer"
+        className="cf-control-btn mb-6 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition cursor-pointer"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Explore
-      </Button>
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to Explore
+      </button>
 
       {/* Spacing alignment */}
       <div className="max-w-4xl mx-auto space-y-6">
         
-        {/* Large Blog Image */}
-        <div className="w-full h-64 sm:h-80 md:h-96 overflow-hidden rounded-3xl border border-white/10 relative shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10"></div>
-          <img 
-            src={blog.thumbnail || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80"} 
-            alt={blog.title} 
-            className="w-full h-full object-cover"
-          />
-          
+        {/* Large Blog Image or Editorial Fallback Cover */}
+        <div className="cf-card relative h-64 w-full overflow-hidden rounded-2xl sm:h-80 md:h-96">
+          {hasHeroImage ? (
+            <>
+              <img
+                src={blog.thumbnail}
+                alt={blog.title}
+                onError={() => setHeroImgFailed(true)}
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+            </>
+          ) : (
+            <div className="relative h-full w-full bg-gradient-to-br from-zinc-100 via-white to-zinc-200/80 dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-25"
+                style={{
+                  backgroundImage: 'radial-gradient(circle, rgba(113,113,122,0.32) 1px, transparent 1px)',
+                  backgroundSize: '20px 20px'
+                }}
+              />
+            </div>
+          )}
+
           {/* Category Badge & Title Overlay */}
           <div className="absolute bottom-6 left-6 right-6 z-20 space-y-2">
-            <span className="inline-block text-[9px] font-black tracking-widest uppercase px-3 py-1 rounded bg-purple-600 border border-purple-500 text-white shadow-md shadow-purple-500/20">
+            <span className="cf-version-badge inline-block rounded-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">
               {blog.category}
             </span>
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-outfit font-black tracking-tight leading-tight text-white">
+            <h2
+              className={`font-outfit text-xl font-semibold leading-tight tracking-tight sm:text-2xl md:text-3xl ${
+                hasHeroImage ? 'text-white' : 'cf-title'
+              }`}
+            >
               {blog.title}
             </h2>
           </div>

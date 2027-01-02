@@ -1,7 +1,9 @@
 import './env.js';
+import http from 'node:http';
 import express from 'express';
 import cors from 'cors';
 import { clerkMiddleware } from '@clerk/express';
+import { attachCollabSocket } from './sockets/collabSocket.js';
 import aiRouter from './routes/aiRoutes.js';
 import blogRouter from './routes/blogRoutes.js';
 import paymentRouter from './routes/paymentRoutes.js';
@@ -18,6 +20,7 @@ import {
   generateResume,
   createWorkflow
 } from './controllers/aiController.js';
+import { analyzeRepo } from './controllers/repoAnalyzeController.js';
 import { auth } from './middlewares/auth.js';
 import { aiRateLimiter } from './middlewares/aiRateLimit.js';
 import { heavyAiRateLimiter, chatResumeRateLimiter } from './middlewares/rateLimiter.js';
@@ -51,7 +54,8 @@ app.use(cors({
       callback(error);
     }
   },
-  credentials: true
+  credentials: true,
+  allowedHeaders: ["Content-Type", "Authorization", "X-Invite-Token", "X-Socket-Id"]
 }));
 
 // Razorpay webhooks MUST stay before express.json() to preserve the raw body
@@ -91,6 +95,7 @@ app.get('/api/credits', auth, getCredits);
 
 // Heavy AI routes (5 req/min per user, 2 credits each)
 app.post('/api/generate/workflow', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.workflow), createWorkflow);
+app.post('/api/analyze/repo', auth, heavyAiRateLimiter, analyzeRepo);
 app.post('/api/generate-image', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.image), generateImage);
 app.post('/api/remove-background', auth, heavyAiRateLimiter, requireCredits(CREDIT_COSTS.removeBackground), upload.single('image'), removeBackground);
 
@@ -147,12 +152,14 @@ export const serverErrorHandler = (error, req, res, next) => {
 app.use(serverErrorHandler);
 
 const PORT = process.env.PORT || 5000;
+const httpServer = http.createServer(app);
+attachCollabSocket(httpServer, { allowedOrigins });
 
 if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
-  const server = app.listen(PORT, () => {
+  httpServer.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
-  server.on("error", (error) => {
+  httpServer.on("error", (error) => {
     console.error("Server failed to listen:", error?.code || error?.name || "UNKNOWN_ERROR");
     process.exitCode = 1;
   });

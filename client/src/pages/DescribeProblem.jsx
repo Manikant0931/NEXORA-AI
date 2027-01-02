@@ -3,7 +3,6 @@ import Button from '../components/ui/Button';
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { 
-  Sparkles, 
   ArrowLeft, 
   CheckSquare, 
   Square, 
@@ -17,7 +16,8 @@ import {
   Loader2,
   Lightbulb,
   FileText,
-  Zap
+  Zap,
+  GitBranch
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { logApiFailure } from '../config/api';
@@ -244,7 +244,7 @@ const DescribeProblem = () => {
               
               <div className="flex items-start gap-4">
                 <div className="p-3 rounded-xl bg-purple-950/40 border border-purple-500/30 text-purple-400">
-                  <Sparkles className="w-6 h-6 animate-pulse" />
+                  <Lightbulb className="w-6 h-6" />
                 </div>
                 <div>
                   <h1 className="text-2xl font-black tracking-tight text-white">Describe Your Project</h1>
@@ -333,7 +333,7 @@ const DescribeProblem = () => {
                   {[
                     { id: 'both', label: 'Visual + Text', icon: Workflow },
                     { id: 'text', label: 'Text Flow', icon: FileText },
-                    { id: 'visual', label: 'Visual Only', icon: Sparkles }
+                    { id: 'visual', label: 'Visual Only', icon: GitBranch }
                   ].map((mode) => {
                     const ModeIcon = mode.icon;
                     const active = outputMode === mode.id;
@@ -380,7 +380,7 @@ const DescribeProblem = () => {
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-5 h-5 animate-pulse" />
+                    <Workflow className="w-5 h-5" />
                     Generate Workflow
                   </>
                 )}

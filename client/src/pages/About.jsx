@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { 
-  Sparkles, 
+  Wand2,
+  Image as ImageIcon,
   UserPlus, 
   PenTool, 
   UploadCloud, 
@@ -55,7 +56,7 @@ const workflowSteps = [
     title: 'AI Generation (Optional)',
     subtitle: 'Automated Title & Body',
     desc: 'Let our advanced LLM models draft SEO-friendly titles and outline complete drafts automatically.',
-    icon: Sparkles,
+    icon: PenTool,
     color: 'from-amber-500 to-orange-500'
   },
   {
@@ -118,7 +119,7 @@ const features = [
   {
     title: 'AI Image Generation',
     desc: 'Create images from a text prompt with the image generation tool.',
-    icon: Sparkles,
+    icon: ImageIcon,
     glowColor: 'rgba(59, 130, 246, 0.4)'
   },
   {
@@ -148,7 +149,7 @@ const techStack = [
   { name: 'Express.js', desc: 'Web API framework', icon: Workflow },
   { name: 'Neon PostgreSQL', desc: 'Relational database', icon: Database },
   { name: 'Tailwind CSS', desc: 'Utility-first styling', icon: Layers },
-  { name: 'Framer Motion', desc: 'UI animation library', icon: Sparkles },
+  { name: 'Framer Motion', desc: 'UI animation library', icon: Wand2 },
   { name: 'Clerk Auth', desc: 'Authentication', icon: ShieldCheck },
   { name: 'Gemini / OpenRouter', desc: 'AI model APIs', icon: Cpu }
 ];
@@ -206,7 +207,7 @@ const About = () => {
             transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }}
             className="p-3 bg-purple-950/30 border border-purple-500/20 rounded-2xl backdrop-blur-md shadow-2xl"
           >
-            <Sparkles className="w-6 h-6 text-purple-400" />
+            <Cpu className="w-6 h-6 text-purple-400" />
           </motion.div>
         </div>
         <div className="absolute right-1/10 top-1/3 hidden lg:block">

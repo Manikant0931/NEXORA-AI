@@ -1,7 +1,7 @@
 
 import Button from '../components/ui/Button';
 import React, { useState } from 'react';
-import { Edit, Sparkles, PenTool, Loader2 } from 'lucide-react';
+import { Edit, SlidersHorizontal, PenTool, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import axios from 'axios';
@@ -85,7 +85,7 @@ const WriteArticle = () => {
           <form onSubmit={handleGenerate}>
             <div className='flex items-center justify-between mb-6 border-b border-white/10 pb-4'>
               <h2 className='text-lg font-semibold text-white'>Configuration</h2>
-              <Sparkles className='w-5 h-5 text-purple-400' />
+              <SlidersHorizontal className='w-5 h-5 text-purple-400' />
             </div>
 
             {/* Topic Input */}
@@ -138,7 +138,7 @@ const WriteArticle = () => {
                 </>
               ) : (
                 <>
-                  <Sparkles className='w-5 h-5' />
+                  <PenTool className='w-5 h-5' />
                   Generate Article
                 </>
               )}
