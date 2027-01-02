@@ -503,6 +503,7 @@ const Flowchart = () => {
 
   // Floating Detail / Edit Node Modal State
   const [selectedNode, setSelectedNode] = useState(null);
+  const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [isDetailViewOpen, setIsDetailViewOpen] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editSummary, setEditSummary] = useState('');
@@ -669,37 +670,53 @@ const Flowchart = () => {
     setEdges(initialEdges);
   }, [initialNodes, initialEdges, setNodes, setEdges]);
 
-  // Apply remote collaboration mutations with echo-loop protection
-  const handleRemoteNodeMove = useCallback(({ nodeId, position }) => {
-    if (!nodeId || !position) return;
-    isRemoteUpdateRef.current = true;
-    setNodes((nds) =>
-      nds.map((n) => (n.id === nodeId ? { ...n, position } : n))
-    );
-    requestAnimationFrame(() => {
+  // Apply remote collaboration mutations with immutable React Flow updates & queueMicrotask guard
+  const releaseRemoteGuard = useCallback(() => {
+    queueMicrotask(() => {
       isRemoteUpdateRef.current = false;
     });
-  }, [setNodes]);
+  }, []);
+
+  const handleRemoteNodeMove = useCallback(({ nodeId, position }) => {
+    if (!nodeId || !position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) return;
+    isRemoteUpdateRef.current = true;
+    const nextPos = { x: position.x, y: position.y };
+    setNodes((prev) =>
+      prev.map((n) => (n.id === nodeId ? { ...n, position: nextPos } : n))
+    );
+    releaseRemoteGuard();
+  }, [releaseRemoteGuard, setNodes]);
 
   const handleRemoteNodeUpdate = useCallback(({ nodeId, data }) => {
     if (!nodeId || !data) return;
     isRemoteUpdateRef.current = true;
     skipLayoutResetRef.current = true;
 
-    setNodes((nds) =>
-      nds.map((n) => {
+    const patch = {
+      ...(typeof data.label === 'string' ? { label: data.label } : {}),
+      ...(typeof data.details === 'string' ? { details: data.details } : {}),
+      ...(Array.isArray(data.features) ? { features: [...data.features] } : {})
+    };
+
+    setNodes((prev) =>
+      prev.map((n) => {
         if (n.id !== nodeId) return n;
         return {
           ...n,
           data: {
             ...n.data,
-            ...(typeof data.label === 'string' ? { label: data.label } : {}),
-            ...(typeof data.details === 'string' ? { details: data.details } : {}),
-            ...(Array.isArray(data.features) ? { features: data.features } : {})
+            ...patch
           }
         };
       })
     );
+
+    setSelectedNode((prev) => {
+      if (!prev) return prev;
+      const matchesId = selectedNodeId && selectedNodeId === nodeId;
+      const matchesTask = data.taskId && prev.taskId === data.taskId && (!data.phaseId || prev.phaseId === data.phaseId);
+      return matchesId || matchesTask ? { ...prev, ...patch } : prev;
+    });
 
     setFlowchartData((prev) => {
       if (!prev?.root?.children) return prev;
@@ -710,15 +727,7 @@ const Flowchart = () => {
               ...prev.repoAnalysis.graph,
               nodes: prev.repoAnalysis.graph.nodes.map((node) =>
                 node.id === nodeId
-                  ? {
-                      ...node,
-                      data: {
-                        ...node.data,
-                        ...(typeof data.label === 'string' ? { label: data.label } : {}),
-                        ...(typeof data.details === 'string' ? { details: data.details } : {}),
-                        ...(Array.isArray(data.features) ? { features: data.features } : {})
-                      }
-                    }
+                  ? { ...node, data: { ...node.data, ...patch } }
                   : node
               )
             }
@@ -738,12 +747,7 @@ const Flowchart = () => {
                 const candidateId = `${phase.id}-${task.id}`;
                 const match = data.taskId ? task.id === data.taskId : candidateId === nodeId;
                 if (!match) return task;
-                return {
-                  ...task,
-                  ...(typeof data.label === 'string' ? { label: data.label } : {}),
-                  ...(typeof data.details === 'string' ? { details: data.details } : {}),
-                  ...(Array.isArray(data.features) ? { features: data.features } : {})
-                };
+                return { ...task, ...patch };
               })
             };
           })
@@ -751,36 +755,41 @@ const Flowchart = () => {
       };
     });
 
-    requestAnimationFrame(() => {
-      isRemoteUpdateRef.current = false;
-    });
-  }, [setNodes]);
+    releaseRemoteGuard();
+  }, [releaseRemoteGuard, selectedNodeId, setNodes]);
 
   const handleRemoteNodeAdd = useCallback(({ node, edge }) => {
     if (!node?.id) return;
     isRemoteUpdateRef.current = true;
     skipLayoutResetRef.current = true;
 
-    setNodes((nds) => (nds.some((n) => n.id === node.id) ? nds : [...nds, node]));
+    const clonedNode = {
+      ...node,
+      position: node.position ? { x: node.position.x, y: node.position.y } : { x: 0, y: 0 },
+      data: { ...(node.data || {}) }
+    };
+
+    setNodes((prev) => (prev.some((n) => n.id === clonedNode.id) ? prev : [...prev, clonedNode]));
     if (edge?.id) {
-      setEdges((eds) => (eds.some((e) => e.id === edge.id) ? eds : [...eds, edge]));
+      const clonedEdge = { ...edge };
+      setEdges((prev) => (prev.some((e) => e.id === clonedEdge.id) ? prev : [...prev, clonedEdge]));
     }
 
-    const phaseId = node.data?.phaseId;
-    const taskId = node.data?.taskId;
+    const phaseId = clonedNode.data?.phaseId;
+    const taskId = clonedNode.data?.taskId;
     if (phaseId && taskId) {
       setFlowchartData((prev) => {
         if (!prev?.root?.children) return prev;
         const newTask = {
           id: taskId,
-          label: node.data.label || 'New Task',
-          details: node.data.details || 'Custom developer outline.',
-          tools: Array.isArray(node.data.tools) ? node.data.tools : ['Custom'],
-          features: Array.isArray(node.data.features) ? node.data.features : [],
-          databaseTables: Array.isArray(node.data.databaseTables) ? node.data.databaseTables : [],
-          apiEndpoints: Array.isArray(node.data.apiEndpoints) ? node.data.apiEndpoints : [],
-          testingTools: Array.isArray(node.data.testingTools) ? node.data.testingTools : [],
-          deploymentTools: Array.isArray(node.data.deploymentTools) ? node.data.deploymentTools : []
+          label: clonedNode.data.label || 'New Task',
+          details: clonedNode.data.details || 'Custom developer outline.',
+          tools: Array.isArray(clonedNode.data.tools) ? clonedNode.data.tools : ['Custom'],
+          features: Array.isArray(clonedNode.data.features) ? clonedNode.data.features : [],
+          databaseTables: Array.isArray(clonedNode.data.databaseTables) ? clonedNode.data.databaseTables : [],
+          apiEndpoints: Array.isArray(clonedNode.data.apiEndpoints) ? clonedNode.data.apiEndpoints : [],
+          testingTools: Array.isArray(clonedNode.data.testingTools) ? clonedNode.data.testingTools : [],
+          deploymentTools: Array.isArray(clonedNode.data.deploymentTools) ? clonedNode.data.deploymentTools : []
         };
 
         return {
@@ -797,43 +806,115 @@ const Flowchart = () => {
       });
     }
 
-    requestAnimationFrame(() => {
-      isRemoteUpdateRef.current = false;
-    });
-  }, [setEdges, setNodes]);
+    releaseRemoteGuard();
+  }, [releaseRemoteGuard, setEdges, setNodes]);
 
   const handleRemoteNodeDelete = useCallback(({ nodeId }) => {
     if (!nodeId) return;
     isRemoteUpdateRef.current = true;
     skipLayoutResetRef.current = true;
-    setNodes((nds) => nds.filter((n) => n.id !== nodeId));
-    setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
-    requestAnimationFrame(() => {
-      isRemoteUpdateRef.current = false;
-    });
-  }, [setEdges, setNodes]);
 
-  const handleRemoteWorkflowSaved = useCallback(({ version, savedBy }) => {
+    setNodes((prev) => prev.filter((n) => n.id !== nodeId));
+    setEdges((prev) => prev.filter((e) => e.source !== nodeId && e.target !== nodeId));
+    setFlowchartData((prev) => {
+      if (!prev?.root?.children) return prev;
+      const updatedRepoAnalysis = prev?.repoAnalysis?.graph?.nodes
+        ? {
+            ...prev.repoAnalysis,
+            graph: {
+              ...prev.repoAnalysis.graph,
+              nodes: prev.repoAnalysis.graph.nodes.filter((n) => n.id !== nodeId),
+              edges: (prev.repoAnalysis.graph.edges || []).filter((e) => e.source !== nodeId && e.target !== nodeId)
+            }
+          }
+        : prev?.repoAnalysis;
+
+      return {
+        ...prev,
+        ...(updatedRepoAnalysis ? { repoAnalysis: updatedRepoAnalysis } : {}),
+        root: {
+          ...prev.root,
+          children: prev.root.children.map((phase) => ({
+            ...phase,
+            children: (phase.children || []).filter((task) => `${phase.id}-${task.id}` !== nodeId)
+          }))
+        }
+      };
+    });
+
+    if (selectedNodeId === nodeId) {
+      setIsDetailViewOpen(false);
+      setSelectedNode(null);
+      setSelectedNodeId(null);
+    }
+
+    releaseRemoteGuard();
+  }, [releaseRemoteGuard, selectedNodeId, setEdges, setNodes]);
+
+  const handleRemoteWorkflowSync = useCallback((payload) => {
+    if (!payload) return;
+    isRemoteUpdateRef.current = true;
+    skipLayoutResetRef.current = true;
+
+    if (payload.direction === 'vertical' || payload.direction === 'horizontal') {
+      setDirection(payload.direction);
+    }
+    if (Array.isArray(payload.nodes)) {
+      setNodes(payload.nodes.map((n) => ({
+        ...n,
+        position: n.position ? { x: n.position.x, y: n.position.y } : { x: 0, y: 0 },
+        data: { ...(n.data || {}) }
+      })));
+    }
+    if (Array.isArray(payload.edges)) {
+      setEdges(payload.edges.map((e) => ({ ...e })));
+    }
+    if (payload.workflowData && typeof payload.workflowData === 'object') {
+      setFlowchartData(payload.workflowData);
+    }
+    if (Number.isInteger(payload.version)) {
+      setWorkflowVersion(payload.version);
+    }
+
+    releaseRemoteGuard();
+  }, [releaseRemoteGuard, setEdges, setNodes]);
+
+  const handleRemoteWorkflowSaved = useCallback(({ version, savedBy, workflowData }) => {
+    if (workflowData && typeof workflowData === 'object') {
+      isRemoteUpdateRef.current = true;
+      skipLayoutResetRef.current = true;
+      setFlowchartData(workflowData);
+      releaseRemoteGuard();
+    }
     if (!Number.isInteger(version)) return;
     if (workflowVersionRef.current && version <= workflowVersionRef.current) return;
     setWorkflowVersion(version);
     toast.success(`${savedBy || 'Collaborator'} saved v${version}`);
-  }, []);
+  }, [releaseRemoteGuard]);
 
   const handlePermissionDenied = useCallback(() => {
     toast.error('View-only mode: edits are disabled.');
   }, []);
 
+  const handleCollabError = useCallback((payload) => {
+    if (payload?.code === 'FORBIDDEN') {
+      toast.error(payload.message || 'View-only mode: edits are disabled.');
+    }
+  }, []);
+
   const collab = useWorkflowCollab({
     workflowId: activeWorkflowId,
     inviteToken,
+    fallbackRole: routeWorkflowId ? accessRole : 'owner',
     enabled: Boolean(isSignedIn && activeWorkflowId && !accessError && !isLoadingSharedRoom),
     onNodeMove: handleRemoteNodeMove,
     onNodeUpdate: handleRemoteNodeUpdate,
     onNodeAdd: handleRemoteNodeAdd,
     onNodeDelete: handleRemoteNodeDelete,
+    onWorkflowSync: handleRemoteWorkflowSync,
     onWorkflowSaved: handleRemoteWorkflowSaved,
-    onPermissionDenied: handlePermissionDenied
+    onPermissionDenied: handlePermissionDenied,
+    onCollabError: handleCollabError
   });
 
   const effectiveRole = collab.role || accessRole || (routeWorkflowId ? null : 'owner');
@@ -869,12 +950,30 @@ const Flowchart = () => {
     [canEdit, collab]
   );
 
+  // Handle direction change & sync full canvas layout to room
+  const handleDirectionChange = useCallback((nextDirection) => {
+    if (nextDirection !== 'vertical' && nextDirection !== 'horizontal') return;
+    setDirection(nextDirection);
+    if (!isRemoteUpdateRef.current && canEdit && activeWorkflowId) {
+      const nextLayout = repoAnalysis?.graph?.nodes?.length > 0
+        ? layoutRepoGraph(repoAnalysis.graph, nextDirection, { isLight })
+        : buildFlowElements(flowchartData, nextDirection, { isLight });
+      collab.emitWorkflowSync({
+        nodes: nextLayout.nodes,
+        edges: nextLayout.edges,
+        direction: nextDirection,
+        version: workflowVersionRef.current || undefined
+      });
+    }
+  }, [activeWorkflowId, canEdit, collab, flowchartData, isLight, repoAnalysis]);
+
   // Handle node click to launch editable (or read-only for viewers) node modal
   const onNodeClick = useCallback((event, node) => {
     if (node.id === 'root' || node.type === 'workflowNode' || node.type === 'phaseNode' || node.data?.isPhase) {
       return;
     }
     setSelectedNode(node.data);
+    setSelectedNodeId(node.id);
     setEditTitle(node.data.label || '');
     setEditSummary(node.data.details || '');
     setEditDetails(Array.isArray(node.data.features) ? [...node.data.features] : []);
@@ -887,7 +986,53 @@ const Flowchart = () => {
     if (isSavingNode) return;
     setIsDetailViewOpen(false);
     setSelectedNode(null);
+    setSelectedNodeId(null);
     setNodeSaveError('');
+  };
+
+  const handleDeleteSelectedNode = () => {
+    if (isViewer || !selectedNodeId) return;
+    const nodeIdToDelete = selectedNodeId;
+    skipLayoutResetRef.current = true;
+    const nextNodes = nodes.filter((n) => n.id !== nodeIdToDelete);
+    const nextEdges = edges.filter((e) => e.source !== nodeIdToDelete && e.target !== nodeIdToDelete);
+    setNodes(nextNodes);
+    setEdges(nextEdges);
+
+    const updatedData = {
+      ...flowchartData,
+      ...(flowchartData?.repoAnalysis?.graph?.nodes
+        ? {
+            repoAnalysis: {
+              ...flowchartData.repoAnalysis,
+              graph: {
+                ...flowchartData.repoAnalysis.graph,
+                nodes: flowchartData.repoAnalysis.graph.nodes.filter((n) => n.id !== nodeIdToDelete),
+                edges: (flowchartData.repoAnalysis.graph.edges || []).filter((e) => e.source !== nodeIdToDelete && e.target !== nodeIdToDelete)
+              }
+            }
+          }
+        : {}),
+      root: {
+        ...flowchartData.root,
+        children: (flowchartData.root?.children || []).map((phase) => ({
+          ...phase,
+          children: (phase.children || []).filter((task) => `${phase.id}-${task.id}` !== nodeIdToDelete)
+        }))
+      }
+    };
+    setFlowchartData(updatedData);
+    collab.emitNodeDelete(nodeIdToDelete);
+    collab.emitWorkflowSync({
+      nodes: nextNodes,
+      edges: nextEdges,
+      workflowData: updatedData,
+      version: workflowVersionRef.current || undefined
+    });
+    setIsDetailViewOpen(false);
+    setSelectedNode(null);
+    setSelectedNodeId(null);
+    toast.success('Node deleted.');
   };
 
   const handleAddDetailItem = () => {
@@ -987,16 +1132,15 @@ const Flowchart = () => {
 
     const previousData = flowchartData;
     const previousNode = selectedNode;
-    const canvasNodeId = selectedNode.phaseId && selectedNode.taskId
-      ? `${selectedNode.phaseId}-${selectedNode.taskId}`
-      : null;
+    const canvasNodeId =
+      selectedNodeId ||
+      (selectedNode.phaseId && selectedNode.taskId
+        ? `${selectedNode.phaseId}-${selectedNode.taskId}`
+        : null);
 
     // Update React Flow canvas immediately (preserving dragged positions) and broadcast to room
-    skipLayoutResetRef.current = true;
-    setFlowchartData(updatedData);
-    if (canvasNodeId) {
-      setNodes((nds) =>
-        nds.map((n) =>
+    const updatedNodesSnapshot = canvasNodeId
+      ? nodes.map((n) =>
           n.id === canvasNodeId
             ? {
                 ...n,
@@ -1009,7 +1153,12 @@ const Flowchart = () => {
               }
             : n
         )
-      );
+      : nodes;
+
+    skipLayoutResetRef.current = true;
+    setFlowchartData(updatedData);
+    if (canvasNodeId) {
+      setNodes(updatedNodesSnapshot);
       collab.emitNodeUpdate(canvasNodeId, {
         phaseId: selectedNode.phaseId,
         taskId: selectedNode.taskId,
@@ -1054,9 +1203,17 @@ const Flowchart = () => {
             version: saved.version
           }));
         }
+        collab.emitWorkflowSync({
+          nodes: updatedNodesSnapshot,
+          edges,
+          workflowData: saved.workflow_data,
+          direction,
+          version: saved.version
+        });
         toast.success(`Saved changes (v${saved.version})`);
         setIsDetailViewOpen(false);
         setSelectedNode(null);
+        setSelectedNodeId(null);
       } catch (err) {
         // Roll back canvas snapshot while keeping modal open with user's edits intact
         setFlowchartData(previousData);
@@ -1224,14 +1381,23 @@ const Flowchart = () => {
         }
       };
 
+      const nextNodesSnapshot = [...nodes, newCanvasNode];
+      const nextEdgesSnapshot = [...edges, newCanvasEdge];
       skipLayoutResetRef.current = true;
-      setNodes((nds) => [...nds, newCanvasNode]);
-      setEdges((eds) => [...eds, newCanvasEdge]);
+      setNodes(nextNodesSnapshot);
+      setEdges(nextEdgesSnapshot);
       setFlowchartData(updatedData);
       if (isOwner) {
         localStorage.setItem('quickai_flowchart_data', JSON.stringify(updatedData));
       }
       collab.emitNodeAdd(newCanvasNode, newCanvasEdge);
+      collab.emitWorkflowSync({
+        nodes: nextNodesSnapshot,
+        edges: nextEdgesSnapshot,
+        workflowData: updatedData,
+        direction,
+        version: workflowVersionRef.current || undefined
+      });
       toast.success(`Task added to ${targetPhase.label}!`);
       setNewNodeName('');
       setNewNodeDetails('');
@@ -1307,6 +1473,13 @@ const Flowchart = () => {
             version: saved.version
           }));
         }
+        collab.emitWorkflowSync({
+          nodes,
+          edges,
+          workflowData: saved.workflow_data,
+          direction,
+          version: saved.version
+        });
         toast.success(`Workflow saved (v${saved.version})!`);
       } catch (err) {
         logApiFailure('Save workflow failed:', err);
@@ -1745,7 +1918,7 @@ const Flowchart = () => {
                 onMoveCursor={collab.emitCursorMove}
                 enabled={Boolean(activeWorkflowId && collab.connected && !collab.revokedError)}
               />
-              <CanvasFloatingToolbar direction={direction} setDirection={setDirection} />
+              <CanvasFloatingToolbar direction={direction} setDirection={handleDirectionChange} />
               <Controls
                 position="bottom-left"
                 showInteractive={false}
@@ -2290,13 +2463,26 @@ const Flowchart = () => {
 
             {/* Footer Actions */}
             <div className="cf-divider-border flex items-center justify-between gap-3 border-t px-6 py-3.5 shrink-0">
-              <span className="cf-muted text-[11px]">
-                {isViewer
-                  ? 'View-only mode — changes are locked.'
-                  : activeWorkflowId
-                    ? 'Saving updates Neon PostgreSQL and bumps version.'
-                    : 'Local preview mode — changes save to this browser.'}
-              </span>
+              <div className="flex items-center gap-3 min-w-0">
+                {!isViewer && selectedNodeId && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelectedNode}
+                    disabled={isSavingNode}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-rose-500/35 px-2.5 text-xs font-medium text-rose-500 whitespace-nowrap transition hover:border-rose-500/65 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                )}
+                <span className="cf-muted truncate text-[11px]">
+                  {isViewer
+                    ? 'View-only mode — changes are locked.'
+                    : activeWorkflowId
+                      ? 'Saving updates Neon PostgreSQL and syncs live.'
+                      : 'Local preview mode — changes save to this browser.'}
+                </span>
+              </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"

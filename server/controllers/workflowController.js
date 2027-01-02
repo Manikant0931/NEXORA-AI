@@ -506,6 +506,7 @@ export const createUpdateWorkflowHandler = ({
       emitSaved(workflowId, {
         version: updated.version,
         savedBy,
+        workflowData: updated.workflow_data,
         excludeSocketId
       });
 
@@ -559,6 +560,7 @@ export const createUpdateWorkflowHandler = ({
     emitSaved(workflowId, {
       version: updated.version,
       savedBy,
+      workflowData: updated.workflow_data,
       excludeSocketId
     });
 

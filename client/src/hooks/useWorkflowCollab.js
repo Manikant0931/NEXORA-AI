@@ -10,30 +10,48 @@ const CURSOR_THROTTLE_MS = 50;
 const NODE_MOVE_THROTTLE_MS = 40;
 const CURSOR_PRUNE_MS = 10000;
 
+const normalizeId = (value) => String(value || '').trim().toLowerCase();
+const normalizeRole = (role) => {
+  const clean = String(role || '').trim().toLowerCase();
+  if (clean === 'owner') return 'owner';
+  if (clean === 'editor' || clean === 'edit') return 'editor';
+  if (clean === 'viewer' || clean === 'view') return 'viewer';
+  return null;
+};
+const isEditableRole = (role) => ['owner', 'editor', 'edit'].includes(String(role || '').toLowerCase());
+
 /**
  * Real-time multiplayer collaboration hook backed by Socket.io + Clerk JWT auth.
- * Handles room join, presence, zoom-safe cursor coords, live canvas sync, and instant revocation.
+ * Keeps stable refs for Clerk getToken/callbacks (StrictMode-safe), auto-rejoins on
+ * every reconnect/transport upgrade, and logs concise diagnostics.
  */
 export function useWorkflowCollab({
   workflowId,
   inviteToken = '',
+  fallbackRole = null,
   enabled = false,
   onNodeMove,
   onNodeUpdate,
   onNodeAdd,
   onNodeDelete,
+  onWorkflowSync,
   onWorkflowSaved,
-  onPermissionDenied
+  onPermissionDenied,
+  onCollabError
 }) {
   const { getToken, isSignedIn } = useAuth();
   const socketRef = useRef(null);
+  const getTokenRef = useRef(getToken);
+  const roleRef = useRef(normalizeRole(fallbackRole));
   const callbacksRef = useRef({
     onNodeMove,
     onNodeUpdate,
     onNodeAdd,
     onNodeDelete,
+    onWorkflowSync,
     onWorkflowSaved,
-    onPermissionDenied
+    onPermissionDenied,
+    onCollabError
   });
   const lastCursorSentRef = useRef(0);
   const pendingNodeMovesRef = useRef(new Map());
@@ -48,22 +66,40 @@ export function useWorkflowCollab({
   const [roomError, setRoomError] = useState(null);
 
   useEffect(() => {
+    getTokenRef.current = getToken;
+  }, [getToken]);
+
+  useEffect(() => {
+    if (!role && fallbackRole) {
+      roleRef.current = normalizeRole(fallbackRole);
+    }
+  }, [fallbackRole, role]);
+
+  useEffect(() => {
     callbacksRef.current = {
       onNodeMove,
       onNodeUpdate,
       onNodeAdd,
       onNodeDelete,
+      onWorkflowSync,
       onWorkflowSaved,
-      onPermissionDenied
+      onPermissionDenied,
+      onCollabError
     };
-  }, [onNodeMove, onNodeUpdate, onNodeAdd, onNodeDelete, onWorkflowSaved, onPermissionDenied]);
+  }, [
+    onNodeMove,
+    onNodeUpdate,
+    onNodeAdd,
+    onNodeDelete,
+    onWorkflowSync,
+    onWorkflowSaved,
+    onPermissionDenied,
+    onCollabError
+  ]);
 
-  const isValidRoom = Boolean(
-    enabled &&
-    isSignedIn &&
-    typeof workflowId === 'string' &&
-    UUID_REGEX.test(workflowId.trim())
-  );
+  const cleanWorkflowId = normalizeId(workflowId);
+  const isValidRoom = Boolean(enabled && isSignedIn && UUID_REGEX.test(cleanWorkflowId));
+  const roomKey = `workflow:${cleanWorkflowId}`;
 
   // Prune stale remote cursors inactive > 10s so disconnected/idle pointers don't linger
   useEffect(() => {
@@ -90,6 +126,7 @@ export function useWorkflowCollab({
       setConnected(false);
       setSocketId(null);
       setRole(null);
+      roleRef.current = normalizeRole(fallbackRole);
       setParticipants([]);
       setRemoteCursors({});
       setRevokedError(null);
@@ -97,7 +134,6 @@ export function useWorkflowCollab({
       return undefined;
     }
 
-    const cleanWorkflowId = workflowId.trim();
     const cleanInvite = typeof inviteToken === 'string' ? inviteToken.trim() : '';
     const pendingMoves = pendingNodeMovesRef.current;
 
@@ -108,11 +144,11 @@ export function useWorkflowCollab({
       transports: ['websocket', 'polling'],
       withCredentials: true,
       reconnection: true,
-      reconnectionAttempts: 8,
+      reconnectionAttempts: 10,
       reconnectionDelay: 1000,
       auth: async (cb) => {
         try {
-          const token = await getToken();
+          const token = await getTokenRef.current();
           cb({ token: token || '' });
         } catch {
           cb({ token: '' });
@@ -122,38 +158,48 @@ export function useWorkflowCollab({
 
     socketRef.current = socket;
 
-    const handleConnect = () => {
-      setConnected(true);
-      setSocketId(socket.id || null);
+    const emitJoin = () => {
+      console.log(`[Collab EMIT] join-room room=${roomKey}`);
       socket.emit('join-room', {
         workflowId: cleanWorkflowId,
         inviteToken: cleanInvite
       });
     };
 
+    const handleConnect = () => {
+      setConnected(true);
+      setSocketId(socket.id || null);
+      emitJoin();
+    };
+
     const handleDisconnect = () => {
       setConnected(false);
     };
 
-    const handleConnectError = () => {
+    const handleConnectError = (err) => {
       setConnected(false);
+      console.warn(`[Collab] connect_error room=${roomKey}:`, err?.message || 'unknown');
     };
 
     const handleRoomJoined = (payload) => {
-      if (payload?.workflowId !== cleanWorkflowId) return;
-      setRole(payload.role || null);
-      setParticipants(Array.isArray(payload.participants) ? payload.participants : []);
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId) return;
+      const nextRole = normalizeRole(payload.role);
+      const members = Array.isArray(payload.participants) ? payload.participants : [];
+      roleRef.current = nextRole;
+      setRole(nextRole);
+      setParticipants(members);
       setRoomError(null);
       setRevokedError(null);
+      console.log(`[Collab] Joined room=${roomKey} role=${nextRole} members=${members.length}`);
     };
 
     const handlePresenceUpdate = (payload) => {
-      if (payload?.workflowId !== cleanWorkflowId) return;
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId) return;
       setParticipants(Array.isArray(payload.participants) ? payload.participants : []);
     };
 
     const handleCursorUpdate = (payload) => {
-      if (payload?.workflowId !== cleanWorkflowId || !payload?.socketId) return;
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId || !payload?.socketId) return;
       if (payload.socketId === socket.id) return;
       setRemoteCursors((prev) => ({
         ...prev,
@@ -179,47 +225,66 @@ export function useWorkflowCollab({
       });
     };
 
-    const handleNodeMove = (payload) => {
-      if (payload?.workflowId !== cleanWorkflowId) return;
+    const handleNodeMoved = (payload) => {
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId) return;
+      console.log(`[Collab RECV] node-moved from=${payload.actorName || 'unknown'} nodeId=${payload.nodeId}`);
       callbacksRef.current.onNodeMove?.(payload);
     };
 
-    const handleNodeUpdate = (payload) => {
-      if (payload?.workflowId !== cleanWorkflowId) return;
+    const handleNodeUpdated = (payload) => {
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId) return;
+      console.log(`[Collab RECV] node-updated from=${payload.actorName || 'unknown'} nodeId=${payload.nodeId}`);
       callbacksRef.current.onNodeUpdate?.(payload);
     };
 
-    const handleNodeAdd = (payload) => {
-      if (payload?.workflowId !== cleanWorkflowId) return;
+    const handleNodeAdded = (payload) => {
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId) return;
+      console.log(`[Collab RECV] node-added from=${payload.actorName || 'unknown'} nodeId=${payload.node?.id}`);
       callbacksRef.current.onNodeAdd?.(payload);
     };
 
-    const handleNodeDelete = (payload) => {
-      if (payload?.workflowId !== cleanWorkflowId) return;
+    const handleNodeDeleted = (payload) => {
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId) return;
+      console.log(`[Collab RECV] node-deleted from=${payload.actorName || 'unknown'} nodeId=${payload.nodeId}`);
       callbacksRef.current.onNodeDelete?.(payload);
     };
 
+    const handleWorkflowSynced = (payload) => {
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId) return;
+      console.log(`[Collab RECV] workflow-synced from=${payload.actorName || payload.savedBy || 'unknown'} version=${payload.version ?? '—'}`);
+      callbacksRef.current.onWorkflowSync?.(payload);
+    };
+
     const handleWorkflowSaved = (payload) => {
-      if (payload?.workflowId !== cleanWorkflowId) return;
+      if (normalizeId(payload?.workflowId) !== cleanWorkflowId) return;
+      console.log(`[Collab RECV] workflow-saved from=${payload.savedBy || payload.actorName || 'unknown'} version=${payload.version}`);
       callbacksRef.current.onWorkflowSaved?.(payload);
     };
 
     const handleRoomRevoked = (payload) => {
-      if (payload?.workflowId && payload.workflowId !== cleanWorkflowId) return;
-      setRevokedError(
-        payload?.message || 'This invite link was revoked by the owner.'
-      );
+      if (payload?.workflowId && normalizeId(payload.workflowId) !== cleanWorkflowId) return;
+      setRevokedError(payload?.message || 'This invite link was revoked by the owner.');
       setParticipants([]);
       setRemoteCursors({});
       setRole(null);
+      roleRef.current = null;
     };
 
     const handleRoomError = (payload) => {
+      console.warn(`[Collab] room-error room=${roomKey}:`, payload?.code, payload?.message);
       setRoomError(payload?.message || 'Unable to join collaboration room.');
     };
 
     const handlePermissionDenied = (payload) => {
       callbacksRef.current.onPermissionDenied?.(payload);
+    };
+
+    const handleCollabError = (payload) => {
+      console.warn(`[Collab] collab-error room=${roomKey}:`, payload?.code, payload?.action, payload?.message);
+      if (payload?.code === 'NOT_IN_ROOM' || payload?.code === 'MISSING_PRESENCE') {
+        emitJoin();
+      }
+      callbacksRef.current.onCollabError?.(payload);
     };
 
     socket.on('connect', handleConnect);
@@ -229,14 +294,21 @@ export function useWorkflowCollab({
     socket.on('presence-update', handlePresenceUpdate);
     socket.on('cursor-update', handleCursorUpdate);
     socket.on('cursor-remove', handleCursorRemove);
-    socket.on('node-move', handleNodeMove);
-    socket.on('node-update', handleNodeUpdate);
-    socket.on('node-add', handleNodeAdd);
-    socket.on('node-delete', handleNodeDelete);
+    socket.on('node-moved', handleNodeMoved);
+    socket.on('node-updated', handleNodeUpdated);
+    socket.on('node-added', handleNodeAdded);
+    socket.on('node-deleted', handleNodeDeleted);
+    socket.on('workflow-synced', handleWorkflowSynced);
     socket.on('workflow-saved', handleWorkflowSaved);
     socket.on('room-revoked', handleRoomRevoked);
     socket.on('room-error', handleRoomError);
     socket.on('permission-denied', handlePermissionDenied);
+    socket.on('collab-error', handleCollabError);
+
+    // If transport is already connected synchronously (rare), join immediately
+    if (socket.connected) {
+      handleConnect();
+    }
 
     return () => {
       if (nodeMoveFlushTimerRef.current) {
@@ -252,18 +324,28 @@ export function useWorkflowCollab({
       socket.off('presence-update', handlePresenceUpdate);
       socket.off('cursor-update', handleCursorUpdate);
       socket.off('cursor-remove', handleCursorRemove);
-      socket.off('node-move', handleNodeMove);
-      socket.off('node-update', handleNodeUpdate);
-      socket.off('node-add', handleNodeAdd);
-      socket.off('node-delete', handleNodeDelete);
+      socket.off('node-moved', handleNodeMoved);
+      socket.off('node-updated', handleNodeUpdated);
+      socket.off('node-added', handleNodeAdded);
+      socket.off('node-deleted', handleNodeDeleted);
+      socket.off('workflow-synced', handleWorkflowSynced);
       socket.off('workflow-saved', handleWorkflowSaved);
       socket.off('room-revoked', handleRoomRevoked);
       socket.off('room-error', handleRoomError);
       socket.off('permission-denied', handlePermissionDenied);
+      socket.off('collab-error', handleCollabError);
       socket.disconnect();
-      socketRef.current = null;
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
     };
-  }, [getToken, inviteToken, isValidRoom, workflowId]);
+  }, [cleanWorkflowId, fallbackRole, inviteToken, isValidRoom, roomKey]);
+
+  const canEmitEdit = useCallback(() => {
+    const socket = socketRef.current;
+    if (!socket?.connected || !isValidRoom || revokedError) return false;
+    return isEditableRole(roleRef.current);
+  }, [isValidRoom, revokedError]);
 
   const emitCursorMove = useCallback(
     (x, y) => {
@@ -276,24 +358,24 @@ export function useWorkflowCollab({
       lastCursorSentRef.current = now;
 
       socket.volatile.emit('cursor-move', {
-        workflowId: workflowId.trim(),
+        workflowId: cleanWorkflowId,
         x,
         y
       });
     },
-    [isValidRoom, revokedError, workflowId]
+    [cleanWorkflowId, isValidRoom, revokedError]
   );
 
   const flushNodeMoves = useCallback(() => {
     nodeMoveFlushTimerRef.current = null;
     const socket = socketRef.current;
-    if (!socket?.connected || !isValidRoom || revokedError) {
+    if (!socket?.connected || !isValidRoom || revokedError || !isEditableRole(roleRef.current)) {
       pendingNodeMovesRef.current.clear();
       return;
     }
 
-    const cleanWorkflowId = workflowId.trim();
     for (const [nodeId, position] of pendingNodeMovesRef.current.entries()) {
+      console.log(`[Collab EMIT] node-move room=${roomKey} nodeId=${nodeId}`);
       socket.emit('node-move', {
         workflowId: cleanWorkflowId,
         nodeId,
@@ -301,13 +383,11 @@ export function useWorkflowCollab({
       });
     }
     pendingNodeMovesRef.current.clear();
-  }, [isValidRoom, revokedError, workflowId]);
+  }, [cleanWorkflowId, isValidRoom, revokedError, roomKey]);
 
   const emitNodeMove = useCallback(
     (nodeId, position) => {
-      const socket = socketRef.current;
-      if (!socket?.connected || !isValidRoom || revokedError) return;
-      if (role !== 'owner' && role !== 'editor') return;
+      if (!canEmitEdit()) return;
       if (!nodeId || !position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) {
         return;
       }
@@ -317,69 +397,74 @@ export function useWorkflowCollab({
         nodeMoveFlushTimerRef.current = setTimeout(flushNodeMoves, NODE_MOVE_THROTTLE_MS);
       }
     },
-    [flushNodeMoves, isValidRoom, revokedError, role]
+    [canEmitEdit, flushNodeMoves]
   );
 
   const emitNodeUpdate = useCallback(
     (nodeId, data) => {
-      const socket = socketRef.current;
-      if (!socket?.connected || !isValidRoom || revokedError) return;
-      if (role !== 'owner' && role !== 'editor') return;
-      if (!nodeId || !data) return;
-
-      socket.emit('node-update', {
-        workflowId: workflowId.trim(),
+      if (!canEmitEdit() || !nodeId || !data) return;
+      console.log(`[Collab EMIT] node-update room=${roomKey} nodeId=${nodeId}`);
+      socketRef.current.emit('node-update', {
+        workflowId: cleanWorkflowId,
         nodeId,
         data
       });
     },
-    [isValidRoom, revokedError, role, workflowId]
+    [canEmitEdit, cleanWorkflowId, roomKey]
   );
 
   const emitNodeAdd = useCallback(
     (node, edge = null) => {
-      const socket = socketRef.current;
-      if (!socket?.connected || !isValidRoom || revokedError) return;
-      if (role !== 'owner' && role !== 'editor') return;
-      if (!node?.id) return;
-
-      socket.emit('node-add', {
-        workflowId: workflowId.trim(),
+      if (!canEmitEdit() || !node?.id) return;
+      console.log(`[Collab EMIT] node-add room=${roomKey} nodeId=${node.id}`);
+      socketRef.current.emit('node-add', {
+        workflowId: cleanWorkflowId,
         node,
         edge
       });
     },
-    [isValidRoom, revokedError, role, workflowId]
+    [canEmitEdit, cleanWorkflowId, roomKey]
   );
 
   const emitNodeDelete = useCallback(
     (nodeId) => {
-      const socket = socketRef.current;
-      if (!socket?.connected || !isValidRoom || revokedError) return;
-      if (role !== 'owner' && role !== 'editor') return;
-      if (!nodeId) return;
-
-      socket.emit('node-delete', {
-        workflowId: workflowId.trim(),
+      if (!canEmitEdit() || !nodeId) return;
+      console.log(`[Collab EMIT] node-delete room=${roomKey} nodeId=${nodeId}`);
+      socketRef.current.emit('node-delete', {
+        workflowId: cleanWorkflowId,
         nodeId
       });
     },
-    [isValidRoom, revokedError, role, workflowId]
+    [canEmitEdit, cleanWorkflowId, roomKey]
+  );
+
+  const emitWorkflowSync = useCallback(
+    ({ nodes, edges, workflowData, direction, version } = {}) => {
+      if (!canEmitEdit()) return;
+      console.log(`[Collab EMIT] workflow-sync room=${roomKey} version=${version ?? '—'}`);
+      socketRef.current.emit('workflow-sync', {
+        workflowId: cleanWorkflowId,
+        ...(Array.isArray(nodes) ? { nodes } : {}),
+        ...(Array.isArray(edges) ? { edges } : {}),
+        ...(workflowData && typeof workflowData === 'object' ? { workflowData } : {}),
+        ...(direction === 'vertical' || direction === 'horizontal' ? { direction } : {}),
+        ...(Number.isInteger(version) ? { version } : {})
+      });
+    },
+    [canEmitEdit, cleanWorkflowId, roomKey]
   );
 
   const emitWorkflowSaved = useCallback(
-    (version) => {
-      const socket = socketRef.current;
-      if (!socket?.connected || !isValidRoom || revokedError) return;
-      if (role !== 'owner' && role !== 'editor') return;
-      if (!Number.isInteger(version) || version < 1) return;
-
-      socket.emit('workflow-saved', {
-        workflowId: workflowId.trim(),
-        version
+    (version, workflowData = null) => {
+      if (!canEmitEdit() || !Number.isInteger(version) || version < 1) return;
+      console.log(`[Collab EMIT] workflow-saved room=${roomKey} version=${version}`);
+      socketRef.current.emit('workflow-saved', {
+        workflowId: cleanWorkflowId,
+        version,
+        ...(workflowData ? { workflowData } : {})
       });
     },
-    [isValidRoom, revokedError, role, workflowId]
+    [canEmitEdit, cleanWorkflowId, roomKey]
   );
 
   return {
@@ -395,6 +480,7 @@ export function useWorkflowCollab({
     emitNodeUpdate,
     emitNodeAdd,
     emitNodeDelete,
+    emitWorkflowSync,
     emitWorkflowSaved
   };
 }

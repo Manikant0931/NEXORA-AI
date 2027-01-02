@@ -26,7 +26,27 @@ const roomPresence = new Map();
 
 let activeIo = null;
 
-const getRoomKey = (workflowId) => `workflow:${String(workflowId).trim()}`;
+/**
+ * Single canonical room key helper used across join, edits, sync, and revocation.
+ */
+export const getRoomKey = (workflowId) =>
+  `workflow:${String(workflowId || "").trim().toLowerCase()}`;
+
+export const normalizeWorkflowId = (workflowId) =>
+  String(workflowId || "").trim().toLowerCase();
+
+/**
+ * Normalizes DB/socket role values: 'edit' -> 'editor', 'view' -> 'viewer'.
+ */
+export const normalizeCollabRole = (role) => {
+  const clean = String(role || "").trim().toLowerCase();
+  if (clean === "owner") return "owner";
+  if (clean === "editor" || clean === "edit") return "editor";
+  if (clean === "viewer" || clean === "view") return "viewer";
+  return null;
+};
+
+const EDITABLE_ROLES = new Set(["owner", "editor", "edit"]);
 
 const pickUserColor = (userId) => {
   const str = String(userId || "anon");
@@ -46,7 +66,7 @@ const getParticipantsList = (roomKey) => {
     name: p.name,
     avatarUrl: p.avatarUrl,
     color: p.color,
-    role: p.role
+    role: normalizeCollabRole(p.role) || p.role
   }));
 };
 
@@ -115,11 +135,47 @@ const sanitizeNodeUpdateData = (data) => {
   return Object.keys(safe).length > 0 ? safe : null;
 };
 
-const canEditInRoom = (socket, roomKey) => {
-  if (!socket.rooms.has(roomKey)) return false;
+/**
+ * Validates room membership and edit permission without silent drops.
+ * Logs exact drop reason and emits 'collab-error' + 'permission-denied' when blocked.
+ */
+const checkCanEditInRoom = (socket, roomKey, action) => {
+  if (!socket.rooms.has(roomKey)) {
+    console.warn(`[Collab DROP] reason=not_in_room action=${action} socketId=${socket.id} roomKey=${roomKey} role=none`);
+    socket.emit("collab-error", {
+      action,
+      code: "NOT_IN_ROOM",
+      message: "Socket is not joined to this collaboration room. Reconnecting..."
+    });
+    return { allowed: false, role: null };
+  }
+
   const member = roomPresence.get(roomKey)?.get(socket.id);
-  if (!member) return false;
-  return member.role === "owner" || member.role === "editor";
+  const rawRole = member?.role;
+  const normalizedRole = normalizeCollabRole(rawRole);
+
+  if (!member || !normalizedRole) {
+    console.warn(`[Collab DROP] reason=missing_presence action=${action} socketId=${socket.id} roomKey=${roomKey} role=${String(rawRole || "none")}`);
+    socket.emit("collab-error", {
+      action,
+      code: "MISSING_PRESENCE",
+      message: "Collaboration session expired. Rejoining room..."
+    });
+    return { allowed: false, role: null };
+  }
+
+  if (!EDITABLE_ROLES.has(normalizedRole) && !EDITABLE_ROLES.has(String(rawRole || "").toLowerCase())) {
+    console.warn(`[Collab DROP] reason=insufficient_role action=${action} socketId=${socket.id} roomKey=${roomKey} role=${normalizedRole}`);
+    socket.emit("permission-denied", { action, role: normalizedRole });
+    socket.emit("collab-error", {
+      action,
+      code: "FORBIDDEN",
+      message: "View-only collaborators cannot modify this canvas."
+    });
+    return { allowed: false, role: normalizedRole };
+  }
+
+  return { allowed: true, role: normalizedRole };
 };
 
 /**
@@ -129,14 +185,16 @@ const canEditInRoom = (socket, roomKey) => {
 export const revokeRoomGuests = (workflowId, { ownerId, reason = "revoked" } = {}) => {
   if (!activeIo || !isValidUuid(workflowId)) return 0;
 
-  const roomKey = getRoomKey(workflowId);
+  const cleanWorkflowId = normalizeWorkflowId(workflowId);
+  const roomKey = getRoomKey(cleanWorkflowId);
   const members = roomPresence.get(roomKey);
   if (!members) return 0;
 
   let kickedCount = 0;
   const toKick = [];
   for (const [socketId, member] of members.entries()) {
-    if (member.role !== "owner" && member.userId !== ownerId) {
+    const role = normalizeCollabRole(member.role);
+    if (role !== "owner" && member.userId !== ownerId) {
       toKick.push(socketId);
     }
   }
@@ -145,7 +203,7 @@ export const revokeRoomGuests = (workflowId, { ownerId, reason = "revoked" } = {
     const targetSocket = activeIo.sockets.sockets.get(socketId);
     if (targetSocket) {
       targetSocket.emit("room-revoked", {
-        workflowId,
+        workflowId: cleanWorkflowId,
         reason,
         message: reason === "private"
           ? "The owner made this workflow private."
@@ -154,7 +212,7 @@ export const revokeRoomGuests = (workflowId, { ownerId, reason = "revoked" } = {
       targetSocket.leave(roomKey);
     }
     members.delete(socketId);
-    activeIo.to(roomKey).emit("cursor-remove", { workflowId, socketId });
+    activeIo.to(roomKey).emit("cursor-remove", { workflowId: cleanWorkflowId, socketId });
     kickedCount += 1;
   }
 
@@ -162,11 +220,12 @@ export const revokeRoomGuests = (workflowId, { ownerId, reason = "revoked" } = {
     roomPresence.delete(roomKey);
   } else if (kickedCount > 0) {
     activeIo.to(roomKey).emit("presence-update", {
-      workflowId,
+      workflowId: cleanWorkflowId,
       participants: getParticipantsList(roomKey)
     });
   }
 
+  console.log(`[Collab] Revoked room=${roomKey} reason=${reason} kicked=${kickedCount}`);
   return kickedCount;
 };
 
@@ -176,18 +235,36 @@ export const getRoomLiveCount = (workflowId) => {
   return members ? members.size : 0;
 };
 
-export const emitWorkflowSavedToRoom = (workflowId, { version, savedBy, excludeSocketId = null } = {}) => {
+/**
+ * Broadcasts authoritative REST saves to all other sockets in the room, including
+ * the saved workflowData so peers never need a manual refresh.
+ */
+export const emitWorkflowSavedToRoom = (
+  workflowId,
+  { version, savedBy, workflowData = null, excludeSocketId = null } = {}
+) => {
   if (!activeIo || !isValidUuid(workflowId)) return;
-  const roomKey = getRoomKey(workflowId);
+  const cleanWorkflowId = normalizeWorkflowId(workflowId);
+  const roomKey = getRoomKey(cleanWorkflowId);
   const emitter = excludeSocketId
     ? activeIo.to(roomKey).except(excludeSocketId)
     : activeIo.to(roomKey);
-  emitter.emit("workflow-saved", {
-    workflowId,
+
+  const payload = {
+    workflowId: cleanWorkflowId,
     version,
     savedBy: typeof savedBy === "string" ? savedBy.slice(0, 60) : "Collaborator",
+    actorName: typeof savedBy === "string" ? savedBy.slice(0, 60) : "Collaborator",
+    ...(workflowData ? { workflowData } : {}),
     timestamp: Date.now()
-  });
+  };
+
+  console.log(`[Collab EMIT] workflow-saved room=${roomKey} version=${version}`);
+  emitter.emit("workflow-saved", payload);
+  if (workflowData) {
+    console.log(`[Collab EMIT] workflow-synced room=${roomKey} version=${version}`);
+    emitter.emit("workflow-synced", payload);
+  }
 };
 
 export const attachCollabSocket = (
@@ -253,6 +330,7 @@ export const attachCollabSocket = (
   io.on("connection", (socket) => {
     socket.on("join-room", async ({ workflowId, inviteToken } = {}) => {
       if (!isValidUuid(workflowId)) {
+        console.warn(`[Collab DROP] reason=invalid_workflow_id action=join-room socketId=${socket.id} workflowId=${String(workflowId || "")}`);
         socket.emit("room-error", {
           code: "INVALID_WORKFLOW_ID",
           message: "Invalid workflow room identifier."
@@ -260,14 +338,18 @@ export const attachCollabSocket = (
         return;
       }
 
+      const cleanWorkflowId = normalizeWorkflowId(workflowId);
+      const roomKey = getRoomKey(cleanWorkflowId);
+
       try {
         const access = await resolveAccess({
-          workflowId: workflowId.trim(),
+          workflowId: cleanWorkflowId,
           userId: socket.user.userId,
           inviteToken: typeof inviteToken === "string" ? inviteToken.trim() : ""
         });
 
         if (!access || access.notFound) {
+          console.warn(`[Collab DROP] reason=not_found action=join-room socketId=${socket.id} roomKey=${roomKey}`);
           socket.emit("room-error", {
             code: "NOT_FOUND",
             message: "Workflow room not found."
@@ -275,15 +357,15 @@ export const attachCollabSocket = (
           return;
         }
 
-        if (access.forbidden || !access.role) {
+        const normalizedRole = normalizeCollabRole(access.role);
+        if (access.forbidden || !normalizedRole) {
+          console.warn(`[Collab DROP] reason=forbidden action=join-room socketId=${socket.id} roomKey=${roomKey} role=${String(access.role || "none")}`);
           socket.emit("room-error", {
             code: "FORBIDDEN",
             message: "You do not have permission to join this workflow room."
           });
           return;
         }
-
-        const roomKey = getRoomKey(workflowId);
 
         // Leave any prior workflow room this socket had joined
         for (const existingRoom of [...socket.rooms]) {
@@ -304,13 +386,14 @@ export const attachCollabSocket = (
           name: socket.user.name,
           avatarUrl: socket.user.avatarUrl,
           color: socket.user.color,
-          role: access.role
+          role: normalizedRole
         });
 
         const participants = getParticipantsList(roomKey);
+        console.log(`[Collab] Joined room=${roomKey} role=${normalizedRole} members=${participants.length}`);
 
         // Record non-owner room membership with the verified invite token so Shared Rooms stays accurate
-        if (access.role !== "owner" && typeof inviteToken === "string" && inviteToken.trim()) {
+        if (normalizedRole !== "owner" && typeof inviteToken === "string" && inviteToken.trim()) {
           sql.query(
             `INSERT INTO workflow_room_members (workflow_id, user_id, invite_token, last_joined_at)
              VALUES ($1, $2, $3, NOW())
@@ -318,24 +401,24 @@ export const attachCollabSocket = (
              DO UPDATE SET
                invite_token = EXCLUDED.invite_token,
                last_joined_at = NOW()`,
-            [workflowId.trim(), socket.user.userId, inviteToken.trim()]
+            [cleanWorkflowId, socket.user.userId, inviteToken.trim()]
           ).catch(() => {
             // Non-blocking: never fail live room join if history write is unavailable
           });
         }
 
         socket.emit("room-joined", {
-          workflowId: workflowId.trim(),
-          role: access.role,
+          workflowId: cleanWorkflowId,
+          role: normalizedRole,
           participants
         });
 
         socket.to(roomKey).emit("presence-update", {
-          workflowId: workflowId.trim(),
+          workflowId: cleanWorkflowId,
           participants
         });
       } catch (error) {
-        console.error("[CollabSocket] join-room failed:", error?.code || error?.name || "UNKNOWN_ERROR");
+        console.error(`[Collab DROP] reason=exception action=join-room socketId=${socket.id} roomKey=${roomKey}`, error?.code || error?.name || "UNKNOWN_ERROR");
         socket.emit("room-error", {
           code: "ROOM_ERROR",
           message: "Could not join collaboration room right now."
@@ -345,12 +428,13 @@ export const attachCollabSocket = (
 
     socket.on("cursor-move", ({ workflowId, x, y } = {}) => {
       if (!isValidUuid(workflowId)) return;
-      const roomKey = getRoomKey(workflowId);
+      const cleanWorkflowId = normalizeWorkflowId(workflowId);
+      const roomKey = getRoomKey(cleanWorkflowId);
       if (!socket.rooms.has(roomKey)) return;
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
 
       socket.volatile.to(roomKey).emit("cursor-update", {
-        workflowId: workflowId.trim(),
+        workflowId: cleanWorkflowId,
         socketId: socket.id,
         userId: socket.user.userId,
         name: socket.user.name,
@@ -361,16 +445,26 @@ export const attachCollabSocket = (
     });
 
     socket.on("node-move", ({ workflowId, nodeId, position } = {}) => {
-      if (!isValidUuid(workflowId) || typeof nodeId !== "string" || !nodeId.trim()) return;
-      const roomKey = getRoomKey(workflowId);
-      if (!canEditInRoom(socket, roomKey)) {
-        socket.emit("permission-denied", { action: "node-move" });
+      const cleanWorkflowId = normalizeWorkflowId(workflowId);
+      const roomKey = getRoomKey(cleanWorkflowId);
+
+      if (!isValidUuid(cleanWorkflowId) || typeof nodeId !== "string" || !nodeId.trim()) {
+        console.warn(`[Collab DROP] reason=invalid_payload action=node-move socketId=${socket.id} roomKey=${roomKey}`);
+        socket.emit("collab-error", { action: "node-move", code: "INVALID_PAYLOAD", message: "Invalid node move payload." });
         return;
       }
-      if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) return;
 
-      socket.to(roomKey).emit("node-move", {
-        workflowId: workflowId.trim(),
+      const check = checkCanEditInRoom(socket, roomKey, "node-move");
+      if (!check.allowed) return;
+
+      if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) {
+        console.warn(`[Collab DROP] reason=invalid_position action=node-move socketId=${socket.id} roomKey=${roomKey} role=${check.role}`);
+        return;
+      }
+
+      console.log(`[Collab EMIT] node-moved room=${roomKey} nodeId=${nodeId}`);
+      socket.to(roomKey).emit("node-moved", {
+        workflowId: cleanWorkflowId,
         nodeId,
         position: { x: position.x, y: position.y },
         actorName: socket.user.name,
@@ -379,17 +473,27 @@ export const attachCollabSocket = (
     });
 
     socket.on("node-update", ({ workflowId, nodeId, data } = {}) => {
-      if (!isValidUuid(workflowId) || typeof nodeId !== "string" || !nodeId.trim()) return;
-      const roomKey = getRoomKey(workflowId);
-      if (!canEditInRoom(socket, roomKey)) {
-        socket.emit("permission-denied", { action: "node-update" });
+      const cleanWorkflowId = normalizeWorkflowId(workflowId);
+      const roomKey = getRoomKey(cleanWorkflowId);
+
+      if (!isValidUuid(cleanWorkflowId) || typeof nodeId !== "string" || !nodeId.trim()) {
+        console.warn(`[Collab DROP] reason=invalid_payload action=node-update socketId=${socket.id} roomKey=${roomKey}`);
+        socket.emit("collab-error", { action: "node-update", code: "INVALID_PAYLOAD", message: "Invalid node update payload." });
         return;
       }
-      const safeData = sanitizeNodeUpdateData(data);
-      if (!safeData) return;
 
-      socket.to(roomKey).emit("node-update", {
-        workflowId: workflowId.trim(),
+      const check = checkCanEditInRoom(socket, roomKey, "node-update");
+      if (!check.allowed) return;
+
+      const safeData = sanitizeNodeUpdateData(data);
+      if (!safeData) {
+        console.warn(`[Collab DROP] reason=empty_data action=node-update socketId=${socket.id} roomKey=${roomKey} role=${check.role}`);
+        return;
+      }
+
+      console.log(`[Collab EMIT] node-updated room=${roomKey} nodeId=${nodeId}`);
+      socket.to(roomKey).emit("node-updated", {
+        workflowId: cleanWorkflowId,
         nodeId,
         data: safeData,
         actorName: socket.user.name,
@@ -398,15 +502,21 @@ export const attachCollabSocket = (
     });
 
     socket.on("node-add", ({ workflowId, node, edge } = {}) => {
-      if (!isValidUuid(workflowId) || !node || typeof node.id !== "string") return;
-      const roomKey = getRoomKey(workflowId);
-      if (!canEditInRoom(socket, roomKey)) {
-        socket.emit("permission-denied", { action: "node-add" });
+      const cleanWorkflowId = normalizeWorkflowId(workflowId);
+      const roomKey = getRoomKey(cleanWorkflowId);
+
+      if (!isValidUuid(cleanWorkflowId) || !node || typeof node.id !== "string") {
+        console.warn(`[Collab DROP] reason=invalid_payload action=node-add socketId=${socket.id} roomKey=${roomKey}`);
+        socket.emit("collab-error", { action: "node-add", code: "INVALID_PAYLOAD", message: "Invalid node add payload." });
         return;
       }
 
-      socket.to(roomKey).emit("node-add", {
-        workflowId: workflowId.trim(),
+      const check = checkCanEditInRoom(socket, roomKey, "node-add");
+      if (!check.allowed) return;
+
+      console.log(`[Collab EMIT] node-added room=${roomKey} nodeId=${node.id}`);
+      socket.to(roomKey).emit("node-added", {
+        workflowId: cleanWorkflowId,
         node,
         edge: edge && typeof edge === "object" ? edge : null,
         actorName: socket.user.name,
@@ -415,31 +525,76 @@ export const attachCollabSocket = (
     });
 
     socket.on("node-delete", ({ workflowId, nodeId } = {}) => {
-      if (!isValidUuid(workflowId) || typeof nodeId !== "string" || !nodeId.trim()) return;
-      const roomKey = getRoomKey(workflowId);
-      if (!canEditInRoom(socket, roomKey)) {
-        socket.emit("permission-denied", { action: "node-delete" });
+      const cleanWorkflowId = normalizeWorkflowId(workflowId);
+      const roomKey = getRoomKey(cleanWorkflowId);
+
+      if (!isValidUuid(cleanWorkflowId) || typeof nodeId !== "string" || !nodeId.trim()) {
+        console.warn(`[Collab DROP] reason=invalid_payload action=node-delete socketId=${socket.id} roomKey=${roomKey}`);
+        socket.emit("collab-error", { action: "node-delete", code: "INVALID_PAYLOAD", message: "Invalid node delete payload." });
         return;
       }
 
-      socket.to(roomKey).emit("node-delete", {
-        workflowId: workflowId.trim(),
+      const check = checkCanEditInRoom(socket, roomKey, "node-delete");
+      if (!check.allowed) return;
+
+      console.log(`[Collab EMIT] node-deleted room=${roomKey} nodeId=${nodeId}`);
+      socket.to(roomKey).emit("node-deleted", {
+        workflowId: cleanWorkflowId,
         nodeId,
         actorName: socket.user.name,
         timestamp: Date.now()
       });
     });
 
-    socket.on("workflow-saved", ({ workflowId, version } = {}) => {
-      if (!isValidUuid(workflowId)) return;
-      const roomKey = getRoomKey(workflowId);
-      if (!canEditInRoom(socket, roomKey)) return;
-      if (!Number.isInteger(version) || version < 1) return;
+    socket.on("workflow-sync", ({ workflowId, nodes, edges, workflowData, direction, version } = {}) => {
+      const cleanWorkflowId = normalizeWorkflowId(workflowId);
+      const roomKey = getRoomKey(cleanWorkflowId);
 
+      if (!isValidUuid(cleanWorkflowId)) {
+        console.warn(`[Collab DROP] reason=invalid_workflow_id action=workflow-sync socketId=${socket.id} roomKey=${roomKey}`);
+        return;
+      }
+
+      const check = checkCanEditInRoom(socket, roomKey, "workflow-sync");
+      if (!check.allowed) return;
+
+      console.log(`[Collab EMIT] workflow-synced room=${roomKey} nodes=${Array.isArray(nodes) ? nodes.length : 0} version=${version ?? "—"}`);
+      socket.to(roomKey).emit("workflow-synced", {
+        workflowId: cleanWorkflowId,
+        ...(Array.isArray(nodes) ? { nodes } : {}),
+        ...(Array.isArray(edges) ? { edges } : {}),
+        ...(workflowData && typeof workflowData === "object" ? { workflowData } : {}),
+        ...(direction === "vertical" || direction === "horizontal" ? { direction } : {}),
+        ...(Number.isInteger(version) ? { version } : {}),
+        actorName: socket.user.name,
+        timestamp: Date.now()
+      });
+    });
+
+    socket.on("workflow-saved", ({ workflowId, version, workflowData } = {}) => {
+      const cleanWorkflowId = normalizeWorkflowId(workflowId);
+      const roomKey = getRoomKey(cleanWorkflowId);
+
+      if (!isValidUuid(cleanWorkflowId)) {
+        console.warn(`[Collab DROP] reason=invalid_workflow_id action=workflow-saved socketId=${socket.id} roomKey=${roomKey}`);
+        return;
+      }
+
+      const check = checkCanEditInRoom(socket, roomKey, "workflow-saved");
+      if (!check.allowed) return;
+
+      if (!Number.isInteger(version) || version < 1) {
+        console.warn(`[Collab DROP] reason=invalid_version action=workflow-saved socketId=${socket.id} roomKey=${roomKey}`);
+        return;
+      }
+
+      console.log(`[Collab EMIT] workflow-saved room=${roomKey} version=${version}`);
       socket.to(roomKey).emit("workflow-saved", {
-        workflowId: workflowId.trim(),
+        workflowId: cleanWorkflowId,
         version,
         savedBy: socket.user.name,
+        actorName: socket.user.name,
+        ...(workflowData && typeof workflowData === "object" ? { workflowData } : {}),
         timestamp: Date.now()
       });
     });
